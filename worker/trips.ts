@@ -6,7 +6,7 @@ import { MAX_PEOPLE, MAX_SENT, MAX_TRIPS, mergeTrip, plain, readTrip, same, type
 type Row = { owner: string; data: string; rev: number }
 
 /** A trip they made or joined */
-const find = (db: D1Database, user: string, trip: string) =>
+export const find = (db: D1Database, user: string, trip: string) =>
   db
     .prepare(
       `SELECT user AS owner, data, rev FROM trip
@@ -58,7 +58,11 @@ async function saveTrip(db: D1Database, user: string, trip: Trip): Promise<boole
       db.prepare('UPDATE trip SET invite = NULL WHERE user = ? AND id = ?').bind(user, trip.id),
       db.prepare('DELETE FROM member WHERE owner = ? AND trip = ?').bind(user, trip.id),
       db.prepare('DELETE FROM published WHERE owner = ? AND trip = ?').bind(user, trip.id),
+      db.prepare('DELETE FROM file WHERE owner = ? AND trip = ?').bind(user, trip.id),
     ])
+  const files = ({ bookings }: Trip) => bookings?.flatMap(({ file }) => file?.id ?? []) ?? []
+  const unused = files(now).filter((id) => !files(next).includes(id))
+  if (unused.length) await db.batch(unused.map((id) => db.prepare('DELETE FROM file WHERE id = ? AND owner = ? AND trip = ?').bind(id, row.owner, trip.id)))
   // A plan can't stay online when nobody can get to it any more to take it off
   const gone = now.parts.filter(({ id }) => !next.deleted && !next.parts.some((part) => part.id === id))
   if (gone.length)

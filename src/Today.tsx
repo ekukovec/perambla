@@ -97,6 +97,8 @@ export default function Today({ trip, part }: { trip: Trip; part: Part }) {
   const food = here ? nearbyFood(city, here, calendar[today].weekday!, now, ids) : []
   const tomorrow = days[today + 1]?.length ? schedule(days[today + 1], calendar[today + 1])[0] : undefined
 
+  const tickets = (trip.bookings ?? []).filter((booking) => booking.date === date).toSorted((a, b) => (a.time ?? 0) - (b.time ?? 0))
+
   const locate = () => {
     setPositionNote('Looking for you')
     navigator.geolocation.getCurrentPosition(
@@ -201,6 +203,23 @@ export default function Today({ trip, part }: { trip: Trip; part: Part }) {
       <Map city={city.id} stops={onMap} walkTo={goingHome ? onMap.length : walkTo} here={position} hotel={hotel} back={goingHome} />
       <div className="day">
         {leaving && <p className="rain prose">{leaving}</p>}
+        {trip.notes?.filter(({ day }) => day === date).map(({ id, text }) => (
+          <p key={id} className="own-note">
+            {text}
+          </p>
+        ))}
+        {tickets.length > 0 && (
+          <ul className="rows" aria-label="Tickets and bookings for today">
+            {tickets.map(({ id, name, time }) => (
+              <li key={id}>
+                <a href={`#booking/${id}`}>
+                  {name}
+                  <span>{time === undefined ? 'Open' : clock(time)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
         <div role="status">
           {changed && (
             <section className="suggestion changed">

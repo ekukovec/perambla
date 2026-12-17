@@ -62,6 +62,21 @@ export type Way = {
   note?: string
 }
 
+/** Something to remember on the trip. `by` is who wrote it, and `day` the date it's about */
+export type Note = { id: string; text: string; by?: string; day?: string }
+/** One line of a list */
+export type Item = { id: string; list: 'pack' | 'todo'; text: string; done?: true }
+/** A ticket, on the server. files.ts keeps a copy on the device */
+export type Attached = { id: string; type: string }
+/** `about` is what it belongs to when it was made from the trip: `hotel-` or `way-` and the id of the part */
+export type Booking = { id: string; name: string; about?: string; date?: string; end?: string; time?: number; note?: string; file?: Attached }
+/** Who paid and who shares it, by the ids of the people. When `settles`, it's someone paying back what they owe */
+export type Cost = { id: string; name: string; cents: number; by: string; for: string[]; settles?: true }
+
+/** Everything on a trip that people add one by one */
+export type Things = { notes: Note[]; items: Item[]; bookings: Booking[]; costs: Cost[] }
+export const MAX_THINGS = { notes: 100, items: 300, bookings: 100, costs: 500 }
+
 /** One city of a trip, with everything that belongs there */
 export type Part = {
   id: string
@@ -94,6 +109,12 @@ export type Trip = {
   people?: People
   /** Without one, it's as many stops a day as the maker usually likes */
   pace?: Pace
+  notes?: Note[]
+  items?: Item[]
+  bookings?: Booking[]
+  costs?: Cost[]
+  /** What the costs are counted in, such as DKK. Euros without one */
+  currency?: string
   /** When it last changed, in milliseconds. 0 for a trip nobody has changed yet. */
   updated: number
   deleted?: boolean
@@ -171,6 +192,47 @@ function readDetails(value: object): Part['details'] {
     return Object.keys(read).length ? [[id, read]] : []
   })
   return details.length ? Object.fromEntries(details.slice(0, MAX_ADDED)) : undefined
+}
+
+/** The most cents someone can fill in, which is ten million euros */
+export const MAX_CENTS = 1_000_000_000
+const isCurrency = (value: unknown): value is string => typeof value === 'string' && /^[A-Z]{3}$/.test(value)
+
+const readers: { [K in keyof Things]: (value: Things[K][number]) => Things[K][number] | undefined } = {
+  notes: ({ id, text, by, day }) =>
+    isId(id) && typeof text === 'string' && text.trim() && text.length <= MAX_NOTE
+      ? { id, text, ...(isName(by) && { by }), ...(isDate(day) && { day }) }
+      : undefined,
+  items: ({ id, list, text, done }) =>
+    isId(id) && ['pack', 'todo'].includes(list) && isName(text) ? { id, list, text, ...(done === true && { done }) } : undefined,
+  bookings: ({ id, name, about, date, end, time, note, file }) =>
+    isId(id) && isName(name)
+      ? {
+          id,
+          name,
+          ...(isName(about) && { about }),
+          ...(isDate(date) && { date }),
+          ...(isDate(end) && { end }),
+          ...(time !== undefined && isTime(time) && { time }),
+          ...(isName(note) && { note }),
+          ...(isId(file?.id) && isShort(file.type) && { file: { id: file.id, type: file.type } }),
+        }
+      : undefined,
+  costs: ({ id, name, cents, by, for: sharers, settles }) =>
+    isId(id) && isName(name) && Number.isInteger(cents) && cents > 0 && cents <= MAX_CENTS && isName(by) && isList(sharers, isName, MAX_PEOPLE) && sharers.length
+      ? { id, name, cents, by, for: [...new Set(sharers)], ...(settles === true && { settles }) }
+      : undefined,
+}
+const things = Object.keys(readers) as (keyof Things)[]
+
+/** Broken ones are left out */
+function readThings(trip: Partial<Record<keyof Things, unknown>>): Partial<Things> {
+  const read = things.flatMap((key) => {
+    const list = trip[key]
+    const clean = Array.isArray(list) ? list.flatMap((value) => readers[key]((value ?? {}) as never) ?? []) : []
+    return clean.length ? [[key, clean.slice(0, MAX_THINGS[key])]] : []
+  })
+  return Object.fromEntries(read)
 }
 
 function readGroup({ people, travel, invite }: Group): Group | undefined {
@@ -268,6 +330,8 @@ export function readTrip(value: unknown): Trip | undefined {
     parts,
     ...(people && { people: { adults: people.adults, children: people.children } }),
     ...(pace && { pace }),
+    ...readThings(trip),
+    ...(isCurrency(trip.currency) && { currency: trip.currency }),
     updated,
     ...(deleted === true && { deleted }),
     ...(dirty === true && { dirty }),
@@ -297,6 +361,17 @@ export const withoutUnused = (added: Added[], kept: string[]) => {
 function mergeList(base: string[], mine: string[], theirs: string[]) {
   const added = mine.filter((item) => !base.includes(item) && !theirs.includes(item))
   return [...theirs.filter((item) => mine.includes(item) || !base.includes(item)), ...added].slice(-MAX_KEPT)
+}
+
+/** One by one. Whoever changed something still has it when someone else took it out at the same moment. */
+export function mergeThings<T extends { id: string }>(base: T[] = [], mine: T[] = [], theirs: T[] = []): T[] {
+  const find = (list: T[], { id }: T) => list.find((other) => other.id === id)
+  const merged = theirs.flatMap((thing) => {
+    const [before, here] = [find(base, thing), find(mine, thing)]
+    if (!here) return before ? [] : [thing]
+    return [before && same(before, here) ? thing : here]
+  })
+  return [...merged, ...mine.filter((thing) => !find(theirs, thing) && !same(find(base, thing), thing))]
 }
 
 /** Copies what changed here over what changed there */
@@ -343,7 +418,12 @@ export function mergeTrip(base: Trip | undefined, mine: Trip, theirs: Trip): Tri
   if (theirs.deleted) return plain(theirs)
   if (mine.deleted || !base) return plain(mine)
   const merged = { ...plain(theirs), updated: Math.max(mine.updated, theirs.updated) }
-  take(merged, base, mine, ['people', 'pace'])
+  take(merged, base, mine, ['people', 'pace', 'currency'])
+  for (const key of things) {
+    const list = mergeThings<Things[typeof key][number]>(base[key], mine[key], theirs[key])
+    if (list.length) Object.assign(merged, { [key]: list })
+    else delete merged[key]
+  }
   merged.parts = mergeParts(base.parts, mine.parts, theirs.parts)
   return merged
 }

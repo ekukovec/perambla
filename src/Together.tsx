@@ -50,7 +50,7 @@ export function Together({ user, trip, isNew }: { user: User; trip: Trip; isNew?
         {isOwner
           ? isNew
             ? 'Send them a link. They can keep places and change the plan too.'
-            : 'Everyone who joins can keep places and change the plan, and sees your hotel and times. Only you can delete the trip.'
+            : 'Everyone who joins can keep places and change the plan, and sees your hotel, times, notes, tickets and costs. Only you can delete the trip.'
           : `Everyone can keep places and change the plan. ${people[0].name || 'Someone else'} made this trip, so the days follow how they like to travel.`}
       </p>
 

@@ -2587,3 +2587,253 @@ h1 {
     max-width: 520px;
   }
 }
+
+/* Notes, lists, bookings and costs */
+
+.lines {
+  margin-top: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.lines li {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.lines li:first-child {
+  border-top: 1px solid var(--hairline);
+}
+
+.lines li > :is(a, button) {
+  display: block;
+  width: 100%;
+  padding: 14px 0;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.lines span {
+  display: block;
+  font-weight: 400;
+}
+
+.lines .prose {
+  white-space: pre-line;
+}
+
+.lines .prose + .note {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.notes h2,
+.bookings h2 {
+  margin-top: 36px;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.56px;
+}
+
+.bookings h2 {
+  font-size: 20px;
+}
+
+.notes h3 {
+  margin: 16px 0 8px;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.checks {
+  padding: 0;
+  border-top: 1px solid var(--hairline);
+  list-style: none;
+}
+
+.checks li,
+.checks > label {
+  display: flex;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.checks label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 0;
+  font-weight: 500;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.checks input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  appearance: none;
+  cursor: pointer;
+}
+
+.checks input:checked {
+  background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='m4 9.5 3.2 3L14 5.5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+.checks li :checked + span {
+  color: var(--secondary);
+  text-decoration: line-through;
+}
+
+.checks .close {
+  flex-shrink: 0;
+  width: 44px;
+  margin-right: -14px;
+  color: var(--secondary);
+  font-size: 22px;
+}
+
+.notes > .quiet {
+  margin-top: 20px;
+}
+
+.add-thing {
+  padding-bottom: 16px;
+}
+
+.lines .add-thing {
+  margin-top: 16px;
+}
+
+.add-thing .pace {
+  border: 0;
+}
+
+.add-thing .field + .field {
+  margin-top: 16px;
+}
+
+.bookings > .button,
+.costs > .button,
+.booking > .button {
+  margin-top: 28px;
+}
+
+.booking .number {
+  padding: 12px 0;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 32px;
+  overflow-wrap: anywhere;
+}
+
+.booking img {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  border: 1px solid var(--hairline);
+}
+
+.attach {
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 12px 0;
+  border-block: 1px solid var(--hairline);
+}
+
+.attach p {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.debts {
+  margin: 16px calc(var(--margin) * -1) 24px;
+  padding: 8px var(--margin);
+  background: var(--tint);
+  list-style: none;
+}
+
+.debts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+  font-weight: 500;
+}
+
+.debts button {
+  flex-shrink: 0;
+  color: var(--ink);
+}
+
+.today .day > .own-note {
+  margin: 20px var(--margin) 4px;
+}
+
+.costs .rows {
+  margin-top: 16px;
+  border-top: 1px solid var(--hairline);
+}
+
+.costs .rows:empty {
+  display: none;
+}
+
+.costs .rows div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.costs .rows b {
+  flex-shrink: 0;
+  font-weight: 500;
+}
+
+.costs .rows .note {
+  font-weight: 400;
+}
+
+.costs .field {
+  margin-top: 36px;
+}
+
+.amount {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--secondary);
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.amount input {
+  flex: 1;
+  min-width: 0;
+  min-height: 60px;
+  font-size: 30px;
+}
+
+.cost #paid,
+.cost #shares {
+  margin: 24px 0 8px;
+  font-weight: 500;
+}
+
+.cost .pace {
+  border: 0;
+}
+
+.cost .pace label {
+  min-width: 30%;
+}
+
+.today .rows {
+  margin: 0 var(--margin);
+}

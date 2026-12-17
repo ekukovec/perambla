@@ -11,8 +11,9 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   const removeOld = async () => {
-    // 'streets' holds the maps and suggestions for the cities of someone's trips. src/maps.ts looks after it
-    for (const key of await caches.keys()) if (key !== VERSION && key !== 'streets') await caches.delete(key)
+    // 'streets' holds the maps and suggestions for the cities of someone's trips, and 'files' their tickets.
+    // src/maps.ts and src/files.ts look after them
+    for (const key of await caches.keys()) if (![VERSION, 'streets', 'files'].includes(key)) await caches.delete(key)
     await self.clients.claim()
   }
   event.waitUntil(removeOld())

@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import { cityOf, isPlace, learn, placeOf } from './cities/index.ts'
 import { cityNow, daysInWords, preview, someday, type Dates } from './dates.ts'
+import { keepFiles } from './files.ts'
 import { load, save } from './storage.ts'
 import { isTravel, travel, usual, type Travel } from './travel.ts'
-import { MAX_SENT, datesOf, madeFor, mergeTrips, plain, readTrip, withoutUnused, type Part, type Published, type Trip } from './trips.ts'
+import { MAX_SENT, datesOf, madeFor, mergeTrips, plain, readTrip, withoutUnused, type Part, type Published, type Things, type Trip } from './trips.ts'
 
 // Who is logged in and their trips. It all works from this device's copy, and syncs whenever there's a connection.
 
@@ -133,6 +134,17 @@ export function changePart(trip: Trip, { id }: Part, changes: Partial<Part>) {
   changeTrip(trip, { parts: parts.map((part) => (part.id === id ? withCopies({ ...part, ...changes }) : part)) })
 }
 
+/** Adds a note, a line of a list, a booking or a cost to a trip, or changes it. */
+export function put<K extends keyof Things>(trip: Trip, key: K, thing: Things[K][number]) {
+  const list: { id: string }[] = account.trips.find((other) => other.id === trip.id)?.[key] ?? []
+  const index = list.findIndex(({ id }) => id === thing.id)
+  changeTrip(trip, { [key]: index < 0 ? [...list, thing] : list.with(index, thing) })
+}
+export function takeOut(trip: Trip, key: keyof Things, id: string) {
+  const list: { id: string }[] = account.trips.find((other) => other.id === trip.id)?.[key] ?? []
+  changeTrip(trip, { [key]: list.filter((thing) => thing.id !== id) })
+}
+
 /** With a copy of every place that isn't in a guide, so that the trip has it on other devices and without a connection */
 function withCopies(next: Part): Part {
   const missing = next.kept.flatMap((id) => {
@@ -170,7 +182,7 @@ const syncSoon = () => {
   timer = setTimeout(sync, 1000)
 }
 
-const ABOUT_A_TRIP = ['#trip', '#change', '#way', '#places', '#plan', '#today', '#stay', '#together', '#coming', '#publish', '#add']
+const ABOUT_A_TRIP = ['#trip', '#change', '#way', '#places', '#plan', '#today', '#stay', '#together', '#coming', '#publish', '#add', '#notes', '#bookings', '#booking', '#costs', '#cost']
 
 let running: Promise<void> | undefined
 /** Sends what changed here and brings in what changed elsewhere. Without a connection it waits for the next time. */
@@ -193,6 +205,7 @@ async function exchange() {
   const saved = sent.filter((trip) => reply.saved?.includes(trip.id))
   const open = currentTrip(account, cityNow().date)
   set({ user: now, owner: now.id, trips: mergeTrips(local, saved, readTrips(reply.trips)), providers })
+  void keepFiles(activeTrips(account.trips).filter((trip) => datesOf(trip).end >= cityNow().date))
   // Deleted or no longer shared while it was on screen
   const isGone = account.draft.id !== open.id && !activeTrips(account.trips).some((trip) => trip.id === open.id)
   if (isGone && ABOUT_A_TRIP.includes(location.hash.split('/')[0])) location.hash = '#trips'
@@ -220,6 +233,10 @@ export function describeGroup({ group }: Trip) {
   const others = group?.people.filter(({ id }) => id !== account.user?.id).map(({ name }) => name || 'someone')
   return others?.length ? `With ${new Intl.ListFormat('en-GB').format(others)}` : undefined
 }
+
+/** Someone on the trip: 'You', or a first name */
+export const nameOf = ({ group }: Trip, id: string) =>
+  id === account.user?.id ? 'You' : group ? ((person) => (person ? person.name || 'Someone' : 'Someone who left'))(group.people.find((person) => person.id === id)) : 'Someone who left'
 
 /** Turns the invite link on or off. A trip has to be on the server first. */
 export async function setInvite(trip: Trip, isOn: boolean) {
@@ -287,7 +304,7 @@ export function copyPlan({ city, days }: Published, dates = someday(days.length)
 export function forget() {
   set({ user: null, owner: undefined, trips: [], current: undefined, part: undefined, draft: newTrip('') })
   // The maps and suggestions tell which cities someone looked at
-  void globalThis.caches?.delete('streets').catch(() => {})
+  for (const name of ['streets', 'files']) void globalThis.caches?.delete(name).catch(() => {})
 }
 
 export async function logOut() {

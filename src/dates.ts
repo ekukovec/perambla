@@ -55,6 +55,9 @@ export const dayName = (dates: Dates, index: number, weekday: 'long' | 'short' =
   return `${format({ weekday }).format(date)} ${date.getUTCDate()}`
 }
 
+/** Such as 'Friday 14' */
+export const dayOf = (date: string) => dayName({ start: date, end: date }, 0)
+
 export const weekday = (date: string) => format({ weekday: 'long' }).format(new Date(date))
 
 /** Such as 'Friday 14 May' */

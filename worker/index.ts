@@ -1,6 +1,7 @@
 import { isTravel } from '../src/travel.ts'
 import { createAuth, hasGoogle, isAllowed, unsent, type Env } from './auth.ts'
 import { sendEmail } from './email.ts'
+import { readFile, saveFile } from './files.ts'
 import { plansOf, publish, readPlans, review, unpublish } from './plans.ts'
 import { invite, join, leave, loadTrips, readInvite, saveTrips, stopInviting } from './trips.ts'
 
@@ -54,6 +55,9 @@ export default {
       if (route === 'POST /api/join') return answer(await join(env.DB, me, token))
       if (route === 'POST /api/leave') return answer(await leave(env.DB, me, trip, user ?? me))
     }
+
+    if (route === 'POST /api/files') return answer(await saveFile(env.DB, session.user.id, searchParams.get('trip') ?? '', request))
+    if (route.startsWith('GET /api/files/')) return (await readFile(env.DB, session.user.id, pathname.slice('/api/files/'.length))) ?? fail(404)
 
     if (route === 'POST /api/plans') {
       const plan = await publish(env.DB, session.user, await read(request))

@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { describeGroup, isMine, openPart, titleOfTrip } from './account.ts'
 import { CityPhoto } from './CityPhoto.tsx'
 import { cityOf } from './cities/index.ts'
+import { money, totalOf } from './costs.ts'
 import { dayName, formatRange, clock } from './dates.ts'
 import { Map } from './Map.tsx'
 import { schedule, walkingMinutes } from './plan.ts'
@@ -18,7 +19,7 @@ const describePeople = ({ adults, children }: People) =>
 
 /** The whole trip on one page: its cities, their days, and everything that belongs to it. */
 export default function Overview({ trip }: { trip: Trip }) {
-  const { parts } = trip
+  const { parts, notes, items, bookings, costs } = trip
   const isOne = parts.length === 1
   const group = describeGroup(trip)
   const about = [formatRange(datesOf(trip)), trip.people && describePeople(trip.people), group?.replace('With', 'with')]
@@ -80,6 +81,26 @@ export default function Overview({ trip }: { trip: Trip }) {
               </a>
             </li>
           ))}
+          <li>
+            <a href="#bookings">
+              Tickets and bookings<span>{bookings?.length}</span>
+            </a>
+          </li>
+          <li>
+            <a href="#costs">
+              Costs<span>{costs && money(totalOf(costs), trip.currency)}</span>
+            </a>
+          </li>
+          <li>
+            <a href="#notes">
+              Notes<span>{notes?.length}</span>
+            </a>
+          </li>
+          <li>
+            <a href="#notes/lists">
+              Lists<span>{items && `${items.filter(({ done }) => done).length} of ${items.length} done`}</span>
+            </a>
+          </li>
           <li>
             <a href="#together">
               Plan together<span>{group ?? 'Only you'}</span>

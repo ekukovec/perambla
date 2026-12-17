@@ -119,3 +119,22 @@ test('a trip keeps its city and the places that aren’t in a guide', () => {
   const left = withoutUnused(many, ['g1-3'])
   assert.deepEqual([left.length, left[0].id, left[1].id], [150, 'g1-3', 'g1-11'])
 })
+
+test('notes, lists, bookings and costs are merged one by one, and cleaned', () => {
+  const item = (id: string, text: string, done?: true) => ({ id, list: 'pack' as const, text, ...(done && { done }) })
+  const cost = { id: 'c', name: 'Dinner', cents: 8400, by: 'X1', for: ['X1', 'X2'] }
+  const base = trip('a', {}, { items: [item('a', 'Shoes'), item('b', 'Camera'), item('c', 'Hat')], costs: [cost] })
+  const mine = { ...base, items: [item('a', 'Shoes', true), item('c', 'Hat'), item('d', 'Map')], currency: 'DKK' }
+  const theirs = { ...base, items: [item('b', 'Film camera'), item('c', 'Sun hat'), item('e', 'Book')], costs: [] }
+  const merged = mergeTrip(base, mine, theirs)
+  // Shoes were ticked here and taken out there, the camera the other way round
+  assert.deepEqual(merged.items, [item('c', 'Sun hat'), item('e', 'Book'), item('a', 'Shoes', true), item('d', 'Map')])
+  assert.deepEqual([merged.costs, merged.currency], [undefined, 'DKK'])
+  assert.deepEqual(mergeTrip(base, mine, merged).items, merged.items, 'sending it twice changes nothing')
+
+  const booking = { id: 'h', name: 'Hotel Park', about: 'hotel-p', date: '2027-05-14', end: '2027-05-16', time: 660, note: '48213', file: { id: 'f', type: 'application/pdf' } }
+  const full = trip('a', {}, { notes: [{ id: 'n', text: 'Potica', by: 'X1', day: '2027-05-14' }], items: [item('a', 'Shoes', true)], bookings: [booking], costs: [cost], currency: 'DKK' })
+  assert.deepEqual(readTrip(copy(full)), full)
+  const bad = { notes: [{ id: 'n', text: '' }, null], items: [{ id: 'a', list: 'x', text: 'Shoes' }], costs: [{ ...cost, cents: 1.5 }, { ...cost, cents: -5 }, { ...cost, for: [] }], bookings: [{ ...booking, time: 2000, file: { id: '../x', type: 'a' }, date: 'soon' }], currency: 'euro' }
+  assert.deepEqual(readTrip({ ...trip('a'), ...bad }), trip('a', {}, { bookings: [{ id: 'h', name: 'Hotel Park', about: 'hotel-p', end: '2027-05-16', note: '48213' }] }))
+})
