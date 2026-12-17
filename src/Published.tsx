@@ -51,7 +51,12 @@ export default function PublishedPlan({ id, user, isUsing }: { id: string; user:
             {city.name}
           </a>
           <h1>{titleOf(plan)}</h1>
-          <p className="note">By {plan.name}</p>
+          <p className="note">
+            By{' '}
+            <a className="quiet" href={`#traveller/${plan.by}`}>
+              {plan.name}
+            </a>
+          </p>
           {plan.status !== 'live' && <p className="note">This isn’t online yet.</p>}
           <p className="prose">{plan.intro}</p>
           <a className="button" href={`#use/${id}`}>

@@ -4,7 +4,7 @@ import { cityNow, daysInWords, preview, someday, type Dates } from './dates.ts'
 import { keepFiles } from './files.ts'
 import { load, save } from './storage.ts'
 import { isTravel, travel, usual, type Travel } from './travel.ts'
-import { MAX_SENT, datesOf, madeFor, mergeTrips, plain, readTrip, withoutUnused, type Part, type Published, type Things, type Trip } from './trips.ts'
+import { MAX_SENT, datesOf, madeFor, mergeTrips, plain, readTrip, withoutUnused, type Part, type Published, type Things, type Traveller, type Trip } from './trips.ts'
 
 // Who is logged in and their trips. It all works from this device's copy, and syncs whenever there's a connection.
 
@@ -276,8 +276,11 @@ export async function leaveTrip(trip: Trip, user?: string) {
 
 // Published plans. They aren't kept on the device, so all of this needs a connection.
 
-/** The plans online in a city, the newest ones anywhere, one plan, your own plan of a city on a trip, or the ones waiting to be checked. */
-export const readPlans = (by: { city: string } | { new: string } | { id: string } | { trip: string; part: string } | { waiting: string }) =>
+/**
+ * The plans online in a city, the newest ones anywhere, one plan, someone's plans, the ones of people you follow,
+ * your own plan of a city on a trip, or the ones waiting to be checked.
+ */
+export const readPlans = (by: { city: string } | { new: string } | { by: string } | { followed: string } | { id: string } | { trip: string; part: string } | { waiting: string }) =>
   send<{ plans: Published[] }>(`/api/plans?${new URLSearchParams(by)}`, undefined, 'GET').then(({ plans }) =>
     // A place can have left our guide since
     plans.map((plan) => ({ ...plan, days: plan.days.map((ids) => ids.filter(isPlace)).filter((ids) => ids.length > 0) })),
@@ -285,11 +288,14 @@ export const readPlans = (by: { city: string } | { new: string } | { id: string 
 
 export const titleOf = ({ city, days }: Published) => `${daysInWords(days.length)} in ${cityOf(city).name}`
 
-export async function publish(trip: Trip, part: Part, intro: string, days: string[][]) {
+export async function publish(trip: Trip, part: Part, intro: string, days: string[][], withPhoto: boolean) {
   await syncNow()
-  return send<Published>('/api/plans', { trip: trip.id, part: part.id, intro, days })
+  return send<Published>('/api/plans', { trip: trip.id, part: part.id, intro, days, withPhoto })
 }
 export const unpublish = (trip: Trip, part: Part) => send('/api/plans', { trip: trip.id, part: part.id }, 'DELETE')
+export const readTravellers = (by: { id: string } | { name: string } | { followed: string }) =>
+  send<{ travellers: Traveller[] }>(`/api/travellers?${new URLSearchParams(by)}`, undefined, 'GET').then(({ travellers }) => travellers)
+export const follow = (user: string, isOn: boolean) => send('/api/follow', { user }, isOn ? 'POST' : 'DELETE')
 export const review = ({ id, updated }: Published, isLive: boolean) => send('/api/review', { id, updated, isLive })
 
 /** A new trip with the same days as a published plan. */

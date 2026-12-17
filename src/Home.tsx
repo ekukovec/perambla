@@ -1,9 +1,9 @@
-import { describeGroup, openPart, openTrip, titleOfTrip } from './account.ts'
+import { describeGroup, openPart, openTrip, titleOfTrip, type User } from './account.ts'
 import { CityPhoto } from './CityPhoto.tsx'
 import { cities, cityOf } from './cities/index.ts'
 import { countDays, formatRange, hasDates } from './dates.ts'
 import { CityField } from './NewTrip.tsx'
-import { NewPlans } from './Plans.tsx'
+import { FollowedPlans, NewPlans } from './Plans.tsx'
 import { datesOf, type Trip } from './trips.ts'
 
 function countDown(trip: Trip, today: string) {
@@ -34,7 +34,8 @@ function toDo({ parts, people, group }: Trip) {
 }
 
 /** The next trip, or the start of a first one, and below that what others planned. */
-export function Home({ next, today }: { next?: Trip; today: string }) {
+export function Home({ next, today, user }: { next?: Trip; today: string; user: User | null }) {
+  const plans = user ? <FollowedPlans /> : <NewPlans />
   if (!next)
     return (
       <main className="home">
@@ -47,7 +48,7 @@ export function Home({ next, today }: { next?: Trip; today: string }) {
         </section>
         <aside>
           <Guides />
-          <NewPlans />
+          {plans}
         </aside>
       </main>
     )
@@ -86,7 +87,7 @@ export function Home({ next, today }: { next?: Trip; today: string }) {
         )}
       </section>
       <aside>
-        <NewPlans />
+        {plans}
         <Guides />
       </aside>
     </main>
@@ -97,6 +98,7 @@ export function Discover() {
   return (
     <main className="discover">
       <h1>Discover</h1>
+      <CityField isForPeople onChoose={(city) => (location.hash = city.town ? `#new/${city.id}` : `#city/${city.id}`)} />
       <Guides />
       <NewPlans />
     </main>

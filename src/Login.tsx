@@ -32,7 +32,7 @@ export function Login({ city, place, invited, back }: { city: City; place?: Plac
     <Frame>
       {!invited && (
         <a className="back" href={back ?? (place ? '#places' : city.town ? '#trip' : `#city/${city.id}`)}>
-          Back to {back ? 'the plan' : city.name}
+          {back?.startsWith('#traveller') ? 'Back' : `Back to ${back ? 'the plan' : city.name}`}
         </a>
       )}
       {place && (

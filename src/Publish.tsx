@@ -40,7 +40,7 @@ export default function Publish({ trip, part }: { trip: Trip; part: Part }) {
     const name = data.get('name')
     void attempt(async () => {
       if (name !== null) await saveMe({ name: String(name).trim() })
-      return publish(trip, part, String(data.get('intro')).trim(), days)
+      return publish(trip, part, String(data.get('intro')).trim(), days, data.has('photo'))
     })
   }
 
@@ -51,7 +51,8 @@ export default function Publish({ trip, part }: { trip: Trip; part: Part }) {
       </a>
       <h1>{trip.parts.length > 1 ? `Put ${cityOf(part.city).name} online` : 'Put this plan online'}</h1>
       <p className="prose">
-        Anyone can then read it on the {cityOf(part.city).name} page and use it for their own trip. They see the places, the order of the
+        Anyone can then read it on the {cityOf(part.city).name} page and use it for their own trip. You also get a page with your plans, that
+        people can find by your first name and follow. They see the places, the order of the
         days, your first name and what you write here. Your dates, hotel, times, notes and own stops stay private.
       </p>
       {plan && (
@@ -79,8 +80,17 @@ export default function Publish({ trip, part }: { trip: Trip; part: Part }) {
               placeholder="Slow mornings, two museums and a long lunch by the water."
             />
           </label>
+          {user.image && (
+            <div className="checks">
+              <label>
+                <input type="checkbox" name="photo" defaultChecked={!!plan?.photo} />
+                <span>Show my photo too</span>
+                <img src={user.image} alt="" />
+              </label>
+            </div>
+          )}
           {isPart && <p className="small">Places that aren’t in our guide stay out of it.</p>}
-          <p className="small">We read every new text before it goes online.</p>
+          <p className="small">We check every new text and photo before it goes online.</p>
           <button className="button ink" disabled={isBusy || !days.length}>
             {plan ? 'Update it' : 'Put it online'}
           </button>

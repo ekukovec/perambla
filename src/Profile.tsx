@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { activeTrips, forget, logOut, saveMe, send, type User } from './account.ts'
 import { cityOf } from './cities/index.ts'
 import { cityNow } from './dates.ts'
-import { europe, land, onEurope } from './europe.ts'
+import { CityMap } from './CityMap.tsx'
 import { CodeForm, EmailForm } from './Login.tsx'
 import { choices, usual, type Travel } from './travel.ts'
 import type { Trip } from './trips.ts'
@@ -14,33 +14,22 @@ export function Profile({ user, trips }: { user: User; trips: Trip[] }) {
   const { start, stops } = user.travel ?? usual
   const past = activeTrips(trips).flatMap(({ parts }) => parts).filter(({ kept, dates }) => kept.length > 0 && dates.end < cityNow().date)
   const visited = [...new Set(past.map(({ city }) => city))].map(cityOf)
-  const names = new Intl.ListFormat('en-GB').format(visited.map((city) => city.name))
   return (
     <main className="profile">
       <header>
         {user.image && <img src={user.image} alt="" />}
         <h1>{user.name || 'You'}</h1>
       </header>
-      <section className="visited">
-        <svg viewBox={`0 0 ${europe.width} ${europe.height}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label={`Map of Europe${names && ` with ${names}`}`}>
-          <path d={land} />
-          {visited.map((city) => {
-            const [x, y] = onEurope(city.at)
-            return (
-              <g key={city.id} data-city={city.id} transform={`translate(${x} ${y})`}>
-                <rect x={-10} y={-10} width={20} height={20} />
-                <text x={20} y={10}>
-                  {city.name}
-                </text>
-              </g>
-            )
-          })}
-        </svg>
-        <p>{names || 'The cities you’ve been to will show up here.'}</p>
-      </section>
+      <CityMap cities={visited} note="The cities you’ve been to will show up here." />
       <ul className="links">
         <li>
           <a href="#name">Name and photo</a>
+        </li>
+        <li>
+          <a href={`#traveller/${user.id}`}>What others see of you</a>
+        </li>
+        <li>
+          <a href="#following">People you follow</a>
         </li>
         <li>
           <a href="#travel">

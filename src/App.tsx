@@ -10,6 +10,7 @@ import { Join, Together } from './Together.tsx'
 import { datesOf, type Part, type Trip } from './trips.ts'
 import { CityPlans, Review } from './Plans.tsx'
 import { NewTrip } from './NewTrip.tsx'
+import { Following, TravellerPage } from './Traveller.tsx'
 import { Tabs, type Tab } from './Tabs.tsx'
 import { Trips } from './Trips.tsx'
 import { partNow } from './way.ts'
@@ -98,6 +99,8 @@ export default function App() {
   // Anyone can read a published plan. Using it takes an account
   if (['#published', '#use'].includes(page) && /^[0-9a-f-]{36}$/.test(part) && (!user || user.travel))
     return inTab('Discover', <PublishedPlan key={part} id={part} user={user} isUsing={page === '#use'} />, true)
+  if (['#traveller', '#follow'].includes(page) && /^[\w-]{1,60}$/.test(part) && (!user || user.travel))
+    return inTab('Discover', <TravellerPage key={part} id={part} user={user} isFollowing={page === '#follow'} />, true)
   if (!user && (wanted || NEEDS_LOGIN.includes(page))) return <Login city={city} place={wanted} />
   // Asked once, right after registering
   if (user && !user.travel) return <TravelForm user={user} isFirst />
@@ -125,16 +128,17 @@ export default function App() {
   if (user && page === '#trips') return inTab('Trips', <Trips trips={activeTrips(trips)} today={date} />)
   if (user && page === '#profile') return inTab('Profile', <Profile user={user} trips={trips} />)
   if (user?.isReviewer && page === '#review') return inTab('Profile', <Review />, true)
+  if (user && page === '#following') return inTab('Profile', <Following />, true)
   if (user && page === '#name') return inTab('Profile', <NameForm user={user} />, true)
   if (user && page === '#travel') return inTab('Profile', <TravelForm user={user} />, true)
   if (user && page === '#account') return inTab('Profile', <AccountForm user={user} providers={account.providers} />, true)
   const next = activeTrips(trips).find((trip) => datesOf(trip).end >= date)
-  return inTab('Home', <Home next={next} today={date} />)
+  return inTab('Home', <Home next={next} today={date} user={user} />)
 }
 
 const planOf = (trip: Trip, part: Part, day: number) => <Plan key={`${part.id} ${day}`} trip={trip} part={part} startDay={Math.max(0, (day || 1) - 1)} />
 
-const NEEDS_LOGIN = ['#login', '#trips', '#plan', '#today', '#stay', '#way', '#together', '#coming', '#publish', '#add', '#notes', '#bookings', '#booking', '#costs', '#cost', '#review', '#profile', '#name', '#travel', '#account']
+const NEEDS_LOGIN = ['#following', '#login', '#trips', '#plan', '#today', '#stay', '#way', '#together', '#coming', '#publish', '#add', '#notes', '#bookings', '#booking', '#costs', '#cost', '#review', '#profile', '#name', '#travel', '#account']
 
 /** The first page of a city's guide */
 function GuidePage({ city }: { city: Guide }) {

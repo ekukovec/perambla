@@ -2837,3 +2837,84 @@ h1 {
 .today .rows {
   margin: 0 var(--margin);
 }
+
+/* People */
+
+.traveller header h1 {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.traveller header .button {
+  flex-shrink: 0;
+}
+
+.traveller .others {
+  padding: 0 0 16px;
+}
+
+.traveller .others h2 {
+  padding-top: 8px;
+}
+
+.others li > .big {
+  display: block;
+}
+
+.others .big :is(img, .drawing) {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  margin-bottom: 12px;
+}
+
+.others .big h3 {
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.person,
+.lines li > .person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 72px;
+  padding: 0;
+  border-bottom: 1px solid var(--hairline);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.lines li > .person {
+  border: 0;
+}
+
+.person span {
+  font-weight: 500;
+}
+
+.person small {
+  display: block;
+  color: var(--secondary);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.person img {
+  width: 48px;
+  aspect-ratio: 1;
+}
+
+.publish .checks {
+  margin-top: 20px;
+}
+
+.publish .checks img {
+  width: 48px;
+  margin-left: auto;
+}
+
+.discover .city-field {
+  margin: 16px 0 24px;
+}

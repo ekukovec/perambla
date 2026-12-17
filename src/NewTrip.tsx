@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react'
-import { changeTrip, describeGroup, isMine, newPart, newTrip, titleOfTrip, type User } from './account.ts'
+import { changeTrip, describeGroup, isMine, newPart, newTrip, readTravellers, titleOfTrip, type User } from './account.ts'
 import { Calendar } from './Calendar.tsx'
 import { CityPhoto } from './CityPhoto.tsx'
 import { cities, cityOf, learn } from './cities/index.ts'
 import { MAX_DAYS, addDays, countDays, daysFrom, formatRange, hasDates, someday, type Dates } from './dates.ts'
 import type { City } from './places.ts'
 import { findTowns, simple, type FoundTown } from './towns.ts'
+import { TravellerLink } from './Traveller.tsx'
 import { paces, styleOf, travel, type Pace } from './travel.ts'
-import { MAX_PARTS, MAX_PEOPLE, datesOf, inOrder, type Trip } from './trips.ts'
+import { MAX_PARTS, MAX_PEOPLE, datesOf, inOrder, type Traveller, type Trip } from './trips.ts'
 
-/** Any city in the world, the ones with a guide first */
-export function CityField({ onChoose }: { onChoose: (city: City) => void }) {
+/** Any city in the world, the ones with a guide first. When it `isForPeople`, travellers too. */
+export function CityField({ onChoose, isForPeople }: { onChoose: (city: City) => void; isForPeople?: boolean }) {
   const [text, setText] = useState('')
   const [found, setFound] = useState<{ for: string; towns: FoundTown[]; failed?: boolean }>({ for: '', towns: [] })
   const wanted = simple(text)
@@ -22,17 +23,29 @@ export function CityField({ onChoose }: { onChoose: (city: City) => void }) {
     )
     return () => void (isLatest = false)
   }, [wanted])
+  const [people, setPeople] = useState<{ for: string; travellers: Traveller[] }>({ for: '', travellers: [] })
+  useEffect(() => {
+    if (!isForPeople || wanted.length < 2) return
+    let isLatest = true
+    const show = (travellers: Traveller[]) => isLatest && setPeople({ for: wanted, travellers })
+    const timer = setTimeout(() => void readTravellers({ name: wanted }).then(show, () => show([])), 250)
+    return () => {
+      isLatest = false
+      clearTimeout(timer)
+    }
+  }, [wanted, isForPeople])
+  const travellers = isForPeople && people.for === wanted ? people.travellers : []
   const guides = wanted ? cities.filter(({ name }) => simple(name).startsWith(wanted)) : []
   // While the next letter is looked up, the towns that still match stay
   const towns = found.towns.filter(({ town }) => !cities.some(({ name, country }) => name === town.name && country === town.country))
-  const isDone = found.for === wanted && wanted.length > 1
+  const isDone = found.for === wanted && wanted.length > 1 && (!isForPeople || people.for === wanted)
   return (
     <div className="city-field">
       <label className="field">
-        Where to?
-        <input value={text} placeholder="Choose a city" autoComplete="off" onChange={(event) => setText(event.target.value)} />
+        {isForPeople ? 'Search' : 'Where to?'}
+        <input value={text} placeholder={isForPeople ? 'Cities and travellers' : 'Choose a city'} autoComplete="off" onChange={(event) => setText(event.target.value)} />
       </label>
-      <ul aria-label="Cities">
+      <ul aria-label={isForPeople ? 'Found' : 'Cities'}>
         {guides.map((city) => (
           <li key={city.id} data-city={city.id}>
             <button type="button" onClick={() => onChoose(city)}>
@@ -42,6 +55,11 @@ export function CityField({ onChoose }: { onChoose: (city: City) => void }) {
               </span>
               <img src={city.photo.src} alt="" />
             </button>
+          </li>
+        ))}
+        {travellers.map((person) => (
+          <li key={person.id}>
+            <TravellerLink person={person} />
           </li>
         ))}
         {wanted.length > 1 &&
@@ -60,7 +78,7 @@ export function CityField({ onChoose }: { onChoose: (city: City) => void }) {
           ))}
       </ul>
       <p className="small" role="status">
-        {isDone && !guides.length && !towns.length && (found.failed ? 'The list of cities didn’t load. Check your connection.' : 'No city found. Check the spelling, or try its English name.')}
+        {isDone && !guides.length && !towns.length && !travellers.length && (found.failed ? 'The list of cities didn’t load. Check your connection.' : `${isForPeople ? 'Nothing' : 'No city'} found. Check the spelling, or try ${isForPeople ? 'the' : 'its'} English name.`)}
       </p>
     </div>
   )

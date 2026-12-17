@@ -66,7 +66,7 @@ Places, opening hours and photo credits are in `src/cities/`, one file per city.
 - [x] **Prototype:** Copenhagen only, with place cards, picks and an automatic day plan on a map
 - [ ] **Accounts:** register, log in, a profile, and trips on every device
 - [ ] **Better plans, shared plans:** hotel and arrival times, Ljubljana, planning together, public profiles and published plans
-- [ ] **Redesign:** tabs, home, a new trip form and a trip overview, any city, several cities in one trip, easier changes to a day, notes, lists, tickets and costs, then following people
+- [x] **Redesign:** tabs, home, a new trip form and a trip overview, any city, several cities in one trip, easier changes to a day, notes, lists, tickets and costs, and following people
 - [ ] **Photos and film:** photos and notes per stop, a trip page and the paid trip film
 - [ ] **Later:** public transport, comments, notifications and prints
 

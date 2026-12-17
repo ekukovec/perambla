@@ -2,6 +2,7 @@ import { isTravel } from '../src/travel.ts'
 import { createAuth, hasGoogle, isAllowed, unsent, type Env } from './auth.ts'
 import { sendEmail } from './email.ts'
 import { readFile, saveFile } from './files.ts'
+import { follow, readTravellers, unfollow } from './people.ts'
 import { plansOf, publish, readPlans, review, unpublish } from './plans.ts'
 import { invite, join, leave, loadTrips, readInvite, saveTrips, stopInviting } from './trips.ts'
 
@@ -45,6 +46,7 @@ export default {
       const reader = session && { id: session.user.id, isReviewer: isReviewer(env, session.user) }
       return Response.json({ plans: await readPlans(env.DB, reader, searchParams) })
     }
+    if (route === 'GET /api/travellers') return Response.json({ travellers: await readTravellers(env.DB, session?.user.id ?? '', searchParams) })
     if (!session) return fail(401)
 
     if (/^(POST|DELETE) \/api\/(invite|join|leave)$/.test(route)) {
@@ -54,6 +56,11 @@ export default {
       if (route === 'DELETE /api/invite') return answer(await stopInviting(env.DB, me, trip))
       if (route === 'POST /api/join') return answer(await join(env.DB, me, token))
       if (route === 'POST /api/leave') return answer(await leave(env.DB, me, trip, user ?? me))
+    }
+
+    if (/^(POST|DELETE) \/api\/follow$/.test(route)) {
+      const who = ((await read(request)) as Ask)?.user
+      return answer(await (request.method === 'POST' ? follow : unfollow)(env.DB, session.user.id, who))
     }
 
     if (route === 'POST /api/files') return answer(await saveFile(env.DB, session.user.id, searchParams.get('trip') ?? '', request))
@@ -74,13 +81,17 @@ export default {
       await env.DB.prepare('UPDATE user SET name = ?, image = ?, travel = ? WHERE id = ?')
         .bind(name, image ?? null, travel ?? null, session.user.id)
         .run()
+      // A photo someone takes away is gone everywhere. A new one is only shown once it's been checked with a plan
+      if (!image) await env.DB.prepare('UPDATE published SET photo = NULL WHERE owner = ?').bind(session.user.id).run()
       return Response.json(describe({ ...session.user, name, image, travel }))
     }
     if (route === 'GET /api/export') {
       const { results: logins } = await env.DB.prepare('SELECT providerId, accountId, createdAt FROM account WHERE userId = ?')
         .bind(session.user.id)
         .all()
-      const everything = { account: session.user, logins, trips: await loadTrips(env.DB, session.user.id), published: await plansOf(env.DB, session.user.id) }
+      const { results: following } = await env.DB.prepare('SELECT followed, since FROM follow WHERE follower = ?').bind(session.user.id).all()
+      const [trips, published] = [await loadTrips(env.DB, session.user.id), await plansOf(env.DB, session.user.id)]
+      const everything = { account: session.user, logins, trips, published, following }
       return new Response(JSON.stringify(everything, null, 2), {
         headers: { 'content-type': 'application/json', 'content-disposition': 'attachment; filename="perambla.json"' },
       })

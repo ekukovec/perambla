@@ -25,14 +25,20 @@ export type Detail = { time?: number; note?: string }
 export type Published = {
   id: string
   city: string
-  /** The maker's first name */
+  /** The maker, and their first name */
+  by: string
   name: string
+  /** Only for the maker and for whoever checks it */
+  photo?: string | null
   intro: string
   days: string[][]
   status: 'waiting' | 'live' | 'refused'
   updated: number
 }
 export const MAX_INTRO = 300
+
+/** Someone with a plan online, and the cities of those plans */
+export type Traveller = { id: string; name: string; photo: string | null; cities: string[]; isFollowed: boolean }
 
 /**
  * What has been done today. `at` is when the last stop was finished, in minutes after midnight, and `from` is

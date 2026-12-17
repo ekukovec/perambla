@@ -7,15 +7,16 @@ import type { Published } from './trips.ts'
 
 const count = (n: number) => `${n} ${n === 1 ? 'place' : 'places'}`
 
-const PlanLink = ({ plan }: { plan: Published }) => (
-  <a href={`#published/${plan.id}`} data-city={plan.city}>
-    <CityPhoto city={cityOf(plan.city)} isSmall />
+const PlanLink = ({ plan, isBig, isByOne }: { plan: Published; isBig?: boolean; isByOne?: boolean }) => (
+  <a className={isBig ? 'big' : undefined} href={`#published/${plan.id}`} data-city={plan.city}>
+    <CityPhoto city={cityOf(plan.city)} isSmall={!isBig} />
     <div>
       <h3>
         {daysInWords(plan.days.length)} in <span>{cityOf(plan.city).name}</span>
       </h3>
       <p className="area">
-        By {plan.name}, {count(plan.days.flat().length)}
+        {!isByOne && `By ${plan.name}, `}
+        {count(plan.days.flat().length)}
       </p>
       <p className="prose">{plan.intro}</p>
     </div>
@@ -35,15 +36,24 @@ export function NewPlans() {
   return <PlanList title="New plans by travellers" plans={plans} />
 }
 
-function PlanList({ title, plans }: { title: string; plans: Published[] }) {
+/** From the people someone follows, or from everyone until there are any */
+export function FollowedPlans() {
+  const [plans, setPlans] = useState<Published[]>()
+  useEffect(() => void readPlans({ followed: 'yes' }).then(setPlans, () => setPlans([])), [])
+  if (!plans) return null
+  return plans.length ? <PlanList title="From people you follow" plans={plans} isBig /> : <NewPlans />
+}
+
+/** When `isBig`, the first one gets a large photo. */
+export function PlanList({ title, plans, isBig, isByOne }: { title: string; plans: Published[]; isBig?: boolean; isByOne?: boolean }) {
   if (!plans.length) return null
   return (
     <section className="others">
       <h2>{title}</h2>
       <ul>
-        {plans.map((plan) => (
+        {plans.map((plan, i) => (
           <li key={plan.id}>
-            <PlanLink plan={plan} />
+            <PlanLink plan={plan} isBig={isBig && !i} isByOne={isByOne} />
           </li>
         ))}
       </ul>
@@ -77,6 +87,11 @@ export function Review() {
         {plans?.map((plan) => (
           <li key={plan.id}>
             <PlanLink plan={plan} />
+            {plan.photo && (
+              <p className="photo">
+                <img src={plan.photo} alt={`The photo of ${plan.name}`} />
+              </p>
+            )}
             <p className="moves">
               <button className="quiet" onClick={() => void decide(plan, true)}>
                 Put it online
