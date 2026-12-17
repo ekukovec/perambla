@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { cityNow, formatDay, weekday, type Dates } from './dates.ts'
+import { changeTrip } from './account.ts'
+import { cityNow, formatDay, weekday } from './dates.ts'
 import {
   assumeProgress,
   describeRain,
-  isProgress,
   lastPlace,
   nearbyFood,
   remainingStops,
@@ -11,26 +11,23 @@ import {
   stepBack,
   suggest,
   toPoint,
-  type Progress,
 } from './live.ts'
 import { Map } from './Map.tsx'
 import { city, clock, describeLeg, schedule, type Leg, type Point } from './plan.ts'
-import { places } from './places.ts'
-import { load, save } from './storage.ts'
+import { isPlace, places } from './places.ts'
+import type { Progress, Trip } from './trips.ts'
 import { useOffline, usePlan } from './usePlan.ts'
 import { refreshForecast, savedForecast } from './weather.ts'
 
-const isKeys = (value: unknown): value is string[] => Array.isArray(value)
 const nameOf = (id: string) => places.find((place) => place.id === id)!.name
 
 /** During the trip: where to go now, readable at a glance outdoors. */
-export default function Today({ dates, kept }: { dates: Dates; kept: string[] }) {
-  const { days, dayDates, weekdays, setDays } = usePlan(dates, kept)
+export default function Today({ trip }: { trip: Trip }) {
+  const { dates, dismissed } = trip
+  const { days, dayDates, weekdays, setDays } = usePlan(trip)
   const offline = useOffline()
   const [{ date, minutes: now }, setNow] = useState(cityNow)
   const [forecast, setForecast] = useState(savedForecast)
-  const [saved, setSaved] = useState(() => load<Progress | null>('progress', null, (v): v is Progress | null => isProgress(v)))
-  const [dismissed, setDismissed] = useState(() => load('dismissed', [], isKeys))
   const [changed, setChanged] = useState<{ text: string; days: string[][]; progress: Progress | null }>()
   const [position, setPosition] = useState<Point>()
   const [positionNote, setPositionNote] = useState('')
@@ -50,8 +47,6 @@ export default function Today({ dates, kept }: { dates: Dates; kept: string[] })
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [isTripDay])
-  useEffect(() => save('progress', saved), [saved])
-  useEffect(() => save('dismissed', dismissed), [dismissed])
 
   if (!isTripDay)
     return (
@@ -67,13 +62,17 @@ export default function Today({ dates, kept }: { dates: Dates; kept: string[] })
     )
 
   const ids = days[today]
+  const { progress: last } = trip
+  const saved = last && [...last.done, last.from ?? ids[0]].every((id) => !id || isPlace(id)) ? last : null
+  const setSaved = (progress: Progress | null) => changeTrip(trip, { progress })
+  const setDismissed = (dismissed: string[]) => changeTrip(trip, { dismissed })
   const progress = saved?.date === date ? saved : assumeProgress(date, ids, weekdays[today], now)
   const wet = (day: string) => new Set(forecast?.wet[day])
-  const trip = { days, dates: dayDates, weekdays, today, now, progress, wet }
-  const stops = remainingStops(trip)
+  const situation = { days, dates: dayDates, weekdays, today, now, progress, wet }
+  const stops = remainingStops(situation)
   const [current, following] = stops
   const isThere = !!current && now >= current.arrive
-  const suggestion = suggest(trip)
+  const suggestion = suggest(situation)
   const question = suggestion && !dismissed.includes(suggestion.key) ? suggestion : undefined
   const rain = describeRain(wet(date), now)
 
@@ -250,6 +249,9 @@ export default function Today({ dates, kept }: { dates: Dates; kept: string[] })
         <footer className="plan-foot">
           <a className="quiet" href="#plan">
             See the whole plan
+          </a>
+          <a className="quiet" href="#trips">
+            Your trips
           </a>
           {'geolocation' in navigator && (
             <button className="quiet" onClick={locate}>

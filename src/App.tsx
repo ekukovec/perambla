@@ -1,20 +1,25 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
-import { MAX_DAYS, addDays, cityNow, formatRange, isDates, lengthInWords, moveStart, today, type Dates } from './dates.ts'
-import { hero, kinds, places, type Kind, type Photo, type Place } from './places.ts'
-import { load, save } from './storage.ts'
+import { activeTrips, changeTrip, currentTrip, startSyncing, useAccount } from './account.ts'
+import { MAX_DAYS, addDays, cityNow, formatRange, lengthInWords, moveStart, today, type Dates } from './dates.ts'
+import { hero, isPlace, kinds, places, type Kind, type Photo, type Place } from './places.ts'
+import { Login } from './Login.tsx'
+import { AccountForm, NameForm, Profile, TravelForm } from './Profile.tsx'
+import type { Trip } from './trips.ts'
+import { ChooseCity, Trips } from './Trips.tsx'
 
 // Loaded on demand, because it brings the whole street map with it
 const Plan = lazy(() => import('./Plan.tsx'))
 const Today = lazy(() => import('./Today.tsx'))
 
-const isIds = (value: unknown): value is string[] => Array.isArray(value)
+startSyncing()
 
 export default function App() {
+  const account = useAccount()
+  const { user, trips } = account
   const [view, setView] = useState(location.hash)
-  const [dates, setDates] = useState(() => load('dates', { start: '2027-05-14', end: '2027-05-16' }, isDates))
-  const [kept, setKept] = useState(() =>
-    load('kept', [], isIds).filter((id) => places.some((place) => place.id === id)),
-  )
+  const { date } = cityNow()
+  const during = activeTrips(trips).find(({ kept, dates }) => kept.length > 0 && dates.start <= date && date <= dates.end)
+  const trip = currentTrip(account, date)
 
   useEffect(() => {
     const onHashChange = () => {
@@ -24,32 +29,54 @@ export default function App() {
     addEventListener('hashchange', onHashChange)
     return () => removeEventListener('hashchange', onHashChange)
   }, [])
-  useEffect(() => save('dates', dates), [dates])
-  useEffect(() => save('kept', kept), [kept])
 
-  const toggle = (id: string) =>
-    setKept((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))
+  // '#keep/round-tower' is where a visitor lands after tapping Keep. Once logged in, it does just that.
+  const wanted = view.startsWith('#keep/') ? places.find((place) => view === `#keep/${place.id}`) : undefined
+  useEffect(() => {
+    if (!user) return
+    // Logging in with Google leaves the app, so Login.tsx noted which view to come back to
+    const back = sessionStorage.getItem('view')
+    sessionStorage.removeItem('view')
+    if (wanted) {
+      if (!trip.kept.includes(wanted.id)) changeTrip(trip, { kept: [...trip.kept, wanted.id] })
+      location.replace('#places')
+    } else if (view === '#login') location.replace('#trips')
+    else if (back) location.replace(back)
+  }, [user, wanted, view, trip])
 
-  if (view === '#places') return <ChoosePlaces dates={dates} kept={kept} onToggle={toggle} />
-  // During the trip the app opens on today
-  const { date } = cityNow()
-  const isDuring = kept.length > 0 && dates.start <= date && date <= dates.end
-  if (view === '#today' || (isDuring && !['#city', '#plan'].includes(view)))
+  if (!user && (wanted || NEEDS_LOGIN.includes(view))) return <Login place={wanted} />
+  // Asked once, right after registering
+  if (user && !user.travel) return <TravelForm user={user} isFirst />
+
+  if (view === '#today' || (user && during && view === ''))
     return (
       <Suspense fallback={<p className="note">Opening today</p>}>
-        <Today dates={dates} kept={kept} />
+        <Today trip={during ?? trip} />
       </Suspense>
     )
   if (view === '#plan')
     return (
       <Suspense fallback={<p className="note">Planning your days</p>}>
-        <Plan dates={dates} kept={kept} onKept={setKept} />
+        <Plan key={trip.id} trip={trip} />
       </Suspense>
     )
-  return <CityOpening dates={dates} onDates={setDates} />
+  if (view === '#places') return <ChoosePlaces trip={trip} isVisitor={!user} />
+  if (view === '#city') return <CityOpening trip={trip} isVisitor={!user} />
+  if (user && view === '#profile') return <Profile user={user} trips={trips} />
+  if (user && view === '#name') return <NameForm user={user} />
+  if (user && view === '#travel') return <TravelForm user={user} />
+  if (user && view === '#account') return <AccountForm user={user} providers={account.providers} />
+  if (user && view !== '#new' && activeTrips(trips).length) return <Trips user={user} trips={activeTrips(trips)} today={date} />
+  return <ChooseCity user={user} isFirst={!activeTrips(trips).length} />
 }
 
-function CityOpening({ dates, onDates }: { dates: Dates; onDates: (dates: Dates) => void }) {
+const NEEDS_LOGIN = ['#login', '#trips', '#plan', '#today', '#profile', '#name', '#travel', '#account']
+
+type TripProps = { trip: Trip; isVisitor: boolean }
+
+function CityOpening({ trip, isVisitor }: TripProps) {
+  const { dates } = trip
+  const onDates = (dates: Dates) => changeTrip(trip, { dates })
   const first = places[0]
   return (
     <main className="opening">
@@ -91,6 +118,23 @@ function CityOpening({ dates, onDates }: { dates: Dates; onDates: (dates: Dates)
         <a className="button" href="#places">
           Choose places
         </a>
+        <p className="moves">
+          <a className="quiet" href={isVisitor ? '#login' : '#trips'}>
+            {isVisitor ? 'Log in' : 'Your trips'}
+          </a>
+          {trip.updated > 0 && !isVisitor && (
+            <button
+              className="quiet"
+              onClick={() => {
+                if (!confirm('Delete this trip? It will be gone from all your devices.')) return
+                changeTrip(trip, { deleted: true })
+                location.hash = '#trips'
+              }}
+            >
+              Delete this trip
+            </button>
+          )}
+        </p>
       </section>
       <a className="place right peek" href="#places">
         <PlaceText place={first} />
@@ -100,7 +144,13 @@ function CityOpening({ dates, onDates }: { dates: Dates; onDates: (dates: Dates)
   )
 }
 
-function ChoosePlaces({ dates, kept, onToggle }: { dates: Dates; kept: string[]; onToggle: (id: string) => void }) {
+function ChoosePlaces({ trip, isVisitor }: TripProps) {
+  const { dates } = trip
+  const kept = trip.kept.filter(isPlace)
+  const onToggle = (id: string) => {
+    if (isVisitor) location.hash = `#keep/${id}`
+    else changeTrip(trip, { kept: kept.includes(id) ? kept.filter((other) => other !== id) : [...kept, id] })
+  }
   const [filter, setFilter] = useState<Kind | 'All'>('All')
   const shown = places.filter((place) => filter === 'All' || place.kind === filter)
   return (

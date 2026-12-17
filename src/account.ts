@@ -1,0 +1,177 @@
+import { useSyncExternalStore } from 'react'
+import { preview } from './dates.ts'
+import { load, save } from './storage.ts'
+import { isTravel, travel, usual, type Travel } from './travel.ts'
+import { mergeTrips, readTrip, type Trip } from './trips.ts'
+
+// Who is logged in and their trips. It all works from this device's copy, and syncs whenever there's a connection.
+
+export type User = { id: string; email: string; name: string; image: string | null; travel: Travel | null }
+
+type Account = {
+  user: User | null
+  /** Whose trips these are. It stays after a login runs out, so that nobody else gets them. */
+  owner?: string
+  trips: Trip[]
+  /** The trip on screen */
+  current?: string
+  /** A trip nobody has changed yet, so it isn't saved */
+  draft: Trip
+  /** Other ways to log in than a code by email */
+  providers: string[]
+}
+
+const newTrip = (): Trip => ({
+  id: crypto.randomUUID(),
+  city: 'copenhagen',
+  dates: { start: '2027-05-14', end: '2027-05-16' },
+  kept: [],
+  plan: null,
+  progress: null,
+  dismissed: [],
+  updated: 0,
+})
+
+const isObject = (value: unknown): value is Partial<Account> => typeof value === 'object' && value !== null
+const readTrips = (value: unknown) => (Array.isArray(value) ? value.flatMap((trip) => readTrip(trip) ?? []) : [])
+
+function readUser(value: unknown): User | null {
+  const { id, email, name, image, travel } = (value ?? {}) as User
+  if (typeof id !== 'string' || typeof email !== 'string' || typeof name !== 'string') return null
+  return { id, email, name, image: typeof image === 'string' ? image : null, travel: isTravel(travel) ? travel : null }
+}
+
+function read(): Account {
+  const { user, owner, trips, current } = load('account', {}, isObject)
+  return { user: readUser(user), owner, trips: trips ? readTrips(trips) : oldTrip(), current, draft: newTrip(), providers: [] }
+}
+
+/** Before there were accounts, a device held one trip in a few separate pieces. */
+function oldTrip(): Trip[] {
+  const any = (value: unknown): value is never => value !== null
+  const kept = load('kept', [], Array.isArray)
+  const old = { ...newTrip(), kept, plan: load('plan', null, any), updated: Date.now(), dirty: true }
+  const trip = readTrip({ ...old, dates: load('dates', old.dates, any) }) ?? readTrip(old)
+  return trip && kept.length ? [trip] : []
+}
+
+let account = read()
+Object.assign(travel, account.user?.travel ?? usual)
+const listeners = new Set<() => void>()
+
+function set(changes: Partial<Account>) {
+  account = { ...account, ...changes }
+  Object.assign(travel, account.user?.travel ?? usual)
+  const { user, owner, trips, current } = account
+  save('account', { user, owner, trips, current })
+  for (const listener of listeners) listener()
+}
+
+export const useAccount = () =>
+  useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    () => account,
+  )
+
+/** Trips that aren't deleted, the soonest first. */
+export const activeTrips = (trips: Trip[]) =>
+  trips.filter((trip) => !trip.deleted).sort((a, b) => a.dates.start.localeCompare(b.dates.start))
+
+/** The trip on screen: the one that was opened, or else the next one. */
+export function currentTrip({ trips, current, draft }: Account, today: string): Trip {
+  if (current === draft.id) return trips.find((trip) => trip.id === current) ?? draft
+  const active = activeTrips(trips)
+  return active.find((trip) => trip.id === current) ?? active.find((trip) => trip.dates.end >= today) ?? draft
+}
+
+/** Opens a trip, or a new one. */
+export function openTrip(id?: string) {
+  const draft = newTrip()
+  set(id ? { current: id } : { draft, current: draft.id })
+}
+
+export function changeTrip(trip: Trip, changes: Partial<Trip>) {
+  // Several changes can follow each other before the screen is drawn again
+  const now = account.trips.find((other) => other.id === trip.id) ?? trip
+  const next = { ...now, ...changes, updated: Date.now(), dirty: true }
+  set({ trips: [...account.trips.filter((other) => other.id !== trip.id), next], current: trip.id })
+  syncSoon()
+}
+
+// Server
+
+/** Sends JSON and returns the answer, or throws the status. 0 means there is no connection. */
+export async function send<T>(path: string, body: unknown, method = 'POST'): Promise<T> {
+  const headers = { 'content-type': 'application/json' }
+  const response = await fetch(path, { method, headers, body: JSON.stringify(body) }).catch(() => undefined)
+  if (!response?.ok) throw response?.status ?? 0
+  return response.json()
+}
+
+let timer: ReturnType<typeof setTimeout>
+const syncSoon = () => {
+  clearTimeout(timer)
+  timer = setTimeout(sync, 1000)
+}
+
+let running: Promise<void> | undefined
+/** Sends what changed here and brings in what changed elsewhere. Without a connection it waits for the next time. */
+export const sync = (): Promise<void> => (running ??= exchange().finally(() => (running = undefined)))
+
+async function exchange() {
+  if (preview) return
+  const { user, trips } = account
+  const sent = user ? trips.filter((trip) => trip.dirty) : []
+  const reply = await send<Pick<Account, 'user' | 'trips' | 'providers'>>('/api/sync', { user: user?.id, trips: sent }).catch(() => null)
+  const { providers } = reply ?? account
+  if (!reply || account.user?.id !== user?.id) return
+  const now = readUser(reply.user)
+  if (!now) return set({ user: null, providers })
+  // Trips made here before registering come along, but not someone else's
+  const local = account.owner === undefined || account.owner === now.id ? account.trips : []
+  // Someone else logged in with another tab, so nothing we sent was saved
+  const saved = user?.id === now.id ? sent : []
+  set({ user: now, owner: now.id, trips: mergeTrips(local, saved, readTrips(reply.trips)), providers })
+  if (account.trips.some((trip) => trip.dirty && !sent.includes(trip))) syncSoon()
+}
+
+/** Right after a login, when a sync from just before it may still be on its way. */
+export async function loggedIn() {
+  await running
+  await sync()
+}
+
+export async function saveMe(changes: Partial<Pick<User, 'name' | 'image' | 'travel'>>) {
+  const user = readUser(await send('/api/me', changes, 'PUT'))
+  if (user) set({ user })
+}
+
+/** Leaves nothing behind on this device. */
+export function forget() {
+  set({ user: null, owner: undefined, trips: [], current: undefined, draft: newTrip() })
+}
+
+export async function logOut() {
+  await sync()
+  if (account.trips.some((trip) => trip.dirty)) throw 0 // they would be lost
+  await send('/api/auth/sign-out', {})
+  forget()
+}
+
+export function startSyncing() {
+  set({})
+  if (!preview) for (const key of ['dates', 'kept', 'plan', 'progress', 'dismissed']) localStorage.removeItem(key)
+  void sync()
+  addEventListener('online', sync)
+  document.addEventListener('visibilitychange', sync)
+  // Another tab changed something
+  addEventListener('storage', (event) => {
+    if (event.key !== 'account') return
+    account = { ...read(), draft: account.draft, current: account.current, providers: account.providers }
+    Object.assign(travel, account.user?.travel ?? usual)
+    for (const listener of listeners) listener()
+  })
+}

@@ -1,0 +1,201 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How You Like to Travel — Perambla</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#FFFFFF',
+        'on-surface': '#15191A',
+        'on-surface-secondary': '#5C6466',
+        'hairline': '#DDE1E1',
+        'map-water': '#ECEFEF',
+        'surface-subtle': '#F7F8F8',
+        'copper-green': '#1F6F63',
+        'on-copper-green': '#FFFFFF',
+        'copper-green-hover': '#17594F',
+        'lisbon-blue': '#2B5C8A',
+        'vienna-red': '#B3312C',
+        'ljubljana-teal': '#3B6E7A',
+        'shutter-red': '#A8483A',
+        'ink-hover': '#2B3133',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'gutter': '12px',
+        'md': '16px',
+        'page-margin': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'section': '48px',
+        'desktop-margin': '64px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-marketing': ['180px', { lineHeight: '162px', letterSpacing: '-5.4px', fontWeight: '500' }],
+        'display-marketing-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'display-hero': ['56px', { lineHeight: '54px', letterSpacing: '-1.5px', fontWeight: '500' }],
+        'display-hero-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'display-lg': ['44px', { lineHeight: '46px', letterSpacing: '-1.2px', fontWeight: '500' }],
+        'display-lg-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'headline-sm': ['19px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'body-marketing': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-editorial': ['17px', { lineHeight: '25px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-ui': ['15px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz@0,6..72;1,6..72&amp;display=swap" rel="stylesheet">
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="w-full max-w-[390px] mx-auto min-h-[884px] bg-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <main class="flex-1 px-page-margin pt-xl pb-xl flex flex-col gap-xl">
+
+      <header class="flex flex-col gap-sm">
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg text-on-surface text-left">How do you like to travel?</h1>
+        <p data-design-text-token="body-editorial" class="font-body text-body-editorial text-on-surface text-left text-pretty">We use this to plan your days. You can change it any time.</p>
+      </header>
+
+      <!-- Your name -->
+      <section class="flex flex-col gap-xs">
+        <label for="traveler-name" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Your name</label>
+        <input id="traveler-name" type="text" value="Anna" class="w-full min-h-[44px] px-md bg-surface border border-hairline rounded-none font-label text-body-ui text-on-surface focus:border-on-surface focus:ring-0 focus:outline-none">
+      </section>
+
+      <!-- Start the day at -->
+      <section class="flex flex-col gap-sm border-t border-hairline pt-lg">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Start the day at</span>
+        <div class="flex items-center gap-lg" data-choice-group="start-time">
+          <button type="button" data-selected="false" class="pref-choice min-h-[44px] inline-flex items-center border-b-2 border-transparent text-on-surface-secondary font-label text-label-lg">
+            <span data-design-text-token="label-lg">9:00</span>
+          </button>
+          <button type="button" data-selected="true" class="pref-choice min-h-[44px] inline-flex items-center border-b-2 border-on-surface text-on-surface font-label text-label-lg">
+            <span data-design-text-token="label-lg">10:00</span>
+          </button>
+          <button type="button" data-selected="false" class="pref-choice min-h-[44px] inline-flex items-center border-b-2 border-transparent text-on-surface-secondary font-label text-label-lg">
+            <span data-design-text-token="label-lg">11:00</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Stops in a day -->
+      <section class="flex flex-col gap-sm border-t border-hairline pt-lg">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Stops in a day</span>
+        <div class="flex items-center gap-lg" data-choice-group="stops">
+          <button type="button" data-selected="false" class="pref-choice min-h-[44px] inline-flex items-center border-b-2 border-transparent text-on-surface-secondary font-label text-label-lg">
+            <span data-design-text-token="label-lg">3</span>
+          </button>
+          <button type="button" data-selected="true" class="pref-choice min-h-[44px] inline-flex items-center border-b-2 border-on-surface text-on-surface font-label text-label-lg">
+            <span data-design-text-token="label-lg">4</span>
+          </button>
+          <button type="button" data-selected="false" class="pref-choice min-h-[44px] inline-flex items-center border-b-2 border-transparent text-on-surface-secondary font-label text-label-lg">
+            <span data-design-text-token="label-lg">5</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Longest walk between stops -->
+      <section class="flex flex-col gap-sm border-t border-hairline pt-lg">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Longest walk between stops</span>
+        <div class="flex items-center gap-lg" data-choice-group="walk">
+          <button type="button" data-selected="false" class="pref-choice min-h-[44px] inline-flex items-center border-b-2 border-transparent text-on-surface-secondary font-label text-label-lg">
+            <span data-design-text-token="label-lg">15 min</span>
+          </button>
+          <button type="button" data-selected="true" class="pref-choice min-h-[44px] inline-flex items-center border-b-2 border-on-surface text-on-surface font-label text-label-lg">
+            <span data-design-text-token="label-lg">30 min</span>
+          </button>
+          <button type="button" data-selected="false" class="pref-choice min-h-[44px] inline-flex items-center border-b-2 border-transparent text-on-surface-secondary font-label text-label-lg">
+            <span data-design-text-token="label-lg">45 min</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Food checkboxes -->
+      <section class="flex flex-col gap-xs border-t border-hairline pt-lg">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface mb-xs">Food</span>
+        <label class="flex items-center gap-md min-h-[44px] cursor-pointer">
+          <input type="checkbox" class="w-4 h-4 rounded-none border-on-surface text-on-surface focus:ring-0">
+          <span data-design-text-token="body-ui" class="font-label text-body-ui text-on-surface">Vegetarian</span>
+        </label>
+        <label class="flex items-center gap-md min-h-[44px] cursor-pointer">
+          <input type="checkbox" class="w-4 h-4 rounded-none border-on-surface text-on-surface focus:ring-0">
+          <span data-design-text-token="body-ui" class="font-label text-body-ui text-on-surface">Vegan</span>
+        </label>
+        <label class="flex items-center gap-md min-h-[44px] cursor-pointer">
+          <input type="checkbox" class="w-4 h-4 rounded-none border-on-surface text-on-surface focus:ring-0">
+          <span data-design-text-token="body-ui" class="font-label text-body-ui text-on-surface">Gluten free</span>
+        </label>
+      </section>
+
+      <!-- Save & Skip -->
+      <footer class="flex flex-col gap-sm pt-md border-t border-hairline">
+        <button type="button" class="w-full inline-flex items-center justify-center min-h-[44px] px-lg bg-on-surface text-surface rounded-none font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-ink-hover">
+          <span data-design-text-token="label-lg">Save</span>
+        </button>
+        <div>
+          <a href="../my-trips/MyTrips.html" class="inline-flex items-center min-h-[44px] font-label text-label-md text-on-surface-secondary underline underline-offset-4 decoration-hairline hover:text-on-surface hover:decoration-on-surface">
+            <span data-design-text-token="label-md">Skip for now</span>
+          </a>
+        </div>
+      </footer>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll('[data-choice-group]').forEach(function (group) {
+        var buttons = group.querySelectorAll('.pref-choice');
+        buttons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            buttons.forEach(function (b) {
+              var active = b === btn;
+              b.setAttribute('data-selected', active ? 'true' : 'false');
+              b.classList.toggle('border-on-surface', active);
+              b.classList.toggle('text-on-surface', active);
+              b.classList.toggle('border-transparent', !active);
+              b.classList.toggle('text-on-surface-secondary', !active);
+            });
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

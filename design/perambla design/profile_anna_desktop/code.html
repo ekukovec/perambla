@@ -1,0 +1,164 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile — Anna</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#FFFFFF',
+        'on-surface': '#15191A',
+        'on-surface-secondary': '#5C6466',
+        'hairline': '#DDE1E1',
+        'map-water': '#ECEFEF',
+        'surface-subtle': '#F7F8F8',
+        'copper-green': '#1F6F63',
+        'on-copper-green': '#FFFFFF',
+        'copper-green-hover': '#17594F',
+        'lisbon-blue': '#2B5C8A',
+        'vienna-red': '#B3312C',
+        'ljubljana-teal': '#3B6E7A',
+        'shutter-red': '#A8483A',
+        'ink-hover': '#2B3133',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'gutter': '12px',
+        'md': '16px',
+        'page-margin': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'section': '48px',
+        'desktop-margin': '64px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-marketing': ['180px', { lineHeight: '162px', letterSpacing: '-5.4px', fontWeight: '500' }],
+        'display-marketing-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'display-hero': ['56px', { lineHeight: '54px', letterSpacing: '-1.5px', fontWeight: '500' }],
+        'display-hero-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'display-lg': ['44px', { lineHeight: '46px', letterSpacing: '-1.2px', fontWeight: '500' }],
+        'display-lg-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'headline-sm': ['19px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'body-marketing': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-editorial': ['17px', { lineHeight: '25px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-ui': ['15px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz@0,6..72;1,6..72&amp;display=swap" rel="stylesheet">
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="w-full max-w-[1440px] mx-auto min-h-[1024px] bg-surface flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <header class="px-desktop-margin py-lg">
+      <a href="../my-trips-desktop/MyTripsDesktop.html" class="inline-flex items-center min-h-[44px] font-label text-label-md text-on-surface-secondary underline underline-offset-4 decoration-hairline hover:text-on-surface hover:decoration-on-surface">
+        <span data-design-text-token="label-md">Your trips</span>
+      </a>
+    </header>
+
+    <main class="flex-1 pb-section grid grid-cols-12 gap-gutter items-start">
+
+      <!-- Left Two Thirds: Flat Europe map running off the left edge -->
+      <section aria-label="Cities visited" class="col-span-8 flex flex-col gap-md">
+        <div class="w-full h-[560px] border-t border-b border-r border-hairline bg-surface overflow-hidden">
+          <svg viewBox="0 0 920 560" class="w-full h-full block" role="img" aria-label="Quiet map of Europe marking Copenhagen, Ljubljana, and Piran">
+            <rect x="0" y="0" width="920" height="560" fill="#FFFFFF"></rect>
+            <!-- Simplified pale grey Europe landmass -->
+            <polygon points="390,34 540,24 615,82 580,158 465,148 415,112" fill="#ECEFEF"></polygon>
+            <polygon points="95,245 235,215 305,248 405,192 615,182 755,222 815,412 645,480 555,442 515,500 445,436 345,428 265,470 115,500 68,400 140,340" fill="#ECEFEF"></polygon>
+            <polygon points="168,120 228,104 252,192 162,198" fill="#ECEFEF"></polygon>
+
+            <!-- Copenhagen -->
+            <rect x="448" y="162" width="12" height="12" fill="#1F6F63"></rect>
+            <text x="470" y="172" font-family="Schibsted Grotesk, sans-serif" font-size="14" fill="#15191A">Copenhagen</text>
+
+            <!-- Ljubljana -->
+            <rect x="538" y="346" width="12" height="12" fill="#3B6E7A"></rect>
+            <text x="560" y="356" font-family="Schibsted Grotesk, sans-serif" font-size="14" fill="#15191A">Ljubljana</text>
+
+            <!-- Piran -->
+            <rect x="502" y="388" width="12" height="12" fill="#A8483A"></rect>
+            <text x="454" y="398" font-family="Schibsted Grotesk, sans-serif" font-size="14" fill="#15191A">Piran</text>
+          </svg>
+        </div>
+
+        <div class="px-desktop-margin">
+          <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-left">
+            Copenhagen, Ljubljana and Piran
+          </p>
+        </div>
+      </section>
+
+      <!-- Right Third: Name, portrait, and list of links -->
+      <aside class="col-start-9 col-span-4 pr-desktop-margin pl-lg flex flex-col gap-xl">
+        <div class="flex items-center gap-md">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBLx6pL3met2LPRYZpKW0acbpQP_-xhLsKVJ1cmzKeO5q59Q_rtob3CcdohCcUb1dFxT-NECY6sSUAFV8UCOnrklxZn8BWLaxgQEuaNWKx_gOHcnYM_Y1XMBEbGCR7v-wU1-vESXdP58IlnMyArBG-DcoLS-vump75kYrE7PNuwnBPzoNOhDM364aDn07ylkk3JTZ-nS4qHiXofjOAum0qWjZvNAi955wrY6j-OGmz6DcqrqmAdG2bT" alt="Portrait of Anna" class="w-20 h-20 object-cover rounded-none shrink-0">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg text-on-surface text-left">Anna</h1>
+        </div>
+
+        <nav aria-label="Profile links">
+          <ul class="divide-y divide-hairline border-t border-b border-hairline">
+            <li>
+              <a href="#" class="flex items-center min-h-[44px] py-md font-label text-label-lg text-on-surface hover:text-on-surface-secondary">
+                <span data-design-text-token="label-lg">Name and photo</span>
+              </a>
+            </li>
+            <li>
+              <a href="../travel-preferences/TravelPreferences.html" class="flex flex-col justify-center min-h-[44px] py-md gap-xs">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">How you like to travel</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">From 10:00, 4 stops a day</span>
+              </a>
+            </li>
+            <li>
+              <a href="../account-privacy-desktop/AccountPrivacyDesktop.html" class="flex items-center min-h-[44px] py-md font-label text-label-lg text-on-surface hover:text-on-surface-secondary">
+                <span data-design-text-token="label-lg">Account and privacy</span>
+              </a>
+            </li>
+            <li>
+              <a href="../register-login-desktop/RegisterLoginDesktop.html" class="flex items-center min-h-[44px] py-md font-label text-label-lg text-on-surface hover:text-on-surface-secondary">
+                <span data-design-text-token="label-lg">Log out</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </aside>
+
+    </main>
+
+  </div>
+
+
+</body></html>

@@ -1,23 +1,13 @@
-import { DAY_START, MAX_STOPS, bestOrder, city, clock, isPlace, schedule, type Origin, type Point, type Stop } from './plan.ts'
+import { bestOrder, city, clock, dayStart, schedule, type Origin, type Point, type Stop } from './plan.ts'
 import { cafes, places, type Cafe, type Hours } from './places.ts'
 import { weekday } from './dates.ts'
-
-/**
- * What has been done today. `at` is when the last stop was finished, in minutes after midnight, and `from` is
- * where that was if it's no longer part of the day.
- */
-export type Progress = { date: string; done: string[]; at: number; from?: string }
-
-export const isProgress = (value: unknown): value is Progress => {
-  const { date, done, at, from } = (value ?? {}) as Progress
-  const isValid = typeof date === 'string' && typeof at === 'number' && Array.isArray(done) && done.every(isPlace)
-  return isValid && (from === undefined || isPlace(from))
-}
+import { travel } from './travel.ts'
+import type { Progress } from './trips.ts'
 
 /** Hours of the day (0 to 23) with rain, for one date. */
 export type WetHours = Set<number>
 
-export type Trip = {
+export type TripNow = {
   days: string[][]
   dates: string[]
   weekdays: number[]
@@ -44,7 +34,7 @@ export function stepBack({ date, done }: Progress, ids: string[], weekday: numbe
 export const lastPlace = ({ done, from }: Progress) => from ?? done.at(-1)
 
 /** The stops still to come. If the current one is taking longer than planned, the rest move later. */
-export function remainingStops({ days, weekdays, today, now, progress }: Trip): Stop[] {
+export function remainingStops({ days, weekdays, today, now, progress }: TripNow): Stop[] {
   const ids = days[today].filter((id) => !progress.done.includes(id))
   const origin = progress.at ? { id: lastPlace(progress), leave: progress.at } : undefined
   const stops = schedule(ids, weekdays[today], origin)
@@ -73,7 +63,7 @@ export type Suggestion = { key: string; text: string; done: string; days: string
  * One calm suggestion, if rain or a late start spoils something and a change would clearly help:
  * another order today, another day, or leaving it out when it would be closed anyway.
  */
-export function suggest(trip: Trip): Suggestion | undefined {
+export function suggest(trip: TripNow): Suggestion | undefined {
   const { days, dates, weekdays, today, now, progress } = trip
   const stops = remainingStops(trip)
   const current = stops[0]
@@ -86,7 +76,7 @@ export function suggest(trip: Trip): Suggestion | undefined {
   const from = isThere ? current.place.id : lastPlace(progress)
   const origin: Origin | undefined = stays
     ? { id: current.place.id, leave: Math.max(now, current.leave) }
-    : from || now > DAY_START
+    : from || now > dayStart()
       ? { id: from, leave: Math.max(now, progress.at) }
       : undefined
   const ids = stops.slice(stays ? 1 : 0).map((stop) => stop.place.id)
@@ -104,7 +94,7 @@ export function suggest(trip: Trip): Suggestion | undefined {
   type Option = { kind: 'order' | 'move' | 'drop'; cost: number; order: string[]; day?: number; dayOrder?: string[] }
   const options: Option[] = [{ kind: 'order', ...best(ids) }]
   for (let day = today + 1; day < days.length; day++) {
-    if (days[day].length >= MAX_STOPS) continue
+    if (days[day].length >= travel.stops) continue
     const there = bestOrder([...days[day], id], weekdays[day])
     if (!there) continue
     const cost = (list: string[]) => dayCost(schedule(list, weekdays[day]), trip.wet(dates[day]))

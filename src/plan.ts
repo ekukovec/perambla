@@ -1,5 +1,6 @@
 import data from './map.json' with { type: 'json' }
 import { places, type Place } from './places.ts'
+import { travel } from './travel.ts'
 
 export type Point = [x: number, y: number]
 export type Leg = { walk: number; ferry: number; streets: string[]; path: Point[] }
@@ -18,15 +19,13 @@ export const city = data as unknown as {
 /** Times are minutes after midnight. `leg` is the way here from the stop before. */
 export type Stop = { place: Place; arrive: number; leave: number; closed: boolean; leg?: Leg; cost: number }
 
-export const MAX_STOPS = 5
-export const DAY_START = 10 * 60
+export const dayStart = () => travel.start * 60
 const DAY_END = 19 * 60
 const FERRY_WAIT = 10
 // A good time to arrive for each kind of meal
 const MEAL_TIMES = { breakfast: [0, 10.5 * 60], lunch: [11.5 * 60, 13.5 * 60], drinks: [15 * 60, 24 * 60] }
 
 const byId = new Map(places.map((place) => [place.id, place]))
-export const isPlace = (id: unknown) => byId.has(id as string)
 
 export function legBetween(from: string, to: string): Leg {
   if (from === to) return { walk: 0, ferry: 0, streets: [], path: [] }
@@ -37,7 +36,7 @@ export function legBetween(from: string, to: string): Leg {
   return { ...back, streets: [...back.streets].reverse(), path: [...back.path].reverse() }
 }
 
-/** Where and when a day continues from. Without one it starts at 10:00, at the first stop. */
+/** Where and when a day continues from. Without one it starts at the usual time, at the first stop. */
 export type Origin = { id?: string; leave: number }
 
 /** `weekday` is 0 for Monday. Cost is in "minutes of annoyance": walking, waiting and badly timed meals. */
@@ -46,12 +45,14 @@ function nextStop(before: Stop[], id: string, weekday: number, origin?: Origin):
   const previous = before.at(-1)
   const last = previous ? { id: previous.place.id, leave: previous.leave } : origin
   const leg = last?.id && last.id !== id ? legBetween(last.id, id) : undefined
-  const travel = leg ? leg.walk + (leg.ferry && leg.ferry + FERRY_WAIT) : 0
-  const ready = last ? Math.ceil((last.leave + travel) / 5) * 5 : DAY_START
+  const minutes = leg ? leg.walk + (leg.ferry && leg.ferry + FERRY_WAIT) : 0
+  const ready = last ? Math.ceil((last.leave + minutes) / 5) * 5 : dayStart()
   const hours = place.hours[weekday]
   const arrive = hours ? Math.max(ready, hours[0] * 60) : ready
   const leave = arrive + place.stay
-  let cost = travel + (arrive - ready) / 2 + Math.max(0, leave - DAY_END) * 2
+  let cost = minutes + (arrive - ready) / 2 + Math.max(0, leave - DAY_END) * 2
+  // Longer than they like to walk: possible, but only if it saves a lot elsewhere
+  if (leg) cost += Math.max(0, leg.walk - travel.walk) * 2
   if (place.meal) {
     const [from, to] = MEAL_TIMES[place.meal]
     if (arrive < from || arrive > to) cost += 40
@@ -96,7 +97,7 @@ export function planDays(ids: string[], weekdays: number[]): string[][] {
     const order: string[][] = []
     for (let set = 0; set < all; set++) {
       const size = count(set)
-      if (size > MAX_STOPS) continue
+      if (size > travel.stops) continue
       const best = bestOrder(ids.filter((_, i) => set & (1 << i)), weekday)
       if (!best) continue
       order[set] = best.ids
@@ -170,5 +171,5 @@ export const clock = (minutes: number) =>
 
 export function describeLeg({ walk, ferry }: Leg) {
   if (ferry) return `${walk} min walk and ${ferry} min on the harbour bus`
-  return walk > 40 ? `${walk} min walk, or take a bus` : `${walk} min walk`
+  return walk > travel.walk ? `${walk} min walk, or take a bus` : `${walk} min walk`
 }

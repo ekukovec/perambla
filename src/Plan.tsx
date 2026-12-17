@@ -1,17 +1,16 @@
 import { useState } from 'react'
-import { cityNow, weekday, type Dates } from './dates.ts'
+import { cityNow, weekday } from './dates.ts'
 import { Map } from './Map.tsx'
 import { clock, describeLeg, schedule, swapsFor, walkingMinutes, type Stop, type Swap } from './plan.ts'
 import { places } from './places.ts'
+import type { Trip } from './trips.ts'
 import { useOffline, usePlan } from './usePlan.ts'
 
-type Props = { dates: Dates; kept: string[]; onKept: (ids: string[]) => void }
-
-export default function Plan({ dates, kept, onKept }: Props) {
+export default function Plan({ trip }: { trip: Trip }) {
   const [day, setDay] = useState(0)
   const [swapping, setSwapping] = useState<string>()
   const [rearranging, setRearranging] = useState(false)
-  const { days, dayDates, weekdays, setDays } = usePlan(dates, kept)
+  const { kept, days, dayDates, weekdays, setDays } = usePlan(trip)
   const offline = useOffline()
 
   const ids = days[day]
@@ -34,7 +33,6 @@ export default function Plan({ dates, kept, onKept }: Props) {
     const isNew = fromDay === undefined && !kept.includes(place.id)
     const nextKept = isNew ? kept.map((id) => (id === old ? place.id : id)) : kept
     setDays(next, nextKept)
-    onKept(nextKept)
     setSwapping(undefined)
   }
 
@@ -130,6 +128,9 @@ export default function Plan({ dates, kept, onKept }: Props) {
           )}
           <a className="quiet" href="#places">
             Change your places
+          </a>
+          <a className="quiet" href="#trips">
+            Your trips
           </a>
           <p>Opening hours can differ on public holidays, so check before you go.</p>
           {offline && <p role="status">Saved offline</p>}

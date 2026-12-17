@@ -297,6 +297,8 @@ export const places: Place[] = [
   },
 ]
 
+export const isPlace = (id: string) => places.some((place) => place.id === id)
+
 /** Somewhere to eat or sit down during the day. Only suggested nearby, never planned. */
 export type Cafe = Pick<Place, 'id' | 'name' | 'at' | 'why' | 'hours'>
 

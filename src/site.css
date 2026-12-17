@@ -38,15 +38,6 @@ h3 {
   font-size: 14px;
 }
 
-.ink {
-  width: fit-content;
-  background: var(--ink);
-}
-
-.ink:hover {
-  background: #2b3133;
-}
-
 .text-link,
 .masthead a {
   display: inline-flex;
@@ -94,6 +85,10 @@ h3 {
 
 .lead > div {
   margin-top: 28px;
+}
+
+.button {
+  width: fit-content;
 }
 
 .lead .button {
@@ -168,24 +163,19 @@ main > section:not(.lead) {
   margin-bottom: 2px;
 }
 
-.keep button {
+.keep-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 72px;
   min-height: 44px;
   border: 1px solid var(--hairline);
   font-weight: 500;
-  transition:
-    background 120ms ease-out,
-    color 120ms ease-out;
+  text-decoration: none;
 }
 
-.keep button:hover {
+.keep-link:hover {
   border-color: var(--ink);
-}
-
-.keep button[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #fff;
 }
 
 .keep .text-link {
@@ -303,6 +293,44 @@ main > section:not(.lead) {
 .foot li {
   max-width: 60em;
   padding: 4px 0;
+}
+
+.links {
+  display: flex;
+  gap: 24px;
+}
+
+.links a {
+  min-height: 44px;
+  line-height: 44px;
+  text-underline-offset: 4px;
+}
+
+/* Privacy and terms */
+
+.text {
+  max-width: 720px;
+  padding: 24px var(--margin) 0;
+}
+
+.text h1 {
+  margin-bottom: 24px;
+}
+
+.text h2 {
+  margin: 36px 0 8px;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+.text p,
+.text li {
+  margin-top: 10px;
+  font: 400 17px/26px var(--serif);
+}
+
+.text ul {
+  padding-left: 20px;
 }
 
 .foot ul {

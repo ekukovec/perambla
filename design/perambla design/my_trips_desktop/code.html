@@ -1,0 +1,145 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Trips — Perambla</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#FFFFFF',
+        'on-surface': '#15191A',
+        'on-surface-secondary': '#5C6466',
+        'hairline': '#DDE1E1',
+        'map-water': '#ECEFEF',
+        'surface-subtle': '#F7F8F8',
+        'copper-green': '#1F6F63',
+        'on-copper-green': '#FFFFFF',
+        'copper-green-hover': '#17594F',
+        'lisbon-blue': '#2B5C8A',
+        'vienna-red': '#B3312C',
+        'ljubljana-teal': '#3B6E7A',
+        'shutter-red': '#A8483A',
+        'ink-hover': '#2B3133',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'gutter': '12px',
+        'md': '16px',
+        'page-margin': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'section': '48px',
+        'desktop-margin': '64px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-marketing': ['180px', { lineHeight: '162px', letterSpacing: '-5.4px', fontWeight: '500' }],
+        'display-marketing-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'display-hero': ['56px', { lineHeight: '54px', letterSpacing: '-1.5px', fontWeight: '500' }],
+        'display-hero-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'display-lg': ['44px', { lineHeight: '46px', letterSpacing: '-1.2px', fontWeight: '500' }],
+        'display-lg-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'headline-sm': ['19px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'body-marketing': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-editorial': ['17px', { lineHeight: '25px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-ui': ['15px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz@0,6..72;1,6..72&amp;display=swap" rel="stylesheet">
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="w-full max-w-[1440px] mx-auto min-h-[1024px] bg-surface flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Row -->
+    <header class="px-desktop-margin py-lg border-b border-hairline flex items-center justify-between">
+      <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Perambla</span>
+      <a href="../profile-desktop/ProfileDesktop.html" class="inline-flex items-center min-h-[44px] font-label text-label-md text-on-surface underline underline-offset-4 decoration-hairline hover:decoration-on-surface">
+        <span data-design-text-token="label-md">Anna</span>
+      </a>
+    </header>
+
+    <main class="flex-1 px-desktop-margin pt-section pb-section">
+      <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-hero" class="font-display text-display-hero text-on-surface text-left mb-xl">Your trips</h1>
+
+      <div class="grid grid-cols-12 gap-gutter items-start">
+
+        <!-- Left 7 Columns: Very large next trip -->
+        <a href="../day-plan/DayPlan.html" class="col-span-7 flex flex-col gap-md">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCxBZigQ7sIPq2o_FfL0Uc41Xvl8mcAOtVbGh-BYANKZIfnLuMw1wjOr_wgq1I0bvFayHbULvMN7TkyE65P6NfgMO2Q_EaJvZMx068tfyA9AEviPlgDsjNG20SGnM0OWOktna3Ij77LbLDsrSxmOD77R8JiV3oYnN4fX9U_q8P7hGedJb0fUX58juE7zinQJJAA4q-YBwwvk4VEK-mPyvTlzKwtEm_XfXOra5TW3Ru39R7a9VAukStnqUA" alt="Wet cobblestones and copper-green spire in Copenhagen" class="w-full h-[520px] object-cover rounded-none">
+          <div class="flex flex-col gap-xs pt-xs">
+            <h2 data-design-text-token="display-hero" class="font-display text-display-hero text-copper-green text-left">Copenhagen</h2>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">14 to 16 May</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary">9 places kept, 3 days planned</span>
+          </div>
+        </a>
+
+        <!-- Right 4 Columns: Other trips starting lower than the photo -->
+        <aside class="col-start-9 col-span-4 pt-section mt-section flex flex-col gap-xl">
+
+          <section aria-label="Later trips" class="flex flex-col gap-sm">
+            <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary">Later</h2>
+            <a href="#" class="py-md border-t border-b border-hairline flex items-center gap-md min-h-[44px]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDUmhsMNCS62NrKDTngYDBx9BXvFxUZGLnEFI5rPkLCLHq6oT6_-4RKzpeuMqgLZZPkzFTH_UzT3OaRzYSRYIf1hCk0eZQP39WJqkSJwgAlOhKfF9--5UM90oFyfWzZtXiVA7qp9ft-ZtIXBNA7MI4UpHlZGc6qfORa_BHdLKppAmxzYZWX1C6_5-fMfsmIWsknCMhB3bm0atxJgaU3gypnsXO2j0wsINRgIEDt8iqPk159llNpqe1bW4ua_bQ" alt="Stone footbridge over the river in Ljubljana" class="w-20 h-16 object-cover rounded-none shrink-0">
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-ljubljana-teal">Ljubljana</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">No dates yet · 4 places kept</span>
+              </div>
+            </a>
+          </section>
+
+          <section aria-label="Past trips" class="flex flex-col gap-sm">
+            <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary">Been there</h2>
+            <a href="#" class="py-md border-t border-b border-hairline flex items-baseline justify-between gap-md min-h-[44px]">
+              <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Piran</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">September 2026</span>
+            </a>
+          </section>
+
+          <div>
+            <a href="../my-trips-empty-desktop/MyTripsEmptyDesktop.html" class="inline-flex items-center justify-center min-h-[44px] px-lg bg-on-surface text-surface rounded-none font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-ink-hover">
+              <span data-design-text-token="label-lg">Plan a new trip</span>
+            </a>
+          </div>
+
+        </aside>
+
+      </div>
+    </main>
+
+  </div>
+
+
+</body></html>

@@ -9,28 +9,33 @@ A city break companion: choose what to see, get a walkable plan for each day, an
 3. **Go:** the plan and map work offline, and the day can be rearranged when it rains or you run late.
 4. **Remember:** photos are matched to the places you visited and become an animated map film.
 
-Every trip works for one person. Inviting others is optional.
+Every trip works for one person.
 
 ## Run it
 
 ```bash
 npm install
-npm run dev            # marketing page at /, the app at /app
-npm run dev -- --host  # also on your phone, over the same Wi-Fi
 npm test
-npm run build && npm run preview  # the finished app, which also works offline
+npm run dev   # marketing page at /, the app at /app
+npm run api   # in a second terminal: accounts and trips
+npm run build && npm run api  # the finished app on http://localhost:8787, which also works offline
 ```
+
+Before the first `npm run api`, make a secret: `echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)" > .dev.vars`.
+Locally, login codes aren't sent. They show up in the terminal that runs `npm run api`.
 
 Offline use needs `localhost` or an https address, so it won't work over plain Wi-Fi on a phone.
 
-During the trip, `/app` opens on today's next stop. To see that before the trip starts, add a time, and rain if you
-like: `/app?at=2027-05-14T13:20&rain=13-16#today`. Nothing is saved in this preview. The forecast comes from
+During the trip, `/app` opens on today's next stop. To see that before the trip starts, log in and add a time, and rain
+if you like: `/app?at=2027-05-14T13:20&rain=13-16#today`. Nothing is saved in this preview. The forecast comes from
 [MET Norway](https://api.met.no/doc/TermsOfService), for the city centre and never for the phone's position.
 
 Every push to `main` goes live through Cloudflare, using `wrangler.jsonc`.
 
 - `index.html` and `src/site.css`: the marketing page
-- `app.html` and the rest of `src/`: the app
+- `app.html` and the rest of `src/`: the app. `src/account.ts` holds the login and trips on the device and syncs them
+- `worker/`: the server for `/api`, with accounts by [Better Auth](https://better-auth.com). `migrations/` has its tables
+- `privacy.html` and `terms.html`: keep these true when the app starts storing something new
 - `src/base.css`: type and colours they share
 
 Places, opening hours and photo credits are in `src/places.ts`. After adding or moving a place, run
@@ -38,10 +43,12 @@ Places, opening hours and photo credits are in `src/places.ts`. After adding or 
 
 ## Roadmap
 
-- [ ] **Prototype:** Copenhagen only, with place cards, picks and an automatic day plan on a map
-- [ ] **Version 1:** more cities, offline use and replanning
-- [ ] **Version 2:** photos and the trip film
-- [ ] **Later:** invitations, voting, payments and an Android app
+- [x] **Prototype:** Copenhagen only, with place cards, picks and an automatic day plan on a map
+- [ ] **Accounts:** register, log in, a profile, and trips on every device
+- [ ] **Better plans, shared plans:** hotel and arrival times, Ljubljana, public profiles and published plans
+- [ ] **Photos and film:** photos and notes per stop, a trip page and the paid trip film
+- [ ] **Any city:** search any city, add any place, public transport
+- [ ] **Later:** planning together, comments, notifications, budget, shared costs, tickets and prints
 
 ## Decisions
 

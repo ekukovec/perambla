@@ -1,6 +1,10 @@
 {
-  // Cloudflare reads this on every push to main. The marketing page is /, the app is /app.
+  // Cloudflare reads this on every push to main. The marketing page is /, the app is /app, and worker/ answers /api.
   "name": "perambla",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./dist", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "perambla", "jurisdiction": "eu" }],
+  "send_email": [{ "name": "EMAIL" }]
 }

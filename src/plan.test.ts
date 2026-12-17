@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { places } from './places.ts'
-import { MAX_STOPS, legBetween, planDays, schedule, swapsFor } from './plan.ts'
+import { clock, legBetween, planDays, schedule, swapsFor } from './plan.ts'
+import { travel, usual } from './travel.ts'
 
 const all = places.map((place) => place.id)
 const [MON, , , THU, FRI, SAT, SUN] = [0, 1, 2, 3, 4, 5, 6]
@@ -14,10 +15,11 @@ test('every pair of places has a walk, the same both ways', () => {
 })
 
 test('a full long weekend visits every place once, while it is open', () => {
+  Object.assign(travel, { stops: 5 })
   const weekdays = [FRI, SAT, SUN]
   const days = planDays(all, weekdays)
   assert.deepEqual(days.flat().sort(), [...all].sort())
-  assert.ok(days.every((ids) => ids.length <= MAX_STOPS))
+  assert.ok(days.every((ids) => ids.length <= travel.stops))
   assert.ok(isOpen(days, weekdays))
 })
 
@@ -29,7 +31,9 @@ test('closed days are avoided', () => {
 
 test('one day takes what fits and leaves the rest', () => {
   const [day] = planDays(all, [THU])
-  assert.equal(day.length, MAX_STOPS)
+  assert.equal(day.length, 5)
+  Object.assign(travel, usual)
+  assert.equal(planDays(all, [THU])[0].length, usual.stops)
 })
 
 test('few places are spread out, with the spare day last', () => {
@@ -46,4 +50,15 @@ test('swaps keep every stop open and trade between days', () => {
     assert.ok(isOpen(swap.days, weekdays))
     assert.equal(new Set(swap.days.flat()).size, 4)
   }
+})
+
+test('the plan follows how someone likes to travel', () => {
+  Object.assign(travel, { start: 9, stops: 3, walk: 15 })
+  const days = planDays(all, [FRI, SAT])
+  assert.ok(days.every((ids) => ids.length === 3))
+  assert.equal(clock(schedule(days[0], FRI)[0].arrive), '9:00')
+  const longest = (ids: string[]) => Math.max(...schedule(ids, FRI).map((stop) => stop.leg?.walk ?? 0))
+  const short = longest(days[0])
+  Object.assign(travel, usual)
+  assert.ok(short <= longest(['kings-garden', 'grundtvig']))
 })

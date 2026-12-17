@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { assumeProgress, describeRain, nearbyFood, remainingStops, stepBack, suggest, toPoint, type Trip } from './live.ts'
+import { assumeProgress, describeRain, nearbyFood, remainingStops, stepBack, suggest, toPoint, type TripNow } from './live.ts'
 import { city, schedule } from './plan.ts'
 import { readForecast } from './weather.ts'
 
 const [THU, FRI] = [3, 4]
 const rain = (...hours: number[]) => (date: string) => new Set(date === '2027-05-13' ? hours : [])
 const ids = ['round-tower', 'torvehallerne', 'kings-garden', 'designmuseum']
-const make = (now: number, change: Partial<Trip> = {}): Trip => {
+const make = (now: number, change: Partial<TripNow> = {}): TripNow => {
   const days = change.days ?? [ids, ['superkilen']]
   return {
     days,

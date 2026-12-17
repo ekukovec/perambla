@@ -98,3 +98,12 @@ img {
   background: var(--accent-dark);
 }
 
+
+/* Perambla itself is black. Accents belong to cities. */
+.ink {
+  background: var(--ink);
+}
+
+.ink:hover {
+  background: #2b3133;
+}

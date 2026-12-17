@@ -3,8 +3,8 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
-// Files the app doesn't need offline: the marketing page at / and its pictures
-const SITE_ONLY = /^\/(index\.html|404\.html|site\/.*)$/
+// Files the app doesn't need offline: the marketing page at /, its pictures and the legal pages
+const SITE_ONLY = /^\/(index\.html|404\.html|privacy\.html|terms\.html|site\/.*)$/
 
 /** Writes dist/sw.js with the list of files the app needs, and a version that changes when any of them does. */
 const offline = (): Plugin => ({
@@ -28,5 +28,7 @@ const offline = (): Plugin => ({
 export default defineConfig({
   plugins: [react(), offline()],
   appType: 'mpa',
-  build: { rolldownOptions: { input: ['index.html', 'app.html'] } },
+  build: { rolldownOptions: { input: ['index.html', 'app.html', 'privacy.html', 'terms.html'] } },
+  // `npm run api` answers these while developing
+  server: { proxy: { '/api': { target: 'http://localhost:8787', headers: { origin: 'http://localhost:8787' } } } },
 })
