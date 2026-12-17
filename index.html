@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Perambla, city breaks mostly on foot</title>
+    <title>Perambla, see the city on foot</title>
     <meta name="description" content="Keep the places you like and get a walkable plan for each day. Start with Copenhagen." />
     <link rel="canonical" href="https://perambla.com/" />
-    <meta property="og:title" content="City breaks, mostly on foot" />
+    <meta property="og:title" content="See the city on foot" />
     <meta property="og:description" content="Keep the places you like and get a walkable plan for each day." />
     <meta property="og:image" content="https://perambla.com/site/share.jpg" />
     <meta property="og:url" content="https://perambla.com/" />
@@ -17,89 +17,159 @@
   <body>
     <header class="masthead">
       <span class="name">Perambla</span>
-      <a href="/app">Open the app</a>
+      <nav aria-label="Main">
+        <a href="#cities">Cities</a>
+        <a href="#how">How it works</a>
+        <a class="open" href="/app">Open the app</a>
+      </nav>
     </header>
     <main>
       <section class="lead">
-        <h1>City breaks, mostly on foot</h1>
+        <h1>See the city on foot.</h1>
         <div>
-          <p class="prose">Keep the places you like and Perambla turns them into days you can walk. Copenhagen is the first city.</p>
-          <a class="button" href="/app">Plan Copenhagen</a>
+          <p class="prose">Keep the places you like. Perambla turns them into days you can walk.</p>
+          <a class="button ink" href="#cities">Choose a city</a>
         </div>
       </section>
       <img
         class="wide"
-        src="/site/walk.webp"
-        srcset="/site/walk-small.webp 900w, /site/walk.webp 1800w"
+        src="/site/street.webp"
+        srcset="/site/street-small.webp 960w, /site/street.webp 1920w"
         sizes="100vw"
-        width="1800"
-        height="1447"
-        alt="A long avenue of clipped lime trees in King’s Garden, Copenhagen"
+        width="1920"
+        height="1280"
+        alt="People walking down Magstræde, a cobbled street of old red and grey houses in Copenhagen"
       />
 
-      <section class="keep">
-        <div class="words">
-          <h2>A short list, not a thousand pins</h2>
-          <p class="prose">Each place comes with one good reason to go. Keep the ones that appeal and scroll past the rest.</p>
-        </div>
-        <figure class="bread">
+      <section id="cities" class="cities">
+        <h2>Start with a city</h2>
+        <article class="copenhagen">
+          <img src="/photos/islands-brygge.webp" loading="lazy" width="1500" height="1125" alt="Swimmers on the harbour bath’s wooden diving tower, one of them mid-dive" />
+          <h3>Copenhagen</h3>
+          <p class="prose">Bakeries, harbour swims and a tower with no stairs.</p>
+          <a class="text-link" href="/app#places">Plan Copenhagen</a>
+        </article>
+        <article class="ljubljana">
+          <img src="/site/ljubljana.webp" loading="lazy" width="840" height="1120" alt="An empty cobbled street between old town houses in Ljubljana" />
+          <h3>Ljubljana</h3>
+          <p class="prose">Riverside bridges, morning markets and quiet stone lanes.</p>
+          <p class="status">Coming next</p>
+        </article>
+        <article class="coast">
+          <img src="/site/coast.webp" loading="lazy" width="1200" height="800" alt="The red roofs of Piran and a sailing ship out at sea, under heavy clouds" />
+          <h3>Slovenian coast</h3>
+          <p class="prose">Koper, Izola and Piran. Salt air, stone alleys and faded shutters.</p>
+          <p class="status">Coming after that</p>
+        </article>
+      </section>
+
+      <section id="how" class="keep">
+        <h2>A short list, not a thousand pins</h2>
+        <p class="prose">Every place comes with one good reason to go. Keep the ones that appeal and scroll past the rest.</p>
+        <article class="large">
+          <img src="/photos/designmuseum.webp" loading="lazy" width="1500" height="1125" alt="The grey stone front of Designmuseum Danmark across its cobbled courtyard" />
+          <div>
+            <h3>Designmuseum Danmark</h3>
+            <p class="status">Frederiksstaden</p>
+          </div>
+          <button data-keep="designmuseum" aria-pressed="false" aria-label="Keep Designmuseum Danmark">Keep</button>
+          <p class="prose">Go for the chairs, stay for the courtyard.</p>
+        </article>
+        <article class="small">
           <img src="/photos/torvehallerne.webp" loading="lazy" width="1500" height="1000" alt="Dark rye loaves stacked on a bakery counter" />
-          <figcaption><b>Torvehallerne</b> Arrive hungry and walk a full lap before you choose.</figcaption>
-        </figure>
-        <figure class="church">
-          <img src="/photos/grundtvig.webp" loading="lazy" width="1500" height="1125" alt="Tall yellow brick columns in the side aisle of Grundtvig’s Church" />
-          <figcaption><b>Grundtvig’s Church</b> Even the altar is built from the same pale yellow brick as the walls.</figcaption>
-        </figure>
+          <div>
+            <h3>Torvehallerne</h3>
+            <p class="status">Nørreport</p>
+          </div>
+          <button data-keep="torvehallerne" aria-pressed="false" aria-label="Keep Torvehallerne">Keep</button>
+          <p class="prose">Two glass halls of food stalls. Arrive hungry and walk a full lap before you choose.</p>
+          <a class="text-link" href="/app#places">See the rest of the list</a>
+        </article>
       </section>
 
       <section class="day">
+        <h2>Days that fit together</h2>
         <picture>
           <source media="(max-width: 799px)" srcset="/site/map-small.webp" width="1170" height="1020" />
           <img src="/site/map.webp" loading="lazy" width="1600" height="1400" alt="City plan of Copenhagen with a green walking route joining five numbered stops" />
         </picture>
         <div class="words">
-          <h2>Days that fit together</h2>
-          <p class="prose">Places near each other share a day. Opening hours are respected, and lunch lands at lunchtime.</p>
           <ol>
             <li><span>10:00</span> King’s Garden</li>
+            <li class="walk">8 min walk</li>
             <li><span>10:50</span> Round Tower</li>
-            <li><span>11:40</span> Schønnemann, for lunch</li>
+            <li class="walk">3 min walk</li>
+            <li><span>11:40</span> Schønnemann for lunch</li>
+            <li class="walk">23 min walk</li>
             <li><span>13:20</span> Designmuseum Danmark</li>
-            <li><span>15:20</span> La Banchina, by harbour bus</li>
+            <li class="walk">12 min walk and 8 min on the harbour bus</li>
+            <li><span>15:20</span> La Banchina</li>
           </ol>
+          <p class="prose">Places near each other share a day. Opening hours are respected, and lunch lands at lunchtime.</p>
         </div>
       </section>
 
-      <section class="notes">
-        <div>
-          <h2>Change your mind</h2>
-          <p class="prose">Swap a stop, move it later or trade it with another day. The times follow.</p>
+      <section class="change">
+        <h2>It rains. You sleep in. The museum is fuller than you hoped. Swap a stop or move it later, and the rest of the day follows.</h2>
+        <ul>
+          <li>No signal needed</li>
+          <li>No account</li>
+          <li>Your plans stay on your device</li>
+        </ul>
+      </section>
+
+      <section class="film">
+        <h2>Then, a film of the trip</h2>
+        <p class="status">In the works</p>
+        <div class="still">
+          <img
+            src="/site/film.webp"
+            srcset="/site/film-small.webp 960w, /site/film.webp 1920w"
+            sizes="100vw"
+            loading="lazy"
+            width="1920"
+            height="1059"
+            alt="Copenhagen harbour after sunset, with a power station in silhouette"
+          />
+          <svg viewBox="0 0 1000 492" aria-hidden="true">
+            <polyline points="126,298 130,300 130,319 136,324 88,385 86,383 66,411 39,441 9,471 12,475 11,480 12,483 11,480 12,475 9,471 39,441 20,422 19,410 20,422 39,441 59,459 73,460 84,467 99,482 147,421 149,423 156,423 158,419 171,426 176,422 194,430 210,399 242,414 242,412 245,414 278,346 281,347 309,289 311,290 342,224 444,273 470,217 506,234 543,252 589,152 657,138 659,144 668,143 681,149 761,53 882,11 890,11 892,9 983,40 988,52 991,91" />
+            <rect x="120" y="290" width="14" height="14" /><rect x="7" y="474" width="14" height="14" /><rect x="13" y="402" width="14" height="14" /><rect x="499" y="227" width="14" height="14" /><rect x="980" y="84" width="14" height="14" />
+          </svg>
         </div>
-        <div>
-          <h2>No signal needed</h2>
-          <p class="prose">Open the app once and it’s saved on your phone, map included.</p>
-        </div>
-        <div>
-          <h2>No account</h2>
-          <p class="prose">Your places and plans stay on your own device.</p>
-        </div>
+        <p class="prose">Your photos, placed where you took them, along the route you walked.</p>
       </section>
 
       <section class="close">
-        <h2>Copenhagen is ready when you are</h2>
-        <a class="button" href="/app">Open the app</a>
+        <h2>Where to first?</h2>
+        <a class="button ink" href="#cities">Choose a city</a>
       </section>
     </main>
     <footer class="foot">
-      <p>
-        Photos, cropped and resized:
-        <a href="https://commons.wikimedia.org/wiki/File:Kongens_Have_-_avenue.jpg">King’s Garden</a> by RAYANDBEE,
-        <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a>.
-        <a href="https://commons.wikimedia.org/wiki/File:Bread_(16078851224).jpg">Bread</a> by Susanne Nilsson,
-        <a href="https://creativecommons.org/licenses/by-sa/2.0">CC BY-SA 2.0</a>.
-        <a href="https://commons.wikimedia.org/wiki/File:Grundtvigs_Kirke,_right_nave.jpg">Grundtvig’s Church</a> by Gerda Arendt, CC0.
-      </p>
-      <p>Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
+      <p class="name">Perambla</p>
+      <details>
+        <summary>Photo credits</summary>
+        <p>Photos are cropped and resized.</p>
+        <ul>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Magstr%C3%A6de_(Copenhagen).jpg">Magstræde</a> by Nick S., <a href="https://creativecommons.org/licenses/by-sa/2.0">CC BY-SA 2.0</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Nyhavn_Canal_in_2019.21.jpg">Harbour bath</a> by CAPTAIN RAJU, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:An_empty_street_in_the_old_town_center_of_Ljubljana,_Slovenia_during_the_Covid-19_lockdown_in_March_2020.jpg">Ljubljana</a> by Bob Ramsak, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Lanscape_of_piran_2.png">Piran</a> by Lordlazar98, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Designmuseum_Danmark_2025.jpg">Designmuseum Danmark</a> by August Dominus, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Bread_(16078851224).jpg">Bread</a> by Susanne Nilsson, <a href="https://creativecommons.org/licenses/by-sa/2.0">CC BY-SA 2.0</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Evening_at_the_harbor_-_H.C._%C3%98rsted_Power_Plant_(1920)_-_panoramio.jpg">Harbour</a> by Jens Cederskjold, <a href="https://creativecommons.org/licenses/by/3.0">CC BY 3.0</a>, with a route drawn over it</li>
+          <li>Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></li>
+        </ul>
+      </details>
+      <details>
+        <summary>Privacy</summary>
+        <p>There is no account, and we don’t use cookies or tracking. Your dates, places and plans are saved only in your own browser.</p>
+        <p>
+          The site is hosted by Cloudflare. During a trip the app gets its forecast straight from MET Norway, always for the city
+          centre. Like any website you visit, both can see your IP address. If you tap “Show where I am”, your position stays on
+          your phone.
+        </p>
+      </details>
     </footer>
+    <script type="module" src="/src/site.ts"></script>
   </body>
 </html>

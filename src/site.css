@@ -1,10 +1,14 @@
 @import './base.css';
 
-/* The marketing page. Phone first, with one change at 800px. */
+/* The marketing page. Phone first, with one change at 800px. Cities have accents, Perambla itself is black. */
 
 :root {
-  --margin: clamp(20px, 4vw, 64px);
-  --space: clamp(72px, 11vw, 168px);
+  --margin: clamp(20px, 4.4vw, 64px);
+  --space: clamp(64px, 9vw, 136px);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 img {
@@ -12,21 +16,51 @@ img {
 }
 
 h2 {
-  font-size: clamp(32px, 4.4vw, 64px);
-  line-height: 1.04;
+  font-size: clamp(34px, 4.4vw, 64px);
+  line-height: 1.05;
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
-.prose {
-  max-width: 34em;
-  margin-top: 16px;
+h3 {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
-.button {
+.prose {
+  max-width: 30em;
+}
+
+.status {
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+.ink {
   width: fit-content;
-  margin-top: 24px;
-  padding: 0 32px;
+  background: var(--ink);
+}
+
+.ink:hover {
+  background: #2b3133;
+}
+
+.text-link,
+.masthead a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 500;
+  text-decoration-color: #aab2b2;
+  text-underline-offset: 4px;
+}
+
+.name {
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
 }
 
 .masthead {
@@ -35,121 +69,245 @@ h2 {
   justify-content: space-between;
   min-height: 64px;
   padding: 0 var(--margin);
-  font-weight: 500;
 }
 
-.masthead .name {
-  font-size: 19px;
-  letter-spacing: -0.2px;
+.masthead nav {
+  display: flex;
+  gap: 32px;
 }
 
-.masthead a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  text-decoration-color: #aab2b2;
-  text-underline-offset: 4px;
+.masthead a:not(.open) {
+  display: none;
 }
 
 .lead {
-  padding: 32px var(--margin) 40px;
+  padding: 24px var(--margin) 32px;
 }
 
 .lead h1 {
   margin-left: -0.05em;
-  font-size: clamp(60px, 12.4vw, 200px);
-  line-height: 0.94;
+  font-size: clamp(64px, 12.6vw, 220px);
+  line-height: 0.92;
   letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.lead > div {
+  margin-top: 28px;
+}
+
+.lead .button {
+  margin-top: 20px;
 }
 
 .wide {
-  height: 70svh;
-  object-position: 50% 80%;
+  height: 64svh;
+  object-position: 32% 70%;
 }
 
-.keep,
-.day,
-.notes,
-.close {
+main > section:not(.lead) {
   padding: var(--space) var(--margin) 0;
 }
 
-figure {
+/* Cities: an uneven index */
+
+.cities article {
   margin-top: 40px;
 }
 
-figcaption {
-  max-width: 30em;
-  padding-top: 10px;
-  color: var(--secondary);
-  font-size: 14px;
+.cities img {
+  aspect-ratio: 4 / 3;
 }
 
-figcaption b {
-  display: block;
-  color: var(--ink);
-  font-weight: 500;
+.cities h3 {
+  margin: 16px 0 6px;
+  font-size: clamp(28px, 2.8vw, 40px);
 }
 
-.church {
-  width: 62%;
+.cities .status {
+  margin-top: 8px;
+}
+
+.copenhagen h3 {
+  color: var(--accent);
+}
+
+.cities .ljubljana {
+  width: 72%;
   margin-left: auto;
 }
 
-.church img {
+.cities .ljubljana img {
   aspect-ratio: 3 / 4;
-  object-position: 42% 50%;
+}
+
+/* Keep */
+
+.keep > .prose {
+  margin-top: 16px;
+}
+
+.keep article {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+  align-items: start;
+  margin-top: 40px;
+}
+
+.keep article img,
+.keep article .prose {
+  grid-column: 1 / -1;
+}
+
+.keep article img {
+  margin-bottom: 10px;
+}
+
+.keep article h3 {
+  margin-bottom: 2px;
+}
+
+.keep button {
+  min-width: 72px;
+  min-height: 44px;
+  border: 1px solid var(--hairline);
+  font-weight: 500;
+  transition:
+    background 120ms ease-out,
+    color 120ms ease-out;
+}
+
+.keep button:hover {
+  border-color: var(--ink);
+}
+
+.keep button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.keep .text-link {
+  justify-self: start;
+}
+
+/* Plan */
+
+.day picture {
+  display: block;
+  margin: 28px calc(-1 * var(--margin)) 0;
 }
 
 .day img {
-  border: 1px solid var(--hairline);
-}
-
-.day .words {
-  padding-top: 32px;
+  border-block: 1px solid var(--hairline);
 }
 
 .day ol {
-  max-width: 440px;
-  margin-top: 28px;
+  margin: 28px 0 24px;
   padding: 0;
+  border-bottom: 1px solid var(--hairline);
   list-style: none;
 }
 
 .day li {
   display: flex;
-  padding: 13px 0;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid var(--hairline);
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+}
+
+.day li span {
+  flex: 0 0 60px;
+  color: var(--secondary);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.day .walk {
+  padding: 8px 0 8px 60px;
+  color: var(--secondary);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* On the day */
+
+.change ul {
+  margin-top: 40px;
+  padding: 0;
+  border-bottom: 1px solid var(--hairline);
+  list-style: none;
+}
+
+.change li {
+  padding: 20px 0;
   border-top: 1px solid var(--hairline);
   font-weight: 500;
 }
 
-.day li span {
-  width: 60px;
-  color: var(--secondary);
-  font-weight: 400;
-}
+/* Film */
 
-.notes > div {
-  padding: 24px 0 32px;
-  border-top: 1px solid var(--hairline);
-}
-
-.notes h2 {
-  font-size: 24px;
-  line-height: 28px;
-  letter-spacing: -0.4px;
-}
-
-.notes .prose {
+.film .status {
   margin-top: 8px;
+}
+
+.still {
+  position: relative;
+  margin: 28px 0 20px;
+}
+
+.still svg {
+  position: absolute;
+  inset: 12% 12%;
+  width: 76%;
+  height: 76%;
+  fill: #fff;
+}
+
+.still polyline {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.close .button {
+  margin-top: 28px;
 }
 
 .foot {
   margin-top: var(--space);
-  padding: 24px var(--margin) 40px;
+  padding: 20px var(--margin) 40px;
   border-top: 1px solid var(--hairline);
   color: var(--secondary);
   font-size: 13px;
+}
+
+.foot .name {
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+
+.foot summary {
+  min-height: 44px;
+  line-height: 44px;
+  cursor: pointer;
+}
+
+.foot details > p,
+.foot li {
+  max-width: 60em;
+  padding: 4px 0;
+}
+
+.foot ul {
+  padding: 0;
+  list-style: none;
 }
 
 @media (min-width: 800px) {
@@ -158,64 +316,147 @@ figcaption b {
     line-height: 29px;
   }
 
+  .masthead a:not(.open) {
+    display: inline-flex;
+    color: var(--secondary);
+    font-weight: 400;
+    text-decoration: none;
+  }
+
   .lead {
-    padding: 48px var(--margin) 64px;
+    padding: 40px var(--margin) 48px;
   }
 
   .lead > div {
     width: 50%;
-    margin: 32px 0 0 auto;
+    margin: 20px 0 0 auto;
   }
 
   .wide {
-    height: 86svh;
+    height: 78svh;
   }
 
-  .keep {
+  .cities,
+  .keep,
+  .day,
+  .film {
     display: grid;
     grid-template-columns: repeat(12, 1fr);
     column-gap: 24px;
   }
 
-  .keep .words {
+  .cities h2,
+  .day h2 {
+    grid-column: 1 / -1;
+  }
+
+  .cities .copenhagen {
+    grid-column: 1 / 8;
+  }
+
+  .cities .copenhagen img {
+    aspect-ratio: 3 / 2;
+  }
+
+  .cities .ljubljana {
+    grid-column: 9 / 13;
+    grid-row: 2 / 4;
+    width: auto;
+    margin-top: 120px;
+  }
+
+  .cities .coast {
+    grid-column: 2 / 7;
+    margin-top: 72px;
+  }
+
+  .keep h2 {
     grid-column: 1 / 7;
   }
 
-  .bread {
-    grid-column: 1 / 8;
-    grid-row: 2;
+  .keep > .prose {
+    grid-column: 8 / 13;
     align-self: end;
-    margin-top: 96px;
-  }
-
-  .church {
-    grid-column: 9 / 13;
-    grid-row: 1 / 3;
-    width: auto;
     margin: 0;
   }
 
-  .day {
-    display: grid;
-    grid-template-columns: 7fr 4fr;
-    gap: 8%;
-    align-items: end;
-    padding-left: 0;
+  .keep article {
+    margin-top: 56px;
+  }
+
+  .keep .large {
+    grid-column: 1 / 8;
+  }
+
+  .keep .small {
+    grid-column: 9 / 13;
+    align-self: end;
+  }
+
+  .day picture {
+    grid-column: 1 / 9;
+    margin-top: 40px;
+    margin-right: 0;
+  }
+
+  .day img {
+    border-right: 1px solid var(--hairline);
   }
 
   .day .words {
-    padding: 0;
+    grid-column: 9 / 13;
+    margin-top: 40px;
   }
 
-  .notes {
+  .day ol {
+    margin-top: 0;
+  }
+
+  .change h2 {
+    max-width: 19em;
+  }
+
+  .change ul {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    column-gap: 24px;
+    margin-top: 64px;
+    border-top: 1px solid var(--hairline);
   }
 
-  .foot {
-    display: flex;
-    justify-content: space-between;
-    gap: 48px;
+  .change li {
+    border-top: 0;
+  }
+
+  .change li + li {
+    padding-left: 24px;
+    border-left: 1px solid var(--hairline);
+  }
+
+  .film h2 {
+    grid-column: 1 / 8;
+  }
+
+  .film .status {
+    grid-column: 8 / 13;
+    align-self: end;
+    padding-bottom: 10px;
+  }
+
+  .still {
+    grid-column: 1 / -1;
+  }
+
+  .film > .prose {
+    grid-column: 1 / 7;
+  }
+
+  .still img {
+    aspect-ratio: 2.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
