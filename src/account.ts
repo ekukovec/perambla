@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { cityOf } from './cities/index.ts'
 import { preview } from './dates.ts'
 import { load, save } from './storage.ts'
 import { isTravel, travel, usual, type Travel } from './travel.ts'
@@ -21,9 +22,9 @@ type Account = {
   providers: string[]
 }
 
-const newTrip = (): Trip => ({
+const newTrip = (city: string): Trip => ({
   id: crypto.randomUUID(),
-  city: 'copenhagen',
+  city,
   dates: { start: '2027-05-14', end: '2027-05-16' },
   kept: [],
   plan: null,
@@ -32,7 +33,7 @@ const newTrip = (): Trip => ({
   updated: 0,
 })
 
-const isObject = (value: unknown): value is Partial<Account> => typeof value === 'object' && value !== null
+const isObject = (value: unknown): value is Partial<Account> & { city?: string } => typeof value === 'object' && value !== null
 const readTrips = (value: unknown) => (Array.isArray(value) ? value.flatMap((trip) => readTrip(trip) ?? []) : [])
 
 function readUser(value: unknown): User | null {
@@ -42,15 +43,15 @@ function readUser(value: unknown): User | null {
 }
 
 function read(): Account {
-  const { user, owner, trips, current } = load('account', {}, isObject)
-  return { user: readUser(user), owner, trips: trips ? readTrips(trips) : oldTrip(), current, draft: newTrip(), providers: [] }
+  const { user, owner, trips, current, city } = load('account', {}, isObject)
+  return { user: readUser(user), owner, trips: trips ? readTrips(trips) : oldTrip(), current, draft: newTrip(cityOf(city ?? '').id), providers: [] }
 }
 
 /** Before there were accounts, a device held one trip in a few separate pieces. */
 function oldTrip(): Trip[] {
   const any = (value: unknown): value is never => value !== null
   const kept = load('kept', [], Array.isArray)
-  const old = { ...newTrip(), kept, plan: load('plan', null, any), updated: Date.now(), dirty: true }
+  const old = { ...newTrip('copenhagen'), kept, plan: load('plan', null, any), updated: Date.now(), dirty: true }
   const trip = readTrip({ ...old, dates: load('dates', old.dates, any) }) ?? readTrip(old)
   return trip && kept.length ? [trip] : []
 }
@@ -62,8 +63,8 @@ const listeners = new Set<() => void>()
 function set(changes: Partial<Account>) {
   account = { ...account, ...changes }
   Object.assign(travel, account.user?.travel ?? usual)
-  const { user, owner, trips, current } = account
-  save('account', { user, owner, trips, current })
+  const { user, owner, trips, current, draft } = account
+  save('account', { user, owner, trips, current, city: draft.city })
   for (const listener of listeners) listener()
 }
 
@@ -87,10 +88,18 @@ export function currentTrip({ trips, current, draft }: Account, today: string): 
   return active.find((trip) => trip.id === current) ?? active.find((trip) => trip.dates.end >= today) ?? draft
 }
 
-/** Opens a trip, or a new one. */
-export function openTrip(id?: string) {
-  const draft = newTrip()
-  set(id ? { current: id } : { draft, current: draft.id })
+export const openTrip = (id: string) => set({ current: id })
+
+export function startTrip(city: string) {
+  const draft = newTrip(city)
+  set({ draft, current: draft.id })
+}
+
+/** Opens the next trip to a city, or a new one. */
+export function openCity(city: string, today: string) {
+  const next = activeTrips(account.trips).find((trip) => trip.city === city && trip.dates.end >= today)
+  if (next) openTrip(next.id)
+  else startTrip(city)
 }
 
 export function changeTrip(trip: Trip, changes: Partial<Trip>) {
@@ -151,7 +160,7 @@ export async function saveMe(changes: Partial<Pick<User, 'name' | 'image' | 'tra
 
 /** Leaves nothing behind on this device. */
 export function forget() {
-  set({ user: null, owner: undefined, trips: [], current: undefined, draft: newTrip() })
+  set({ user: null, owner: undefined, trips: [], current: undefined, draft: newTrip(account.draft.city) })
 }
 
 export async function logOut() {

@@ -1,10 +1,12 @@
-import data from './map.json' with { type: 'json' }
-import { places, type Place } from './places.ts'
+import { cityWith, places } from './cities/index.ts'
+import copenhagen from './maps/copenhagen.json' with { type: 'json' }
+import ljubljana from './maps/ljubljana.json' with { type: 'json' }
+import type { Place } from './places.ts'
 import { travel } from './travel.ts'
 
 export type Point = [x: number, y: number]
 export type Leg = { walk: number; ferry: number; streets: string[]; path: Point[] }
-export const city = data as unknown as {
+export type CityMap = {
   origin: [north: number, west: number, perLat: number, perLon: number]
   size: Point
   water: string
@@ -15,6 +17,9 @@ export const city = data as unknown as {
   places: Record<string, Point>
   walks: Record<string, Leg>
 }
+const maps = { copenhagen, ljubljana } as unknown as Record<string, CityMap>
+export const mapOf = (city: string) => maps[city] ?? maps.copenhagen
+export const pointOf = (id: string) => mapOf(cityWith(id).id).places[id]
 
 /** Times are minutes after midnight. `leg` is the way here from the stop before. */
 export type Stop = { place: Place; arrive: number; leave: number; closed: boolean; leg?: Leg; cost: number }
@@ -29,10 +34,11 @@ const byId = new Map(places.map((place) => [place.id, place]))
 
 export function legBetween(from: string, to: string): Leg {
   if (from === to) return { walk: 0, ferry: 0, streets: [], path: [] }
-  const there = city.walks[`${from}|${to}`]
+  const { walks } = mapOf(cityWith(from).id)
+  const there = walks[`${from}|${to}`]
   if (there) return there
-  const back = city.walks[`${to}|${from}`]
-  if (!back) throw new Error(`No walk between ${from} and ${to}: run scripts/build_map.py`)
+  const back = walks[`${to}|${from}`]
+  if (!back) throw new Error(`No walk between ${from} and ${to}: run scripts/build_map.py for that city`)
   return { ...back, streets: [...back.streets].reverse(), path: [...back.path].reverse() }
 }
 
@@ -86,7 +92,7 @@ export function bestOrder(ids: string[], weekday: number) {
 
 /**
  * Splits places over the days, for the least total cost. Anything that can't fit is left out.
- * ponytail: tries every split, so work grows 3x per kept place. Fine for this list of 13;
+ * ponytail: tries every split, so work grows 3x per kept place. Fine for a list of 13;
  * cluster by neighbourhood first once a city has more than about 15.
  */
 export function planDays(ids: string[], weekdays: number[]): string[][] {
@@ -146,8 +152,8 @@ export type Swap = { place: Place; days: string[][]; minutes: number; fromDay?: 
 /** Places that could take over one stop, nearest first. One from another day trades places with it. */
 export function swapsFor(days: string[][], day: number, stop: number, weekdays: number[]): Swap[] {
   const isOpen = (ids: string[], d: number) => schedule(ids, weekdays[d]).every((s) => !s.closed)
-  return places
-    .filter((place) => !days[day].includes(place.id))
+  return cityWith(days[day][stop])
+    .places.filter((place) => !days[day].includes(place.id))
     .map((place) => {
       const old = days[day][stop]
       const fromDay = days.findIndex((ids) => ids.includes(place.id))

@@ -6,7 +6,10 @@ import { defineConfig, type Plugin } from 'vite'
 // Files the app doesn't need offline: the marketing page at /, its pictures and the legal pages
 const SITE_ONLY = /^\/(index\.html|404\.html|privacy\.html|terms\.html|site\/.*)$/
 
-/** Writes dist/sw.js with the list of files the app needs, and a version that changes when any of them does. */
+/**
+ * Writes dist/sw.js with the list of files the app needs, and a version that changes when any of them does.
+ * ponytail: this saves every city, about 3 MB each. Save only the cities of someone's trips once there are more than five.
+ */
 const offline = (): Plugin => ({
   name: 'offline',
   apply: 'build',

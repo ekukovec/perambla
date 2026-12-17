@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { activeTrips, forget, logOut, saveMe, send, type User } from './account.ts'
-import { cityOf } from './cities.ts'
+import { cityOf } from './cities/index.ts'
 import { cityNow } from './dates.ts'
 import { europe, land, onEurope } from './europe.ts'
 import { CodeForm, EmailForm } from './Login.tsx'
@@ -30,7 +30,7 @@ export function Profile({ user, trips }: { user: User; trips: Trip[] }) {
           {visited.map((city) => {
             const [x, y] = onEurope(city.at)
             return (
-              <g key={city.id} transform={`translate(${x} ${y})`}>
+              <g key={city.id} data-city={city.id} transform={`translate(${x} ${y})`}>
                 <rect x={-10} y={-10} width={20} height={20} />
                 <text x={20} y={10}>
                   {city.name}

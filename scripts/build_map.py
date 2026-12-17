@@ -1,18 +1,19 @@
 # /// script
 # dependencies = ["shapely"]
 # ///
-"""Fetches the Copenhagen street map and the walking routes between all places.
+"""Fetches a city's street map and the walking routes between all its places.
 
-Run it again after adding or moving a place in src/places.ts:
-    uv run scripts/build_map.py      (or: pip install shapely, then python3)
+Run it again after adding or moving a place in src/cities/<city>.ts:
+    uv run scripts/build_map.py ljubljana      (or: pip install shapely, then python3)
 
-Writes src/map.json. Coordinates are metres east and south of ORIGIN.
+Writes src/maps/<city>.json. Coordinates are metres east and south of ORIGIN.
 Data: OpenStreetMap contributors, routes by the FOSSGIS walking router.
 """
 
 import json
 import math
 import re
+import sys
 import time
 import urllib.parse
 import urllib.request
@@ -23,7 +24,15 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import linemerge, polygonize, unary_union
 
 SRC = Path(__file__).resolve().parent.parent / "src"
-SOUTH, WEST, NORTH, EAST = 55.650, 12.505, 55.730, 12.635
+CITY = sys.argv[1]
+# South, west, north and east edge, and the neighbourhoods a visitor would recognise, most useful first
+BOUNDS, LABELS = {
+    "copenhagen": ((55.650, 12.505, 55.730, 12.635), ["Indre By", "Nørrebro", "Vesterbro", "Østerbro", "Christianshavn",
+                   "Frederiksstaden", "Islands Brygge", "Nyboder", "Holmen", "Bispebjerg", "Nordhavn", "Amagerbro", "Valby"]),
+    "ljubljana": ((46.028, 14.460, 46.085, 14.550), ["Center", "Trnovo", "Tabor", "Krakovo", "Prule", "Poljane", "Bežigrad",
+                  "Rožna dolina", "Spodnja Šiška", "Kolezija", "Vodmat", "Kodeljevo", "Rožnik"]),
+}[CITY]
+SOUTH, WEST, NORTH, EAST = BOUNDS
 ORIGIN = (NORTH, WEST)
 M_PER_LAT = 111_320
 M_PER_LON = M_PER_LAT * math.cos(math.radians((NORTH + SOUTH) / 2))
@@ -31,9 +40,6 @@ FRAME = box(0, 0, (EAST - WEST) * M_PER_LON, (NORTH - SOUTH) * M_PER_LAT)
 
 MAIN = "motorway|trunk|primary|secondary|tertiary"
 MINOR = "unclassified|residential|living_street|pedestrian"
-# Names a visitor would recognise, most useful first
-LABELS = ["Indre By", "Nørrebro", "Vesterbro", "Østerbro", "Christianshavn", "Frederiksstaden", "Islands Brygge",
-          "Nyboder", "Holmen", "Bispebjerg", "Nordhavn", "Amagerbro", "Valby"]
 
 
 def get(url, data=None):
@@ -109,7 +115,7 @@ def path(shape, tolerance, closed=False):
 
 def read_places():
     # The cafés further down are only ever "nearby", so they need no routes
-    source = (SRC / "places.ts").read_text().split("export const cafes")[0]
+    source = (SRC / f"cities/{CITY}.ts").read_text().split("  places: [")[1].split("  cafes: [")[0]
     found = re.findall(r"id: '([^']+)'.*?at: \[([\d.]+), ([\d.]+)\]", source, re.S)
     return {name: (float(lat), float(lon)) for name, lat, lon in found}
 
@@ -121,7 +127,8 @@ def build_map():
       way[natural=coastline]{bounds};
       way[natural=water]{bounds}; relation[natural=water]{bounds};
       way[leisure=park]{bounds}; relation[leisure=park]{bounds};
-      way[landuse=cemetery]{bounds}; relation[landuse=cemetery]{bounds};
+      way[landuse~"^(cemetery|forest)$"]{bounds}; relation[landuse~"^(cemetery|forest)$"]{bounds};
+      way[natural=wood]{bounds}; relation[natural=wood]{bounds};
       node[place~"^(suburb|quarter|neighbourhood)$"]{bounds};
     );out geom;"""
     data = get("https://overpass-api.de/api/interpreter", urllib.parse.urlencode({"data": query}).encode())
@@ -169,7 +176,7 @@ def main_streets(steps):
 
 
 def build_walks(places):
-    """Walking minutes, harbour bus minutes, streets and path for each pair, keyed 'from|to' in the order of places.ts."""
+    """Walking minutes, harbour bus minutes, streets and path for each pair, keyed 'from|to' in the order of the city's places."""
     walks = {}
     for a, b in combinations(places, 2):
         ends = ";".join(f"{lon},{lat}" for lat, lon in (places[a], places[b]))
@@ -192,6 +199,6 @@ if __name__ == "__main__":
     result = build_map()
     result["places"] = {name: [round(v) for v in project(*at)] for name, at in places.items()}
     result["walks"] = build_walks(places)
-    (SRC / "map.json").write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n")
+    (SRC / f"maps/{CITY}.json").write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n")
     for key, value in result.items():
         print(key, len(json.dumps(value)) // 1024, "KB")

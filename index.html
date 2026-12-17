@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Perambla, see the city on foot</title>
-    <meta name="description" content="Keep the places you like and get a walkable plan for each day. Start with Copenhagen." />
+    <meta name="description" content="Keep the places you like and get a walkable plan for each day. Start with Copenhagen or Ljubljana." />
     <link rel="canonical" href="https://perambla.com/" />
     <meta property="og:title" content="See the city on foot" />
     <meta property="og:description" content="Keep the places you like and get a walkable plan for each day." />
@@ -44,23 +44,23 @@
 
       <section id="cities" class="cities">
         <h2>Start with a city</h2>
-        <article class="copenhagen">
+        <article class="copenhagen" data-city="copenhagen">
           <img src="/photos/islands-brygge.webp" loading="lazy" width="1500" height="1125" alt="Swimmers on the harbour bath’s wooden diving tower, one of them mid-dive" />
           <h3>Copenhagen</h3>
           <p class="prose">Bakeries, harbour swims and a tower with no stairs.</p>
-          <a class="text-link" href="/app#places">Plan Copenhagen</a>
+          <a class="text-link" href="/app#places/copenhagen">Plan Copenhagen</a>
         </article>
-        <article class="ljubljana">
-          <img src="/site/ljubljana.webp" loading="lazy" width="840" height="1120" alt="An empty cobbled street between old town houses in Ljubljana" />
+        <article class="ljubljana" data-city="ljubljana">
+          <img src="/photos/ljubljana.webp" loading="lazy" width="840" height="1120" alt="An empty cobbled street between old town houses in Ljubljana" />
           <h3>Ljubljana</h3>
           <p class="prose">Riverside bridges, morning markets and quiet stone lanes.</p>
-          <p class="status">Coming next</p>
+          <a class="text-link" href="/app#places/ljubljana">Plan Ljubljana</a>
         </article>
         <article class="coast">
           <img src="/site/coast.webp" loading="lazy" width="1200" height="800" alt="The red roofs of Piran and a sailing ship out at sea, under heavy clouds" />
           <h3>Slovenian coast</h3>
           <p class="prose">Koper, Izola and Piran. Salt air, stone alleys and faded shutters.</p>
-          <p class="status">Coming after that</p>
+          <p class="status">Coming next</p>
         </article>
       </section>
 
@@ -84,7 +84,7 @@
           </div>
           <a class="keep-link" href="/app#keep/torvehallerne" aria-label="Keep Torvehallerne">Keep</a>
           <p class="prose">Two glass halls of food stalls. Arrive hungry and walk a full lap before you choose.</p>
-          <a class="text-link" href="/app#places">See the rest of the list</a>
+          <a class="text-link" href="/app#places/copenhagen">See the rest of the list</a>
         </article>
       </section>
 

@@ -1,10 +1,11 @@
 import { cityTime, preview } from './dates.ts'
+import type { City } from './places.ts'
 import { load, save } from './storage.ts'
 
 const HOUR = 3_600_000
 
 /** `wet` holds the hours with rain for each date, such as { '2027-05-14': [13, 14, 15] }. */
-export type Forecast = { fetched: number; wet: Record<string, number[]> }
+export type Forecast = { city?: string; fetched: number; wet: Record<string, number[]> }
 
 type Period = { details?: { precipitation_amount?: number } }
 type Entry = { time: string; data: { next_1_hours?: Period; next_6_hours?: Period } }
@@ -28,23 +29,24 @@ const isForecast = (value: unknown): value is Forecast | null => {
   return typeof fetched === 'number' && !!wet && Object.values(wet).every(Array.isArray)
 }
 
-/** The saved forecast, unless it is more than a day old. */
-export function savedForecast(): Forecast | null {
+/** The saved forecast, unless it is more than a day old or for somewhere else. */
+export function savedForecast(city: City): Forecast | null {
   const saved = load<Forecast | null>('forecast', null, isForecast)
-  return saved && Date.now() - saved.fetched < 24 * HOUR ? saved : null
+  return saved?.city === city.id && Date.now() - saved.fetched < 24 * HOUR ? saved : null
 }
 
 /** Fetches at most once an hour, which MET Norway asks for. Offline it keeps the saved forecast. */
-export async function refreshForecast(): Promise<Forecast | null> {
+export async function refreshForecast(city: City): Promise<Forecast | null> {
   if (preview) return previewForecast(preview)
-  const saved = savedForecast()
+  const saved = savedForecast(city)
   if (saved && Date.now() - saved.fetched < HOUR) return saved
   try {
     // The city centre, never the phone's own position
-    const response = await fetch('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=55.68&lon=12.57')
+    const [lat, lon] = city.at.map((degrees) => degrees.toFixed(2))
+    const response = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat}&lon=${lon}`)
     if (!response.ok) return saved
     const body = await response.json()
-    const forecast = readForecast(body.properties.timeseries, Date.now())
+    const forecast = { city: city.id, ...readForecast(body.properties.timeseries, Date.now()) }
     save('forecast', forecast)
     return forecast
   } catch {

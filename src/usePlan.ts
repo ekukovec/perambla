@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { changeTrip } from './account.ts'
+import { isPlace } from './cities/index.ts'
 import { addDays, countDays, weekdayIndex } from './dates.ts'
-import { isPlace } from './places.ts'
 import { planDays } from './plan.ts'
 import { travel } from './travel.ts'
 import type { Trip } from './trips.ts'

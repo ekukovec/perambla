@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
-import { activeTrips, changeTrip, currentTrip, startSyncing, useAccount } from './account.ts'
+import { activeTrips, changeTrip, currentTrip, openCity, startSyncing, useAccount } from './account.ts'
+import { cities, cityOf, cityWith, isPlace, places } from './cities/index.ts'
 import { MAX_DAYS, addDays, cityNow, formatRange, lengthInWords, moveStart, today, type Dates } from './dates.ts'
-import { hero, isPlace, kinds, places, type Kind, type Photo, type Place } from './places.ts'
+import { kinds, type City, type Kind, type Photo, type Place } from './places.ts'
 import { Login } from './Login.tsx'
 import { AccountForm, NameForm, Profile, TravelForm } from './Profile.tsx'
 import type { Trip } from './trips.ts'
@@ -31,9 +32,18 @@ export default function App() {
   }, [])
 
   // '#keep/round-tower' is where a visitor lands after tapping Keep. Once logged in, it does just that.
+  // '#places/ljubljana', from the marketing page, opens that city
+  const [, page, cityId] = /^#(city|places)\/([a-z-]+)$/.exec(view) ?? []
   const wanted = view.startsWith('#keep/') ? places.find((place) => view === `#keep/${place.id}`) : undefined
+  const city = wanted ? cityWith(wanted.id) : cityOf(trip.city)
   useEffect(() => {
-    if (!user) return
+    if (page) {
+      if (cities.some(({ id }) => id === cityId)) openCity(cityId, date)
+      location.replace(`#${page}`)
+    } else if (trip.city !== city.id) openCity(city.id, date) // then this runs again, with the right trip
+  }, [page, cityId, city.id, trip.city, date])
+  useEffect(() => {
+    if (!user || trip.city !== city.id) return
     // Logging in with Google leaves the app, so Login.tsx noted which view to come back to
     const back = sessionStorage.getItem('view')
     sessionStorage.removeItem('view')
@@ -42,13 +52,18 @@ export default function App() {
       location.replace('#places')
     } else if (view === '#login') location.replace('#trips')
     else if (back) location.replace(back)
-  }, [user, wanted, view, trip])
+  }, [user, wanted, view, trip, city.id])
 
-  if (!user && (wanted || NEEDS_LOGIN.includes(view))) return <Login place={wanted} />
+  // Each city has its own colour
+  const isToday = view === '#today' || (user && during && view === '')
+  const onScreen = isToday && during ? during.city : city.id
+  useEffect(() => void (document.documentElement.dataset.city = onScreen), [onScreen])
+
+  if (!user && (wanted || NEEDS_LOGIN.includes(view))) return <Login city={city} place={wanted} />
   // Asked once, right after registering
   if (user && !user.travel) return <TravelForm user={user} isFirst />
 
-  if (view === '#today' || (user && during && view === ''))
+  if (isToday)
     return (
       <Suspense fallback={<p className="note">Opening today</p>}>
         <Today trip={during ?? trip} />
@@ -77,12 +92,13 @@ type TripProps = { trip: Trip; isVisitor: boolean }
 function CityOpening({ trip, isVisitor }: TripProps) {
   const { dates } = trip
   const onDates = (dates: Dates) => changeTrip(trip, { dates })
+  const { name, hero, places } = cityOf(trip.city)
   const first = places[0]
   return (
     <main className="opening">
       <header className="hero">
         <Picture photo={hero} eager />
-        <h1>Copenhagen</h1>
+        <h1>{name}</h1>
       </header>
       <section className="intro">
         <p className="prose">{lengthInWords(dates)}, mostly on foot.</p>
@@ -145,6 +161,7 @@ function CityOpening({ trip, isVisitor }: TripProps) {
 }
 
 function ChoosePlaces({ trip, isVisitor }: TripProps) {
+  const city = cityOf(trip.city)
   const { dates } = trip
   const kept = trip.kept.filter(isPlace)
   const onToggle = (id: string) => {
@@ -152,13 +169,13 @@ function ChoosePlaces({ trip, isVisitor }: TripProps) {
     else changeTrip(trip, { kept: kept.includes(id) ? kept.filter((other) => other !== id) : [...kept, id] })
   }
   const [filter, setFilter] = useState<Kind | 'All'>('All')
-  const shown = places.filter((place) => filter === 'All' || place.kind === filter)
+  const shown = city.places.filter((place) => filter === 'All' || place.kind === filter)
   return (
     <>
       <main className="places">
         <header className="page-head">
           <a className="back" href="#city">
-            Copenhagen, {formatRange(dates)}
+            {city.name}, {formatRange(dates)}
           </a>
           <h1>Choose places</h1>
           <div className="filters" role="group" aria-label="Filter places">
@@ -183,7 +200,7 @@ function ChoosePlaces({ trip, isVisitor }: TripProps) {
             </button>
           </article>
         ))}
-        <Credits />
+        <Credits city={city} />
       </main>
       <footer className="bar">
         <span aria-live="polite">
@@ -220,8 +237,8 @@ function Picture({ photo, eager }: { photo: Photo; eager?: boolean }) {
   )
 }
 
-function Credits() {
-  const photos = [hero, ...places.flatMap((place) => place.photo ?? [])]
+function Credits({ city }: { city: City }) {
+  const photos = [city.hero, ...city.places.flatMap((place) => place.photo ?? [])]
   return (
     <details className="credits">
       <summary>Photo and map credits</summary>

@@ -1,5 +1,6 @@
-import { bestOrder, city, clock, dayStart, schedule, type Origin, type Point, type Stop } from './plan.ts'
-import { cafes, places, type Cafe, type Hours } from './places.ts'
+import { bestOrder, clock, dayStart, mapOf, schedule, type CityMap, type Origin, type Point, type Stop } from './plan.ts'
+import { places } from './cities/index.ts'
+import type { Cafe, City, Hours } from './places.ts'
 import { weekday } from './dates.ts'
 import { travel } from './travel.ts'
 import type { Progress } from './trips.ts'
@@ -160,8 +161,8 @@ export function describeRain(wet: WetHours, now: number): string {
   return start === hour ? `Rain ${until}.` : `Rain from ${clock(start * 60)}${end >= 24 ? '' : ` ${until}`}.`
 }
 
-export const toPoint = ([lat, lon]: [number, number]): Point => {
-  const [north, west, perLat, perLon] = city.origin
+export const toPoint = (map: CityMap, [lat, lon]: [number, number]): Point => {
+  const [north, west, perLat, perLon] = map.origin
   return [(lon - west) * perLon, (north - lat) * perLat]
 }
 
@@ -172,12 +173,12 @@ export const roughMinutes = (a: Point, b: Point) =>
 export type Nearby = { place: Cafe; minutes: number; closes: number }
 
 /** The two nearest places to eat that stay open for at least another half hour. */
-export function nearbyFood(from: Point, weekday: number, now: number, planned: string[]): Nearby[] {
-  const food: Cafe[] = [...places.filter((place) => place.meal && !planned.includes(place.id)), ...cafes]
+export function nearbyFood(city: City, from: Point, weekday: number, now: number, planned: string[]): Nearby[] {
+  const food: Cafe[] = [...city.places.filter((place) => place.meal && !planned.includes(place.id)), ...city.cafes]
   const isOpen = (hours: Hours) => !!hours && hours[0] * 60 <= now && now + 30 <= hours[1] * 60
   return food
     .filter((place) => isOpen(place.hours[weekday]))
-    .map((place) => ({ place, minutes: roughMinutes(from, toPoint(place.at)), closes: place.hours[weekday]![1] * 60 }))
+    .map((place) => ({ place, minutes: roughMinutes(from, toPoint(mapOf(city.id), place.at)), closes: place.hours[weekday]![1] * 60 }))
     .filter(({ minutes }) => minutes <= 20)
     .sort((a, b) => a.minutes - b.minutes)
     .slice(0, 2)

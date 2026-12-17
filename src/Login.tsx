@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { loggedIn, send, useAccount } from './account.ts'
-import type { Place } from './places.ts'
+import type { City, Place } from './places.ts'
 
 const problem = (status: unknown, otherwise: string) =>
   status === 0
@@ -12,7 +12,7 @@ const problem = (status: unknown, otherwise: string) =>
         : otherwise
 
 /** Registering and logging in are the same thing: whoever can read the email gets in. */
-export function Login({ place }: { place?: Place }) {
+export function Login({ city, place }: { city: City; place?: Place }) {
   const { providers } = useAccount()
   const [email, setEmail] = useState('')
   const [isSent, setSent] = useState(false)
@@ -37,13 +37,13 @@ export function Login({ place }: { place?: Place }) {
   return (
     <Frame>
       <a className="back" href={place ? '#places' : '#'}>
-        Back to Copenhagen
+        Back to {city.name}
       </a>
       {place && (
         <div className="wanted">
           {place.photo && <img src={`/photos/${place.photo.file}`} alt="" />}
           <p>
-            {place.name} <span>Copenhagen</span>
+            {place.name} <span>{city.name}</span>
           </p>
         </div>
       )}

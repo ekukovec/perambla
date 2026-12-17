@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { city, type Point, type Stop } from './plan.ts'
+import { mapOf, pointOf, type Point, type Stop } from './plan.ts'
 
 const MARKER = 20 // pixels
 // Where a neighbourhood name may sit, best first, so that the route doesn't run through it
 const LABEL_SPOTS = [0, 20, -20, 40, -40].flatMap((dy) => [0, 35, -35, 65, -65].map((dx) => [dx, dy]))
 
 type Props = {
+  city: string
   stops: Stop[]
   /** Show only the walk to this stop, by its place in the list */
   walkTo?: number
@@ -13,7 +14,8 @@ type Props = {
 }
 
 /** A printed city plan of one day: the route is the only colour. */
-export function Map({ stops, walkTo, here }: Props) {
+export function Map({ city: id, stops, walkTo, here }: Props) {
+  const city = mapOf(id)
   const box = useRef<HTMLDivElement>(null)
   const [[width, height], setSize] = useState([390, 340])
   useLayoutEffect(() => {
@@ -25,8 +27,8 @@ export function Map({ stops, walkTo, here }: Props) {
   }, [])
 
   const isShown = (i: number) => walkTo === undefined || i === walkTo
-  const points = stops.filter((_, i) => isShown(i)).flatMap((stop) => [city.places[stop.place.id], ...(stop.leg?.path ?? [])])
-  if (!points.length) points.push(city.places['round-tower'])
+  const points = stops.filter((_, i) => isShown(i)).flatMap((stop) => [pointOf(stop.place.id), ...(stop.leg?.path ?? [])])
+  if (!points.length) points.push(Object.values(city.places)[0])
   if (here) points.push(here)
   const xs = points.map(([x]) => x)
   const ys = points.map(([, y]) => y)
@@ -39,7 +41,7 @@ export function Map({ stops, walkTo, here }: Props) {
   const x0 = clamp((left + right - w) / 2, city.size[0] - w)
   const y0 = clamp((top + bottom - h) / 2, city.size[1] - h)
 
-  const markers = spread(stops.map((stop) => city.places[stop.place.id]), (MARKER + 2) * scale)
+  const markers = spread(stops.map((stop) => pointOf(stop.place.id)), (MARKER + 2) * scale)
   const route = stops.filter((_, i) => isShown(i)).flatMap((stop) => dots(stop.leg?.path ?? [], 10 * scale))
   const labels: typeof city.labels = []
   for (const [name, cx, cy] of city.labels) {

@@ -134,7 +134,7 @@ main > section:not(.lead) {
   margin-top: 8px;
 }
 
-.copenhagen h3 {
+.cities [data-city] h3 {
   color: var(--accent);
 }
 

@@ -1,5 +1,5 @@
-import { openTrip, type User } from './account.ts'
-import { cities, cityOf, nextCity } from './cities.ts'
+import { openTrip, startTrip, type User } from './account.ts'
+import { cities, cityOf, nextCity } from './cities/index.ts'
 import { countDays, formatRange } from './dates.ts'
 import type { Trip } from './trips.ts'
 
@@ -18,7 +18,7 @@ export function Trips({ user, trips, today }: { user: User; trips: Trip[]; today
       <Masthead user={user} />
       <h1>Your trips</h1>
       {next && (
-        <a className="next-trip" {...open(next)}>
+        <a className="next-trip" data-city={next.city} {...open(next)}>
           <img src={cityOf(next.city).photo.src} alt={cityOf(next.city).photo.alt} />
           <h2>{cityOf(next.city).name}</h2>
           <p>{formatRange(next.dates)}</p>
@@ -41,7 +41,7 @@ export function Trips({ user, trips, today }: { user: User; trips: Trip[]; today
 const TripList = ({ trips }: { trips: Trip[] }) => (
   <ul>
     {trips.map((trip) => (
-      <li key={trip.id}>
+      <li key={trip.id} data-city={trip.city}>
         <a {...open(trip)}>
           <img src={cityOf(trip.city).photo.src} alt="" />
           <span>
@@ -62,7 +62,7 @@ export function ChooseCity({ user, isFirst }: { user: User | null; isFirst: bool
       <h1>{isFirst ? 'Where to first?' : 'Where to next?'}</h1>
       <p className="prose">Choose a city and keep the places you like.</p>
       {cities.map(({ id, name, why, photo }) => (
-        <a key={id} className="city" href="#city" onClick={() => openTrip()}>
+        <a key={id} className="city" data-city={id} href="#city" onClick={() => startTrip(id)}>
           <img src={photo.src} alt={photo.alt} />
           <h2>{name}</h2>
           <p className="prose">{why}</p>

@@ -40,8 +40,8 @@ Every push to `main` goes live through Cloudflare, using `wrangler.jsonc`.
 - `public/logo.svg` and `public/favicon.svg`: the logo, and a simpler one for browser tabs
 - `src/base.css`: type and colours they share
 
-Places, opening hours and photo credits are in `src/places.ts`. After adding or moving a place, run
-`uv run scripts/build_map.py` to fetch the streets and walking routes again into `src/map.json`. The original screens are in `design/`.
+Places, opening hours and photo credits are in `src/cities/`, one file per city. After adding or moving a place, run
+`uv run scripts/build_map.py ljubljana` to fetch the streets and walking routes again into `src/maps/`. The original screens are in `design/`.
 
 ## Roadmap
 

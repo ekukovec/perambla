@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { changeTrip } from './account.ts'
+import { cityOf, isPlace, places } from './cities/index.ts'
 import { cityNow, formatDay, weekday } from './dates.ts'
 import {
   assumeProgress,
@@ -13,8 +14,7 @@ import {
   toPoint,
 } from './live.ts'
 import { Map } from './Map.tsx'
-import { city, clock, describeLeg, schedule, type Leg, type Point } from './plan.ts'
-import { isPlace, places } from './places.ts'
+import { clock, describeLeg, mapOf, pointOf, schedule, type Leg, type Point } from './plan.ts'
 import type { Progress, Trip } from './trips.ts'
 import { useOffline, usePlan } from './usePlan.ts'
 import { refreshForecast, savedForecast } from './weather.ts'
@@ -24,10 +24,12 @@ const nameOf = (id: string) => places.find((place) => place.id === id)!.name
 /** During the trip: where to go now, readable at a glance outdoors. */
 export default function Today({ trip }: { trip: Trip }) {
   const { dates, dismissed } = trip
+  const city = cityOf(trip.city)
+  const map = mapOf(city.id)
   const { days, dayDates, weekdays, setDays } = usePlan(trip)
   const offline = useOffline()
   const [{ date, minutes: now }, setNow] = useState(cityNow)
-  const [forecast, setForecast] = useState(savedForecast)
+  const [forecast, setForecast] = useState(() => savedForecast(city))
   const [changed, setChanged] = useState<{ text: string; days: string[][]; progress: Progress | null }>()
   const [position, setPosition] = useState<Point>()
   const [positionNote, setPositionNote] = useState('')
@@ -37,7 +39,7 @@ export default function Today({ trip }: { trip: Trip }) {
   useEffect(() => {
     const refresh = () => {
       setNow(cityNow())
-      if (isTripDay && !document.hidden) void refreshForecast().then(setForecast)
+      if (isTripDay && !document.hidden) void refreshForecast(city).then(setForecast)
     }
     refresh()
     const timer = setInterval(refresh, 30_000)
@@ -46,7 +48,7 @@ export default function Today({ trip }: { trip: Trip }) {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [isTripDay])
+  }, [isTripDay, city])
 
   if (!isTripDay)
     return (
@@ -81,16 +83,16 @@ export default function Today({ trip }: { trip: Trip }) {
   const walkTo = Math.min(done.length + (isThere ? 1 : 0), onMap.length - 1)
   const before = progress.done.at(-1)
   const standing = isThere ? current.place.id : (lastPlace(progress) ?? current?.place.id)
-  const here = position ?? (standing && city.places[standing])
-  const food = here ? nearbyFood(here, weekdays[today], now, ids) : []
+  const here = position ?? (standing && pointOf(standing))
+  const food = here ? nearbyFood(city, here, weekdays[today], now, ids) : []
   const tomorrow = days[today + 1]?.length ? schedule(days[today + 1], weekdays[today + 1])[0] : undefined
 
   const locate = () => {
     setPositionNote('Looking for you')
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        const point = toPoint([coords.latitude, coords.longitude])
-        const isInCity = point.every((value, axis) => value >= 0 && value <= city.size[axis])
+        const point = toPoint(map, [coords.latitude, coords.longitude])
+        const isInCity = point.every((value, axis) => value >= 0 && value <= map.size[axis])
         setPosition(isInCity ? point : undefined)
         setPositionNote(isInCity ? '' : 'You’re outside the area of this map.')
       },
@@ -116,7 +118,7 @@ export default function Today({ trip }: { trip: Trip }) {
                 {isThere
                   ? `until about ${clock(Math.max(now, current.leave))}`
                   : position
-                    ? `about ${roughMinutes(position, city.places[current.place.id])} min walk`
+                    ? `about ${roughMinutes(position, pointOf(current.place.id))} min walk`
                     : current.leg
                       ? describeLeg(current.leg)
                       : `at ${clock(current.arrive)}`}
@@ -173,7 +175,7 @@ export default function Today({ trip }: { trip: Trip }) {
           </>
         )}
       </section>
-      <Map stops={onMap} walkTo={walkTo} here={position} />
+      <Map city={city.id} stops={onMap} walkTo={walkTo} here={position} />
       <div className="day">
         <div role="status">
           {changed && (

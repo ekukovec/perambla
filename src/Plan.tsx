@@ -1,8 +1,8 @@
 import { useState } from 'react'
+import { places } from './cities/index.ts'
 import { cityNow, weekday } from './dates.ts'
 import { Map } from './Map.tsx'
 import { clock, describeLeg, schedule, swapsFor, walkingMinutes, type Stop, type Swap } from './plan.ts'
-import { places } from './places.ts'
 import type { Trip } from './trips.ts'
 import { useOffline, usePlan } from './usePlan.ts'
 
@@ -38,7 +38,7 @@ export default function Plan({ trip }: { trip: Trip }) {
 
   return (
     <main className="plan">
-      <Map stops={stops} />
+      <Map city={trip.city} stops={stops} />
       <div className="day">
         <div className="plan-nav">
           <div className="filters" role="group" aria-label="Choose a day">

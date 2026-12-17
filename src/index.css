@@ -822,7 +822,7 @@ button.back {
   margin: 12px 0 4px;
   color: var(--accent);
   font-size: clamp(44px, 14vw, 56px);
-  line-height: 1;
+  line-height: 1.2; /* room for the tails of Ljubljana */
   letter-spacing: -0.04em;
 }
 

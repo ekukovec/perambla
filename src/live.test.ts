@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { assumeProgress, describeRain, nearbyFood, remainingStops, stepBack, suggest, toPoint, type TripNow } from './live.ts'
-import { city, schedule } from './plan.ts'
+import { copenhagen } from './cities/copenhagen.ts'
+import { mapOf, schedule } from './plan.ts'
 import { readForecast } from './weather.ts'
 
+const city = mapOf('copenhagen')
 const [THU, FRI] = [3, 4]
 const rain = (...hours: number[]) => (date: string) => new Set(date === '2027-05-13' ? hours : [])
 const ids = ['round-tower', 'torvehallerne', 'kings-garden', 'designmuseum']
@@ -84,14 +86,14 @@ test('rain is described by the clock', () => {
 
 test('nearby food is open, close and not already planned', () => {
   const near = city.places['round-tower']
-  const found = nearbyFood(near, THU, at(13), ['schonnemann'])
+  const found = nearbyFood(copenhagen, near, THU, at(13), ['schonnemann'])
   assert.equal(found.length, 2)
   assert.ok(found[0].minutes <= found[1].minutes && found.every(({ place }) => place.id !== 'schonnemann'))
-  assert.deepEqual(nearbyFood(near, THU, at(4), []), [])
+  assert.deepEqual(nearbyFood(copenhagen, near, THU, at(4), []), [])
 })
 
 test('positions land where the map script put them', () => {
-  const [x, y] = toPoint([55.68136, 12.57579])
+  const [x, y] = toPoint(city, [55.68136, 12.57579])
   assert.ok(Math.hypot(x - city.places['round-tower'][0], y - city.places['round-tower'][1]) < 2)
 })
 

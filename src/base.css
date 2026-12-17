@@ -3,13 +3,22 @@
 
 /* Type, colour and the few elements the app and the marketing page share */
 
+:root,
+[data-city='copenhagen'] {
+  --accent: #1f6f63; /* copper roofs */
+  --accent-dark: #17594f;
+}
+
+[data-city='ljubljana'] {
+  --accent: #a13c31; /* the red Franciscan church */
+  --accent-dark: #833027;
+}
+
 :root {
   --ink: #15191a;
   --secondary: #5c6466;
   --hairline: #dde1e1;
   --placeholder: #ecefef;
-  --accent: #1f6f63; /* Copenhagen: copper roofs */
-  --accent-dark: #17594f;
   --margin: 20px;
   --gutter: 12px;
   --sans: 'Schibsted Grotesk Variable', sans-serif;

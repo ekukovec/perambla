@@ -40,7 +40,10 @@ export const lengthInWords = (dates: Dates) => WORDS[countDays(dates) - 1]
 
 export const today = () => new Date().toISOString().slice(0, 10)
 
-/** A moment as date and minutes after midnight on the city's own clock. */
+/**
+ * A moment as date and minutes after midnight on the city's own clock.
+ * ponytail: every city so far shares Copenhagen's clock. Give cities a time zone with the first that doesn't.
+ */
 export function cityTime(moment: Date) {
   const text = moment.toLocaleString('sv-SE', { timeZone: 'Europe/Copenhagen' }) // 2027-05-14 13:20:00
   return { date: text.slice(0, 10), minutes: toMinutes(text.slice(11)) }
