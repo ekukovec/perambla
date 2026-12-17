@@ -7,7 +7,9 @@ const problem = (status: unknown, otherwise: string) =>
     ? 'You’re offline. Connect to the internet and try again.'
     : status === 429
       ? 'That’s a lot of tries. Wait a while and try again.'
-      : otherwise
+      : status === 503
+        ? 'We can’t send any more codes today. Try again tomorrow.'
+        : otherwise
 
 /** Registering and logging in are the same thing: whoever can read the email gets in. */
 export function Login({ place }: { place?: Place }) {

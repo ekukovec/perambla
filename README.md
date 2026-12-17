@@ -22,7 +22,8 @@ npm run build && npm run api  # the finished app on http://localhost:8787, which
 ```
 
 Before the first `npm run api`, make a secret: `echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)" > .dev.vars`.
-Locally, login codes aren't sent. They show up in the terminal that runs `npm run api`.
+Locally, login codes aren't sent. They show up in the terminal that runs `npm run api`. To send real ones through Resend,
+add `RESEND_API_KEY=…` to `.dev.vars`. The live site needs both as secrets.
 
 Offline use needs `localhost` or an https address, so it won't work over plain Wi-Fi on a phone.
 

@@ -1,9 +1,10 @@
 import { betterAuth } from 'better-auth'
 import { emailOTP } from 'better-auth/plugins'
+import { sendEmail } from './email.ts'
 
 export type Env = {
   DB: D1Database
-  EMAIL: SendEmail
+  RESEND_API_KEY?: string
   BETTER_AUTH_SECRET: string
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
@@ -65,17 +66,12 @@ export const createAuth = (env: Env, origin: string) =>
           // The library only logs an error from here, so note it for index.ts to answer with
           const fail = (status: number) => void (ctx?.request && unsent.set(ctx.request, status))
           if (!(await mayGetCode(env.DB, email))) return fail(429)
-          const message = {
-            from: { name: 'Perambla', email: 'login@perambla.com' },
+          const status = await sendEmail(env.RESEND_API_KEY, new URL(origin).hostname === 'localhost', {
             to: email,
-            replyTo: 'support@perambla.com',
             subject: `${otp} is your Perambla code`,
             text: `Your code is ${otp}. It works for ${CODE_MINUTES} minutes.\n\nIf you didn’t ask for it, you can ignore this email.`,
-          }
-          await env.EMAIL.send(message).catch((error: unknown) => {
-            console.error('Code not sent:', error)
-            fail(502)
           })
+          if (status) fail(status)
         },
       }),
     ],
