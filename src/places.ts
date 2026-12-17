@@ -1,6 +1,12 @@
 export const kinds = ['See', 'Eat', 'Do'] as const
 export type Kind = (typeof kinds)[number]
 
+export type Hours = [open: number, close: number] | null
+
+/** Opening hours from Monday to Sunday. 7.5 means 7:30, null means closed. */
+const week = (usual: Hours, except: Partial<Record<'mon' | 'thu' | 'fri' | 'sat' | 'sun', Hours>> = {}): Hours[] =>
+  (['mon', '', '', 'thu', 'fri', 'sat', 'sun'] as const).map((day) => (day && day in except ? except[day] ?? null : usual))
+
 export type Photo = {
   file: string
   alt: string
@@ -22,6 +28,14 @@ export type Place = {
   /** Latitude and longitude, from OpenStreetMap */
   at: [number, number]
   why: string
+  /**
+   * The shortest hours of the year, so a plan holds in any season.
+   * From OpenStreetMap and official sites, December 2026. Public holidays differ.
+   */
+  hours: Hours[]
+  /** Minutes a visit takes */
+  stay: number
+  meal?: 'breakfast' | 'lunch' | 'drinks'
   photo?: Photo
 }
 
@@ -45,6 +59,8 @@ export const places: Place[] = [
     layout: 'full',
     at: [55.68637, 12.59354],
     why: 'Go for the chairs, stay for the courtyard.',
+    hours: week([10, 18], { mon: null, thu: [10, 20] }),
+    stay: 90,
     photo: {
       file: 'designmuseum.webp',
       alt: 'The grey stone front of Designmuseum Danmark across its cobbled courtyard',
@@ -64,6 +80,9 @@ export const places: Place[] = [
     layout: 'right',
     at: [55.68388, 12.56957],
     why: 'Two glass halls of food stalls. Arrive hungry and walk a full lap before you choose.',
+    hours: week([10, 19], { fri: [10, 20], sat: [10, 18], sun: [11, 17] }),
+    stay: 60,
+    meal: 'lunch',
     photo: {
       file: 'torvehallerne.webp',
       alt: 'Dark rye loaves stacked on a bakery counter',
@@ -83,6 +102,8 @@ export const places: Place[] = [
     layout: 'text-only',
     at: [55.69079, 12.5496],
     why: 'Hans Christian Andersen and Kierkegaard are buried here. The living come to read in the shade.',
+    hours: week([7, 19]),
+    stay: 45,
   },
   {
     id: 'islands-brygge',
@@ -92,6 +113,8 @@ export const places: Place[] = [
     layout: 'left',
     at: [55.66859, 12.57766],
     why: 'Swim in the middle of the city, for free. Lifeguards are there from June to September.',
+    hours: week([7, 21]),
+    stay: 60,
     photo: {
       file: 'islands-brygge.webp',
       alt: 'Swimmers on top of the wooden diving tower under a grey sky',
@@ -111,6 +134,8 @@ export const places: Place[] = [
     layout: 'full',
     at: [55.70173, 12.54338],
     why: 'A 750-metre park furnished with benches and signs from around sixty countries.',
+    hours: week([0, 24]),
+    stay: 40,
     photo: {
       file: 'superkilen.webp',
       alt: 'White lines curving over wet black asphalt at Superkilen',
@@ -130,6 +155,9 @@ export const places: Place[] = [
     layout: 'text-only',
     at: [55.68281, 12.57602],
     why: 'Open rye sandwiches since 1877, at lunch only. Book ahead.',
+    hours: week([11.5, 17]),
+    stay: 75,
+    meal: 'lunch',
   },
   {
     id: 'round-tower',
@@ -139,6 +167,8 @@ export const places: Place[] = [
     layout: 'left',
     at: [55.68136, 12.57579],
     why: 'No stairs until the very top. A wide brick ramp winds up seven and a half times.',
+    hours: week([10, 18]),
+    stay: 45,
     photo: {
       file: 'round-tower.webp',
       alt: 'Window light on the white walls and brick ramp inside the Round Tower',
@@ -158,6 +188,8 @@ export const places: Place[] = [
     layout: 'full',
     at: [55.68509, 12.57986],
     why: 'Walk the lime avenue, then find a patch of grass facing Rosenborg Castle.',
+    hours: week([7, 17]),
+    stay: 40,
     photo: {
       file: 'kings-garden.webp',
       alt: 'A long avenue of clipped lime trees in King’s Garden',
@@ -177,6 +209,9 @@ export const places: Place[] = [
     layout: 'text-only',
     at: [55.67538, 12.5455],
     why: 'Get the cardamom croissant. Expect a queue at weekends.',
+    hours: week([7.5, 18], { sat: [7.5, 17], sun: [7.5, 17] }),
+    stay: 30,
+    meal: 'breakfast',
   },
   {
     id: 'glyptotek',
@@ -186,6 +221,8 @@ export const places: Place[] = [
     layout: 'right',
     at: [55.67253, 12.57193],
     why: 'The sculpture can wait. Sit under the palms in the winter garden first.',
+    hours: week([10, 17], { mon: null, thu: [10, 21] }),
+    stay: 90,
     photo: {
       file: 'glyptotek.webp',
       alt: 'Palms beneath the glass dome of the Glyptotek winter garden',
@@ -205,6 +242,8 @@ export const places: Place[] = [
     layout: 'full',
     at: [55.68751, 12.57296],
     why: 'Climb the iron spiral stairs and look down on the palms.',
+    hours: week([10, 15.5], { mon: null }),
+    stay: 45,
     photo: {
       file: 'palm-house.webp',
       alt: 'Looking up through leaves into the glass dome of the Palm House',
@@ -224,6 +263,9 @@ export const places: Place[] = [
     layout: 'text-only',
     at: [55.68929, 12.61091],
     why: 'A tiny waterside wine bar with a jetty to swim from.',
+    hours: week([8, 18], { thu: [8, 20], fri: [8, 20], sat: [8, 20] }),
+    stay: 60,
+    meal: 'drinks',
   },
   {
     id: 'grundtvig',
@@ -233,6 +275,8 @@ export const places: Place[] = [
     layout: 'left',
     at: [55.71658, 12.53389],
     why: 'Even the altar is built from the same pale yellow brick as the walls.',
+    hours: week([9, 16], { thu: [9, 18], sun: null }),
+    stay: 40,
     photo: {
       file: 'grundtvig.webp',
       alt: 'Tall yellow brick columns in the side aisle of Grundtvig’s Church',

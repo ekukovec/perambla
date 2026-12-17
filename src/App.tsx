@@ -1,24 +1,10 @@
-import { useEffect, useState } from 'react'
-import { MAX_DAYS, addDays, countDays, formatRange, isDates, lengthInWords, moveStart, today, weekday, type Dates } from './dates.ts'
+import { Suspense, lazy, useEffect, useState } from 'react'
+import { MAX_DAYS, addDays, formatRange, isDates, lengthInWords, moveStart, today, type Dates } from './dates.ts'
 import { hero, kinds, places, type Kind, type Photo, type Place } from './places.ts'
+import { load, save } from './storage.ts'
 
-// Saved data can be stale or broken, so anything that fails its check is replaced.
-function load<T>(key: string, fallback: T, isValid: (value: unknown) => value is T): T {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(key) ?? 'null')
-    return isValid(value) ? value : fallback
-  } catch {
-    return fallback
-  }
-}
-
-function save(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-  } catch {
-    // Storage is full or blocked: the app still works until the tab closes.
-  }
-}
+// Loaded on demand, because it brings the whole street map with it
+const Plan = lazy(() => import('./Plan.tsx'))
 
 const isIds = (value: unknown): value is string[] => Array.isArray(value)
 
@@ -44,7 +30,12 @@ export default function App() {
     setKept((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))
 
   if (view === '#places') return <ChoosePlaces dates={dates} kept={kept} onToggle={toggle} />
-  if (view === '#plan') return <Plan dates={dates} kept={kept} />
+  if (view === '#plan')
+    return (
+      <Suspense fallback={<p className="note">Planning your days</p>}>
+        <Plan dates={dates} kept={kept} onKept={setKept} />
+      </Suspense>
+    )
   return <CityOpening dates={dates} onDates={setDates} />
 }
 
@@ -145,33 +136,6 @@ function ChoosePlaces({ dates, kept, onToggle }: { dates: Dates; kept: string[];
         )}
       </footer>
     </>
-  )
-}
-
-// ponytail: lists what was kept, replaced by the real day plan in the next step.
-function Plan({ dates, kept }: { dates: Dates; kept: string[] }) {
-  return (
-    <main>
-      <header className="page-head">
-        <a className="back" href="#places">
-          Choose places
-        </a>
-        <h1>Your places</h1>
-        <p className="note">
-          {kept.length} kept for {lengthInWords(dates).toLowerCase()}, {countDays(dates) > 1 && `${weekday(dates.start)} to `}
-          {weekday(dates.end)}. The day-by-day plan isn’t built yet.
-        </p>
-      </header>
-      <ul className="kept-list">
-        {places
-          .filter((place) => kept.includes(place.id))
-          .map((place) => (
-            <li key={place.id}>
-              {place.name} <span>{place.area}</span>
-            </li>
-          ))}
-      </ul>
-    </main>
   )
 }
 

@@ -29,6 +29,9 @@ export const formatRange = ({ start, end }: Dates) =>
 
 export const weekday = (date: string) => format({ weekday: 'long' }).format(new Date(date))
 
+/** 0 for Monday to 6 for Sunday */
+export const weekdayIndex = (date: string) => (new Date(date).getUTCDay() + 6) % 7
+
 const WORDS = ['One day', 'Two days', 'Three days', 'Four days', 'Five days', 'Six days', 'Seven days']
 export const lengthInWords = (dates: Dates) => WORDS[countDays(dates) - 1]
 

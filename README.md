@@ -20,7 +20,8 @@ npm run dev -- --host  # also on your phone, over the same Wi-Fi
 npm test
 ```
 
-Places and photo credits are in `src/places.ts`. The original screens are in `design/`.
+Places, opening hours and photo credits are in `src/places.ts`. After adding or moving a place, run
+`uv run scripts/build_map.py` to fetch the streets and walking routes again into `src/map.json`. The original screens are in `design/`.
 
 ## Roadmap
 
