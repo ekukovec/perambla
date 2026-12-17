@@ -127,7 +127,7 @@ h1 {
   margin-top: 12px;
 }
 
-.join img {
+.join :is(img, .drawing) {
   aspect-ratio: 3 / 2;
   margin-bottom: 24px;
 }
@@ -166,7 +166,7 @@ h1 {
   overflow-wrap: anywhere;
 }
 
-.others li img {
+.others li :is(img, .drawing) {
   aspect-ratio: 1;
 }
 
@@ -197,11 +197,7 @@ h1 {
   margin-top: 20px;
 }
 
-/* Choose places */
-
-.page-head {
-  padding: 12px var(--margin) 0;
-}
+/* Places */
 
 .back {
   display: inline-flex;
@@ -209,10 +205,6 @@ h1 {
   min-height: 44px;
   font-weight: 500;
   text-decoration: none;
-}
-
-.page-head h1 {
-  margin: 4px 0 16px;
 }
 
 .filters {
@@ -249,91 +241,316 @@ h1 {
   font-size: 13px;
   line-height: 18px;
 }
-
 .keep {
-  justify-self: start;
-  min-width: 72px;
+  flex-shrink: 0;
+  min-width: 67px;
   min-height: 44px;
   border: 1px solid var(--hairline);
+  background: #fff;
   font-size: 14px;
   font-weight: 500;
   transition:
-    color 120ms ease-out,
-    border-color 120ms ease-out;
+    background 120ms ease-out,
+    color 120ms ease-out;
 }
 
 .keep[aria-pressed='true'] {
   border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.keep:disabled {
+  color: var(--hairline);
+  cursor: default;
+}
+
+.places {
+  min-height: calc(100svh - 65px);
+}
+
+.places .list {
+  padding: 12px var(--margin) 0;
+}
+
+.places h1 {
+  margin: 8px 0 16px;
+}
+
+.places h1 span {
   color: var(--accent);
 }
 
-/* Full: photo runs edge to edge, text and action below */
-.full {
-  padding-top: 0;
+.places h2 {
+  padding: 28px 0 12px;
+  font-size: 22px;
+  letter-spacing: -0.44px;
 }
 
-.full img {
+.places .field input {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+}
+
+.places .filters {
+  margin-top: 8px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 16px var(--gutter);
+  padding: 0 0 24px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.card + .card {
+  padding-top: 24px;
+}
+
+.card img {
   grid-column: 1 / -1;
-  width: calc(100% + 2 * var(--margin));
-  max-width: none;
-  margin: 0 calc(-1 * var(--margin));
-  aspect-ratio: 5 / 4;
+  aspect-ratio: 3 / 2;
 }
 
-.full .text,
-.text-only .text {
-  grid-column: 1 / 4;
+.card h3 {
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 28px;
+  letter-spacing: -0.44px;
 }
 
-.full .keep,
-.text-only .keep {
-  justify-self: end;
+.places ul {
+  padding: 0;
+  list-style: none;
 }
 
-/* Left and right: a small offset photo beside the text */
-.left h2,
-.right h2 {
+.places li:not(.credits li) {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.places li > img,
+.no-photo,
+.selected img {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  background: var(--tint);
+}
+
+.places li .keep {
+  margin-top: 6px;
+}
+
+.places .credits {
+  padding-inline: 0;
+  border-top: 0;
+}
+
+.places li details {
+  flex: 1;
+  min-width: 0;
+}
+
+.places summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.places li summary {
+  min-height: 56px;
+}
+
+.places summary::-webkit-details-marker {
+  display: none;
+}
+
+.places b {
+  display: block;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.places small {
+  display: block;
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.places li .note {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.places .list > .note:not(:empty) {
+  padding-top: 24px;
+}
+
+.add .field + .button,
+.add fieldset + .field {
+  margin-top: 20px;
+}
+
+.missing {
+  padding: 24px 0;
+  color: var(--secondary);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* On a phone the map takes the whole screen, above the bar */
+.places .side {
+  display: none;
+  position: fixed;
+  z-index: 1;
+  inset: 0 0 calc(65px + env(safe-area-inset-bottom));
+}
+
+.places[data-view='map'] .side {
+  display: block;
+}
+
+.places .switch {
+  position: fixed;
+  z-index: 2;
+  right: var(--margin);
+  bottom: calc(77px + env(safe-area-inset-bottom));
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--ink);
+  background: #fff;
+  font-weight: 500;
+}
+
+.places[data-view='map'] .switch {
+  top: 12px;
+  bottom: auto;
+}
+
+.place-map,
+.scroller {
+  position: relative;
+  height: 100%;
+  background: #f4f6f6;
+}
+
+.scroller {
+  overflow: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  cursor: grab;
+  user-select: none;
+}
+
+.scroller .drawing {
+  position: relative;
+  background: #fff;
+}
+
+/* Easier to hit than it looks */
+.spot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+}
+
+.spot::before {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ink);
+  background: #fff;
+  content: '';
+}
+
+.spot.kept {
+  z-index: 1;
+}
+
+.spot.kept::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.spot[aria-pressed='true'] {
+  z-index: 2;
+}
+
+.spot[aria-pressed='true']::before {
+  width: 20px;
+  height: 20px;
+  border-color: var(--ink);
+}
+
+.zoom {
+  position: absolute;
+  top: 12px;
+  left: var(--margin);
+  display: grid;
+  border: 1px solid var(--hairline);
+  background: #fff;
+}
+
+.zoom button {
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+}
+
+.zoom button:disabled {
+  color: var(--hairline);
+}
+
+.zoom button + button {
+  border-top: 1px solid var(--hairline);
+}
+
+.selected {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px var(--margin);
+  border-top: 1px solid var(--hairline);
+  background: #fff;
+}
+
+.selected p {
+  flex: 1;
+}
+
+/* On the first page of a guide: a small photo beside the text */
+.peek h2 {
   font-size: 19px;
   line-height: 23px;
   letter-spacing: -0.2px;
 }
 
-.left,
-.right {
-  grid-template-rows: auto 1fr;
-}
-
-.left img,
-.right img {
-  grid-row: 1 / 3;
-  aspect-ratio: 3 / 4;
-}
-
-.right img {
+.peek img {
+  grid-row: 1;
   grid-column: 3 / 5;
 }
 
-.left img {
+.peek .text {
   grid-column: 1 / 3;
-}
-
-.right .text,
-.right .keep {
-  grid-column: 1 / 3;
-}
-
-.left .text,
-.left .keep {
-  grid-column: 3 / 5;
-}
-
-.text-only {
-  padding-block: 44px;
-}
-
-.text-only .prose {
-  font-size: 21px;
-  line-height: 29px;
 }
 
 .peek {
@@ -389,34 +606,52 @@ h1 {
   border-bottom: 1px solid var(--hairline);
 }
 
-.map svg {
+.drawing {
+  overflow: hidden;
+  background: var(--tint);
+}
+
+.map svg,
+.drawing svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
 .map path,
-.map polyline {
+.drawing path,
+.map polyline,
+.drawing polyline {
   fill: none;
   vector-effect: non-scaling-stroke;
 }
 
 .map .water {
   fill: #e6eaea;
-  fill-rule: evenodd;
 }
 
-.map .park {
+.drawing .water {
+  fill: #d8dfe6;
+}
+
+.scroller .water {
+  fill: #e6eaea;
+}
+
+.map .park,
+.drawing .park {
   stroke: #cfd6d6;
   stroke-dasharray: 1 2;
 }
 
-.map .minor {
+.map .minor,
+.drawing .minor {
   stroke: var(--hairline);
   stroke-width: 0.75;
 }
 
-.map .main {
+.map .main,
+.drawing .main {
   stroke: #c3caca;
   stroke-width: 1.25;
 }
@@ -441,7 +676,8 @@ h1 {
   stroke-width: 1.5;
 }
 
-.map text {
+.map text,
+.drawing text {
   font-family: var(--sans);
   text-anchor: middle;
 }
@@ -452,13 +688,15 @@ h1 {
   font-weight: 500;
 }
 
-.map .label {
+.map .label,
+.drawing .label {
   fill: var(--secondary);
   stroke: #fff;
   paint-order: stroke;
 }
 
-.map a {
+.map a,
+.map-credit {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -784,7 +1022,7 @@ h1 {
   font-weight: 500;
 }
 
-.wanted img {
+.wanted :is(img, .drawing) {
   width: 64px;
   aspect-ratio: 1;
 }
@@ -959,7 +1197,7 @@ h1 {
   text-decoration: none;
 }
 
-.next-trip img {
+.next-trip :is(img, .drawing) {
   aspect-ratio: 5 / 4;
 }
 
@@ -988,6 +1226,11 @@ h1 {
 
 .home aside {
   padding: 0 var(--margin);
+}
+
+.home .others,
+.discover .others {
+  padding-inline: 0;
 }
 
 .guides ul {
@@ -1054,7 +1297,7 @@ h1 {
   text-decoration: none;
 }
 
-.trips li img {
+.trips li :is(img, .drawing) {
   flex-shrink: 0;
   width: 64px;
   aspect-ratio: 1;
@@ -1128,8 +1371,8 @@ h1 {
   font-weight: 400;
 }
 
-.city-field img,
-.chosen-city img {
+.city-field :is(img, .drawing),
+.chosen-city :is(img, .drawing) {
   width: 48px;
   aspect-ratio: 1;
 }
@@ -1211,7 +1454,6 @@ h1 {
   cursor: default;
 }
 
-.settings fieldset.pace,
 .pace {
   display: flex;
   flex-wrap: wrap;
@@ -1335,11 +1577,11 @@ h1 {
   margin: 8px 0 0 !important;
 }
 
-.overview header img {
+.overview header :is(img, .drawing) {
   aspect-ratio: 5 / 3;
 }
 
-.overview header div {
+.overview header > div:not(.drawing) {
   padding: 16px var(--margin) 28px;
 }
 
@@ -1647,63 +1889,47 @@ h1 {
     padding: 0 40px;
   }
 
-  /* Choose places: a two column spread */
-
   .places {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-auto-flow: dense;
-    column-gap: var(--margin);
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: 0 var(--margin);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
   }
 
-  .places > .page-head,
-  .places > .credits,
-  .places > .full {
-    grid-column: 1 / -1;
+  .places .list {
+    padding-top: 24px;
   }
 
-  .places > * {
-    padding-inline: 0;
+  .places .card {
+    grid-template-columns: 2fr 3fr auto;
+    padding: 20px 0;
   }
 
-  .places > .page-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    column-gap: 32px;
-    padding: 20px 0 24px;
+  .places .card:not(:has(img)) {
+    grid-template-columns: 1fr auto;
   }
 
-  .page-head .back {
-    flex-basis: 100%;
-  }
-
-  .page-head h1 {
-    margin: 12px 0 0;
-  }
-
-  .places > .full {
-    padding-top: 28px;
-  }
-
-  .full img {
+  .card img {
+    grid-column: 1;
     width: 100%;
     margin: 0;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 5 / 4;
   }
 
-  .full h2 {
-    font-size: 32px;
-    line-height: 36px;
-    letter-spacing: -0.6px;
+  .places .side {
+    position: sticky;
+    inset: auto;
+    top: var(--top);
+    display: block;
+    height: calc(100svh - var(--top) - 65px);
+    border-left: 1px solid var(--hairline);
+  }
+
+  .places .switch {
+    display: none;
   }
 
   .bar {
-    padding-inline: max(var(--margin), (100vw - 1280px) / 2 + var(--margin));
+    padding-inline: var(--margin);
   }
 
   /* Day plan: the map holds still on the left */
@@ -1742,6 +1968,7 @@ h1 {
 
   .today h1 {
     font-size: clamp(40px, 5vw, 64px);
+    line-height: 1.05;
   }
 
   .login {
@@ -1840,7 +2067,7 @@ h1 {
     padding-top: 0;
   }
 
-  .next-trip img {
+  .next-trip :is(img, .drawing) {
     aspect-ratio: 16 / 9;
   }
 
@@ -1904,7 +2131,7 @@ h1 {
     background: var(--tint);
   }
 
-  .new-trip .picture img {
+  .new-trip .picture :is(img, .drawing) {
     height: 100%;
   }
 
@@ -1926,12 +2153,12 @@ h1 {
     padding: 8px 0 28px;
   }
 
-  .overview header img {
+  .overview header :is(img, .drawing) {
     width: 112px;
     aspect-ratio: 1;
   }
 
-  .overview header div {
+  .overview header > div:not(.drawing) {
     padding: 0;
   }
 
@@ -1990,24 +2217,6 @@ h1 {
 @media (min-width: 1100px) {
   :root {
     --margin: 48px;
-  }
-
-  .places {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  /* A large entry sits beside two small ones, on the left and then on the right */
-  .places > .full {
-    grid-column: 1 / 3;
-    grid-row: span 2;
-  }
-
-  .places > :nth-child(even of .full) {
-    grid-column: 2 / 4;
-  }
-
-  .full img {
-    aspect-ratio: 3 / 2;
   }
 
   .plan {

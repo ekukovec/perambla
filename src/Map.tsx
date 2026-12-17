@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { mapOf, pointOf, toPoint, type Stop } from './plan.ts'
+import { isGuide } from './cities/index.ts'
+import { isOnMap, mapOf, pointOf, toPoint } from './maps.ts'
+import type { Stop } from './plan.ts'
 import type { Hotel, Leg, Point } from './trips.ts'
 
 const MARKER = 20 // pixels
@@ -20,10 +22,12 @@ type Props = {
 /** A printed city plan of one day: the route is the only colour. */
 export function Map({ city: id, stops, walkTo, here, hotel, back }: Props) {
   const city = mapOf(id)
+  const isOurs = isGuide(id)
   const box = useRef<HTMLDivElement>(null)
   const [[width, height], setSize] = useState([390, 340])
   useLayoutEffect(() => {
-    const measure = () => setSize([box.current!.clientWidth, box.current!.clientHeight])
+    // It has no size while it's hidden
+    const measure = () => box.current!.clientWidth && setSize([box.current!.clientWidth, box.current!.clientHeight])
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(box.current!)
@@ -34,7 +38,7 @@ export function Map({ city: id, stops, walkTo, here, hotel, back }: Props) {
   const points = stops.filter((_, i) => isShown(i)).flatMap((stop) => [pointOf(stop.place.id), ...(stop.leg?.path ?? [])])
   if (hotel && walkTo === undefined) points.push(toPoint(city, hotel.at))
   if (back) points.push(...back.path)
-  if (!points.length) points.push(Object.values(city.places)[0])
+  if (!points.length) points.push(Object.values(city.places)[0] ?? [city.size[0] / 2, city.size[1] / 2])
   if (here) points.push(here)
   const xs = points.map(([x]) => x)
   const ys = points.map(([, y]) => y)
@@ -43,9 +47,9 @@ export function Map({ city: id, stops, walkTo, here, hotel, back }: Props) {
   const margin = width > 500 ? 140 : 70
   const scale = Math.max((right - left) / (width - margin), (bottom - top) / (height - margin), 1000 / width, 1.6)
   const [w, h] = [width * scale, height * scale]
-  // Centre the route, but don't show beyond the edge of the map data
-  const x0 = clamp((left + right - w) / 2, city.size[0] - w)
-  const y0 = clamp((top + bottom - h) / 2, city.size[1] - h)
+  // Centre the route, but don't show beyond the edge of the map data, unless a stop is out there
+  const isInside = points.every((point) => isOnMap(city, point))
+  const [x0, y0] = [(left + right - w) / 2, (top + bottom - h) / 2].map((value, axis) => (isInside ? clamp(value, city.size[axis] - [w, h][axis]) : value))
 
   const spots = stops.map((stop) => pointOf(stop.place.id))
   const allMarkers = spread(hotel ? [...spots, toPoint(city, hotel.at)] : spots, (MARKER + 2) * scale)
@@ -72,7 +76,7 @@ export function Map({ city: id, stops, walkTo, here, hotel, back }: Props) {
         role="img"
         aria-label={`Map of the ${walkTo === undefined ? 'route' : 'day'}: ${stops.map((stop, i) => `${i + 1} ${stop.place.name}`).join(', ') || 'no stops yet'}${hotel ? `, and ${hotel.name}` : ''}`}
       >
-        <path className="water" d={city.water} />
+        <path className="water" d={city.water} fillRule={isOurs ? 'evenodd' : 'nonzero'} />
         <path className="park" d={city.parks} />
         {scale < 12 && <path className="minor" d={city.minor} />}
         <path className="main" d={city.main} />
@@ -99,7 +103,7 @@ export function Map({ city: id, stops, walkTo, here, hotel, back }: Props) {
         ))}
         {here && <circle className="here" cx={here[0]} cy={here[1]} r={7 * scale} strokeWidth={4 * scale} />}
       </svg>
-      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+      <a href="https://www.openstreetmap.org/copyright">{isOurs ? '' : 'OpenFreeMap © OpenMapTiles '}© OpenStreetMap</a>
     </div>
   )
 }

@@ -1,10 +1,11 @@
-import { week, type City } from '../places.ts'
+import { week, type Guide } from '../places.ts'
 
-export const copenhagen: City = {
+export const copenhagen: Guide = {
   id: 'copenhagen',
   name: 'Copenhagen',
   country: 'Denmark',
   at: [55.676, 12.568],
+  zone: 'Europe/Copenhagen',
   why: 'Bakeries, harbour swims and a tower with no stairs.',
   photo: {
     src: '/photos/islands-brygge.webp',

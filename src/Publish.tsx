@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { problem, publish, readPlans, saveMe, unpublish, useAccount } from './account.ts'
-import { cityOf } from './cities/index.ts'
+import { cityOf, placeOf } from './cities/index.ts'
 import { NameField } from './Profile.tsx'
 import { MAX_INTRO, same, type Published, type Trip } from './trips.ts'
 import { usePlan } from './usePlan.ts'
@@ -14,7 +14,10 @@ const STATUS = {
 /** Puts a plan online, or takes it off again. */
 export default function Publish({ trip }: { trip: Trip }) {
   const user = useAccount().user!
-  const days = usePlan(trip).days.filter((ids) => ids.length > 0)
+  // Only places from our own guide, because anything else would have to be checked first
+  const all = usePlan(trip).days
+  const days = all.map((ids) => ids.filter((id) => placeOf(id)?.layout)).filter((ids) => ids.length > 0)
+  const isPart = all.flat().length > days.flat().length
   const [plan, setPlan] = useState<Published | null>()
   const [error, setError] = useState('')
   const [isBusy, setBusy] = useState(false)
@@ -76,6 +79,7 @@ export default function Publish({ trip }: { trip: Trip }) {
               placeholder="Slow mornings, two museums and a long lunch by the water."
             />
           </label>
+          {isPart && <p className="small">Places that aren’t in our guide stay out of it.</p>}
           <p className="small">We read every new text before it goes online.</p>
           <button className="button ink" disabled={isBusy || !days.length}>
             {plan ? 'Update it' : 'Put it online'}

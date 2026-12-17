@@ -1,4 +1,5 @@
 import { describeGroup, openTrip } from './account.ts'
+import { CityPhoto } from './CityPhoto.tsx'
 import { cityOf } from './cities/index.ts'
 import { formatMonth, formatRange } from './dates.ts'
 import type { Trip } from './trips.ts'
@@ -25,7 +26,7 @@ const TripList = ({ trips, describe }: { trips: Trip[]; describe: (trip: Trip) =
     {trips.map((trip) => (
       <li key={trip.id} data-city={trip.city}>
         <a href="#trip" onClick={() => openTrip(trip.id)}>
-          <img src={cityOf(trip.city).photo.src} alt="" />
+          <CityPhoto city={cityOf(trip.city)} isSmall />
           <span>
             <b>{cityOf(trip.city).name}</b>
             {describe(trip)}

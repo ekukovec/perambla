@@ -144,8 +144,8 @@ const findInvite = async (db: D1Database, secret: unknown) =>
 export async function readInvite(db: D1Database, secret: unknown) {
   const row = await findInvite(db, secret)
   if (!row) return 404
-  const { city, dates, kept }: Trip = JSON.parse(row.data)
-  return { id: row.id, name: row.name, city, dates, kept: kept.length }
+  const { city, town, dates, kept }: Trip = JSON.parse(row.data)
+  return { id: row.id, name: row.name, city, town, dates, kept: kept.length }
 }
 
 export async function join(db: D1Database, user: string, secret: unknown) {

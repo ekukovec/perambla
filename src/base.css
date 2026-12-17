@@ -3,7 +3,14 @@
 
 /* Type, colour and the few elements the app and the marketing page share */
 
-:root,
+/* A city without a guide */
+[data-city] {
+  --accent: #3e5366;
+  --accent-dark: #304252;
+  --tint: #ebeef1;
+}
+
+:root:not([data-city]),
 [data-city='copenhagen'] {
   --accent: #1f6f63; /* copper roofs */
   --accent-dark: #17594f;

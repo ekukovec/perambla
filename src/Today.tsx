@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { changeTrip } from './account.ts'
-import { cityOf, isPlace, places } from './cities/index.ts'
+import { cityOf, isPlace, placeOf } from './cities/index.ts'
 import { cityNow, formatDay, weekday } from './dates.ts'
 import {
   assumeProgress,
@@ -12,21 +12,22 @@ import {
   suggest,
 } from './live.ts'
 import { Map } from './Map.tsx'
-import { HOTEL, clock, describeLeg, legBetween, mapOf, pointOf, roughMinutes, schedule, toPoint } from './plan.ts'
+import { mapOf, pointOf, roughMinutes, toPoint } from './maps.ts'
+import { HOTEL, clock, describeLeg, legBetween, schedule } from './plan.ts'
 import type { Leg, Point, Progress, Trip } from './trips.ts'
 import { useOffline, usePlan } from './usePlan.ts'
 import { refreshForecast, savedForecast } from './weather.ts'
 
-const nameOf = (id: string) => places.find((place) => place.id === id)!.name
+const nameOf = (id: string) => placeOf(id)!.name
 
 /** During the trip: where to go now, readable at a glance outdoors. */
 export default function Today({ trip }: { trip: Trip }) {
   const { dates, dismissed, hotel } = trip
   const city = cityOf(trip.city)
-  const map = mapOf(city.id)
   const { days, dayDates, calendar, setDays } = usePlan(trip)
+  const map = mapOf(city.id)
   const offline = useOffline()
-  const [{ date, minutes: now }, setNow] = useState(cityNow)
+  const [{ date, minutes: now }, setNow] = useState(() => cityNow(city.zone))
   const [forecast, setForecast] = useState(() => savedForecast(city))
   const [changed, setChanged] = useState<{ text: string; days: string[][]; progress: Progress | null }>()
   const [position, setPosition] = useState<Point>()
@@ -36,7 +37,7 @@ export default function Today({ trip }: { trip: Trip }) {
   const isTripDay = today >= 0
   useEffect(() => {
     const refresh = () => {
-      setNow(cityNow())
+      setNow(cityNow(city.zone))
       if (isTripDay && !document.hidden) void refreshForecast(city).then(setForecast)
     }
     refresh()
@@ -243,7 +244,7 @@ export default function Today({ trip }: { trip: Trip }) {
                   </a>
                   <span>about {minutes} min walk</span>
                   <p className="prose">{place.why}</p>
-                  <p className="note">Open until {clock(closes)}</p>
+                  <p className="note">{closes < 24 * 60 || !city.town ? `Open until ${clock(closes)}` : place.open ? `Open ${place.open}` : 'Check if it’s open'}</p>
                 </li>
               ))}
             </ul>
@@ -280,7 +281,7 @@ export default function Today({ trip }: { trip: Trip }) {
             <p>
               Forecast from <a href="https://www.met.no/en">MET Norway</a>, saved at{' '}
               {new Date(forecast.fetched).toLocaleTimeString('en-GB', {
-                timeZone: 'Europe/Copenhagen',
+                timeZone: city.zone,
                 hour: '2-digit',
                 minute: '2-digit',
               })}

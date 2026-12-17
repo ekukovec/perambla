@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { assumeProgress, describeRain, nearbyFood, remainingStops, stepBack, suggest, type TripNow } from './live.ts'
 import { copenhagen } from './cities/copenhagen.ts'
-import { mapOf, schedule, toPoint, type Day } from './plan.ts'
+import { mapOf, toPoint } from './maps.ts'
+import { schedule, type Day } from './plan.ts'
 import { readForecast } from './weather.ts'
 
 const city = mapOf('copenhagen')

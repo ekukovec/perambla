@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { invitation, problem, send, syncNow, useAccount, type Invited } from './account.ts'
+import { CityPhoto } from './CityPhoto.tsx'
 import { formatRange } from './dates.ts'
 import type { City, Place } from './places.ts'
 
@@ -29,7 +30,7 @@ export function Login({ city, place, invited, back }: { city: City; place?: Plac
   return (
     <Frame>
       {!invited && (
-        <a className="back" href={back ?? (place ? '#places' : `#city/${city.id}`)}>
+        <a className="back" href={back ?? (place ? '#places' : city.town ? '#trip' : `#city/${city.id}`)}>
           Back to {back ? 'the plan' : city.name}
         </a>
       )}
@@ -43,7 +44,7 @@ export function Login({ city, place, invited, back }: { city: City; place?: Plac
       )}
       {invited && (
         <div className="wanted" data-city={city.id}>
-          <img src={city.photo.src} alt="" />
+          <CityPhoto city={city} isSmall />
           <p>
             {city.name} <span>{formatRange(invited.dates)}</span>
           </p>

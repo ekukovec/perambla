@@ -3,8 +3,8 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
-// Files the app doesn't need offline: the marketing page at /, its pictures and the legal pages
-const SITE_ONLY = /^\/(index\.html|404\.html|privacy\.html|terms\.html|site\/.*)$/
+// Files the app doesn't need offline: the marketing page at /, its pictures, the legal pages and the list of all towns
+const SITE_ONLY = /^\/(index\.html|404\.html|privacy\.html|terms\.html|site\/.*|towns\/.*)$/
 
 /**
  * Writes dist/sw.js with the list of files the app needs, and a version that changes when any of them does.

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { describeGroup, invitation, isMine, joinTrip, leaveTrip, openTrip, problem, readInvite, saveMe, setInvite, type Invited, type User } from './account.ts'
+import { CityPhoto } from './CityPhoto.tsx'
 import { cityOf } from './cities/index.ts'
 import { formatRange } from './dates.ts'
 import { Login } from './Login.tsx'
@@ -183,7 +184,7 @@ export function Join({ invite, user, trips }: { invite: string; user: User | nul
   const { dates, kept } = invited
   return (
     <main className="settings join">
-      <img src={city.photo.src} alt={city.photo.alt} />
+      <CityPhoto city={city} />
       <h1>{invitation(invited)}</h1>
       <p>
         {formatRange(dates)}, {dates.start.slice(0, 4)}

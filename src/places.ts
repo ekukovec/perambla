@@ -24,7 +24,8 @@ export type Place = {
   name: string
   area: string
   kind: Kind
-  layout: 'full' | 'left' | 'right' | 'text-only'
+  /** Only for places in our own guides */
+  layout?: 'full' | 'left' | 'right' | 'text-only'
   /** Latitude and longitude, from OpenStreetMap */
   at: [number, number]
   why: string
@@ -39,6 +40,21 @@ export type Place = {
   outdoor?: true
   meal?: 'breakfast' | 'lunch' | 'drinks'
   photo?: Photo
+  /** Opening hours as someone else wrote them down. The planner can't read these, so `hours` says always. */
+  open?: string
+}
+
+/** A place that isn't from a guide: suggested for a city, or added by hand. Trips keep a copy of the ones they use. */
+export type Added = Pick<Place, 'id' | 'name' | 'kind' | 'at' | 'why' | 'stay' | 'outdoor' | 'meal' | 'open'>
+
+/** A city without a guide, as a trip keeps it */
+export type Town = {
+  name: string
+  country: string
+  at: [lat: number, lon: number]
+  zone: string
+  /** More than a million people, so its map is larger */
+  big?: true
 }
 
 /** Somewhere to eat or sit down during the day. Only suggested nearby, never planned. */
@@ -48,11 +64,16 @@ export type City = {
   id: string
   name: string
   country: string
-  /** The centre, for the weather and the map of visited cities */
+  /** The centre, for its map, the weather and the map of visited cities */
   at: [lat: number, lon: number]
-  why: string
-  photo: Pick<Photo, 'alt'> & { src: string }
-  hero: Photo
+  /** Its time zone, such as 'Europe/Ljubljana' */
+  zone: string
+  /** Without a guide, the street map takes the place of a photo */
+  photo?: Pick<Photo, 'alt'> & { src: string }
   places: Place[]
   cafes: Cafe[]
+  town?: Town
 }
+
+/** A city we wrote about ourselves */
+export type Guide = City & { why: string; photo: Pick<Photo, 'alt'> & { src: string }; hero: Photo }

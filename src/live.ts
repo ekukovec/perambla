@@ -3,17 +3,15 @@ import {
   clock,
   costHome,
   hoursOn,
-  mapOf,
-  roughMinutes,
   schedule,
   startOf,
-  toPoint,
   type Day,
   type Origin,
   type Stop,
 } from './plan.ts'
-import { places } from './cities/index.ts'
-import type { Cafe, City, Hours } from './places.ts'
+import { placeOf } from './cities/index.ts'
+import { mapOf, roughMinutes, toPoint } from './maps.ts'
+import type { Cafe, City, Hours, Place } from './places.ts'
 import { weekday } from './dates.ts'
 import type { Point, Progress } from './trips.ts'
 
@@ -129,7 +127,7 @@ export function suggest(trip: TripNow): Suggestion | undefined {
   const choice = options.reduce((a, b) => (b.cost < a.cost ? b : a))
   if (dayCost(asPlanned, wet, day) - choice.cost < 30) return
 
-  const name = (other: string) => places.find((place) => place.id === other)!.name
+  const name = (other: string) => placeOf(other)!.name
   const x = problem.place.name
   const first = choice.order[0]
   const goNow = !stays && first && first !== ids[0] ? ` and go to ${name(first)} now` : ''
@@ -180,11 +178,11 @@ export function describeRain(wet: WetHours, now: number): string {
   return start === hour ? `Rain ${until}.` : `Rain from ${clock(start * 60)}${end >= 24 ? '' : ` ${until}`}.`
 }
 
-export type Nearby = { place: Cafe; minutes: number; closes: number }
+export type Nearby = { place: Cafe & Pick<Place, 'open'>; minutes: number; closes: number }
 
 /** The two nearest places to eat that stay open for at least another half hour. */
 export function nearbyFood(city: City, from: Point, weekday: number, now: number, planned: string[]): Nearby[] {
-  const food: Cafe[] = [...city.places.filter((place) => place.meal && !planned.includes(place.id)), ...city.cafes]
+  const food: Nearby['place'][] = [...city.places.filter((place) => place.meal && !planned.includes(place.id)), ...city.cafes]
   const isOpen = (hours: Hours) => !!hours && hours[0] * 60 <= now && now + 30 <= hours[1] * 60
   return food
     .filter((place) => isOpen(place.hours[weekday]))

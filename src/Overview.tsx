@@ -1,4 +1,5 @@
 import { describeGroup, isMine } from './account.ts'
+import { CityPhoto } from './CityPhoto.tsx'
 import { cityOf } from './cities/index.ts'
 import { cityNow, dayName, formatRange } from './dates.ts'
 import { Map } from './Map.tsx'
@@ -32,7 +33,7 @@ export default function Overview({ trip }: { trip: Trip }) {
           Trips
         </a>
         <header>
-          <img src={city.photo.src} alt={city.photo.alt} />
+          <CityPhoto city={city} />
           <div>
             <h1>{city.name}</h1>
             <p className="note">{about.filter(Boolean).join(', ')}</p>
@@ -55,7 +56,7 @@ export default function Overview({ trip }: { trip: Trip }) {
           ))}
         </ol>
         <ul className="rows">
-          {dayDates.includes(cityNow().date) && kept.length > 0 && (
+          {dayDates.includes(cityNow(city.zone).date) && kept.length > 0 && (
             <li>
               <a href="#today">
                 Today<span>Where to go now</span>
@@ -72,7 +73,7 @@ export default function Overview({ trip }: { trip: Trip }) {
               Plan together<span>{group ?? 'Only you'}</span>
             </a>
           </li>
-          {isMine(trip) && kept.length > 0 && (
+          {isMine(trip) && !city.town && kept.length > 0 && (
             <li>
               <a href="#publish">Put this plan online</a>
             </li>

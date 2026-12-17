@@ -1,9 +1,9 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import { activeTrips, changeTrip, currentTrip, isMine, openCity, startSyncing, useAccount } from './account.ts'
-import { cities, cityOf, cityWith, isPlace, places } from './cities/index.ts'
+import { cities, cityOf, cityWith, placeOf } from './cities/index.ts'
 import { cityNow } from './dates.ts'
 import { Discover, Home } from './Home.tsx'
-import { kinds, type City, type Kind, type Photo, type Place } from './places.ts'
+import type { Guide, Photo, Place } from './places.ts'
 import { Login } from './Login.tsx'
 import { AccountForm, NameForm, Profile, TravelForm } from './Profile.tsx'
 import { Join, Together } from './Together.tsx'
@@ -16,6 +16,8 @@ import { Trips } from './Trips.tsx'
 // Loaded on demand, because it brings the whole street map with it
 const Plan = lazy(() => import('./Plan.tsx'))
 const Overview = lazy(() => import('./Overview.tsx'))
+const Places = lazy(() => import('./Places.tsx'))
+const AddPlace = lazy(() => import('./Places.tsx').then(({ AddPlace }) => ({ default: AddPlace })))
 const Today = lazy(() => import('./Today.tsx'))
 const Stay = lazy(() => import('./Stay.tsx'))
 const PublishedPlan = lazy(() => import('./Published.tsx'))
@@ -28,7 +30,10 @@ export default function App() {
   const { user, trips } = account
   const [view, setView] = useState(location.hash)
   const { date } = cityNow()
-  const during = activeTrips(trips).find(({ kept, dates }) => kept.length > 0 && dates.start <= date && date <= dates.end)
+  const during = activeTrips(trips).find(({ city, kept, dates }) => {
+    const there = cityNow(cityOf(city).zone).date
+    return kept.length > 0 && dates.start <= there && there <= dates.end
+  })
   const trip = currentTrip(account, date)
 
   useEffect(() => {
@@ -43,8 +48,8 @@ export default function App() {
   // '#places/ljubljana', from the marketing page, opens that city. '#keep/round-tower' is where a visitor lands after
   // tapping Keep. Once logged in, it does just that
   const [page, part = ''] = view.split('/')
-  const isCity = cities.some(({ id }) => id === part)
-  const wanted = page === '#keep' ? places.find(({ id }) => id === part) : undefined
+  const isCity = cityOf(part).id === part
+  const wanted = page === '#keep' ? placeOf(part) : undefined
   const city = wanted ? cityWith(wanted.id) : cityOf(trip.city)
   useEffect(() => {
     if (page === '#places' && part) {
@@ -63,6 +68,8 @@ export default function App() {
     } else if (page === '#login') location.replace('#home')
     else if (back) location.replace(back)
   }, [user, wanted, page, trip, city.id])
+
+  const guide = cities.find(({ id }) => id === (isCity ? part : city.id))
 
   // Each city has its own colour
   const isHome = ['', '#home'].includes(page)
@@ -91,11 +98,12 @@ export default function App() {
   if (page === '#plan') return <Suspense fallback={<p className="note">Planning your days</p>}>{planOf(trip, Number(part))}</Suspense>
   if (page === '#stay') return inTab('Trips', <Stay key={trip.id} trip={trip} />, true)
   if (page === '#publish' && isMine(trip)) return inTab('Trips', <Publish key={trip.id} trip={trip} />, true)
-  if (page === '#places') return <ChoosePlaces trip={trip} isVisitor={!user} />
+  if (page === '#places') return inTab('Trips', <Places key={trip.id} trip={trip} isVisitor={!user} />, true)
+  if (page === '#add') return inTab('Trips', <AddPlace key={trip.id} trip={trip} />, true)
   if (page === '#new') return inTab('Trips', <NewTrip key={part} user={user} start={isCity ? cityOf(part) : undefined} />, true)
   if (page === '#change') return inTab('Trips', <NewTrip key={trip.id} user={user} trip={trip} />, true)
   if (page === '#discover') return inTab('Discover', <Discover />)
-  if (page === '#city') return inTab('Discover', <Guide city={isCity ? cityOf(part) : city} />, true)
+  if (page === '#city') return inTab('Discover', <GuidePage city={guide ?? cities[0]} />, true)
   if (user && ['#together', '#coming'].includes(page))
     return inTab('Trips', <Together key={trip.id} user={user} trip={trip} isNew={page === '#coming'} />, true)
   if (user && page === '#trips') return inTab('Trips', <Trips trips={activeTrips(trips)} today={date} />)
@@ -110,12 +118,10 @@ export default function App() {
 
 const planOf = (trip: Trip, day: number) => <Plan key={`${trip.id} ${day}`} trip={trip} startDay={Math.max(0, (day || 1) - 1)} />
 
-const NEEDS_LOGIN = ['#login', '#trips', '#plan', '#today', '#stay', '#together', '#coming', '#publish', '#review', '#profile', '#name', '#travel', '#account']
-
-type TripProps = { trip: Trip; isVisitor: boolean }
+const NEEDS_LOGIN = ['#login', '#trips', '#plan', '#today', '#stay', '#together', '#coming', '#publish', '#add', '#review', '#profile', '#name', '#travel', '#account']
 
 /** The first page of a city's guide */
-function Guide({ city }: { city: City }) {
+function GuidePage({ city }: { city: Guide }) {
   const { id, name, why, hero, places } = city
   const first = places[0]
   return (
@@ -142,61 +148,6 @@ function Guide({ city }: { city: City }) {
   )
 }
 
-function ChoosePlaces({ trip, isVisitor }: TripProps) {
-  const city = cityOf(trip.city)
-  const kept = trip.kept.filter(isPlace)
-  const onToggle = (id: string) => {
-    if (isVisitor) location.hash = `#keep/${id}`
-    else changeTrip(trip, { kept: kept.includes(id) ? kept.filter((other) => other !== id) : [...kept, id] })
-  }
-  const [filter, setFilter] = useState<Kind | 'All'>('All')
-  const shown = city.places.filter((place) => filter === 'All' || place.kind === filter)
-  return (
-    <>
-      <main className="places">
-        <header className="page-head">
-          <a className="back" href={trip.updated ? '#trip' : `#city/${city.id}`}>
-            {city.name}
-          </a>
-          <h1>Choose places</h1>
-          <div className="filters" role="group" aria-label="Filter places">
-            {(['All', ...kinds] as const).map((kind) => (
-              <button key={kind} aria-pressed={filter === kind} onClick={() => setFilter(kind)}>
-                {kind}
-              </button>
-            ))}
-          </div>
-        </header>
-        {shown.map((place) => (
-          <article key={place.id} className={`place ${place.layout}`}>
-            {place.photo && <Picture photo={place.photo} />}
-            <PlaceText place={place} />
-            <button
-              className="keep"
-              aria-pressed={kept.includes(place.id)}
-              aria-label={`Keep ${place.name}`}
-              onClick={() => onToggle(place.id)}
-            >
-              {kept.includes(place.id) ? 'Kept' : 'Keep'}
-            </button>
-          </article>
-        ))}
-        <Credits city={city} />
-      </main>
-      <footer className="bar">
-        <span aria-live="polite">
-          {kept.length === 0 ? 'Keep the places you like' : `${kept.length} ${kept.length === 1 ? 'place' : 'places'} kept`}
-        </span>
-        {kept.length > 0 && (
-          <a className="button" href="#plan">
-            Plan my days
-          </a>
-        )}
-      </footer>
-    </>
-  )
-}
-
 function PlaceText({ place }: { place: Place }) {
   return (
     <div className="text">
@@ -218,22 +169,3 @@ function Picture({ photo, eager }: { photo: Photo; eager?: boolean }) {
   )
 }
 
-function Credits({ city }: { city: City }) {
-  const photos = [city.hero, ...city.places.flatMap((place) => place.photo ?? [])]
-  return (
-    <details className="credits">
-      <summary>Photo and map credits</summary>
-      <p>Photos are cropped and resized.</p>
-      <ul>
-        {photos.map((photo) => (
-          <li key={photo.file}>
-            <a href={photo.source}>{photo.title}</a> by {photo.author}, <a href={photo.licenceUrl}>{photo.licence}</a>
-          </li>
-        ))}
-        <li>
-          Place locations © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
-        </li>
-      </ul>
-    </details>
-  )
-}

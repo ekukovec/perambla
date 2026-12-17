@@ -1,15 +1,13 @@
 import { MAX_DAYS, countDays, isDates, type Dates } from './dates.ts'
+import { kinds, type Added, type Town } from './places.ts'
 import { isTravel, paces, type Pace, type People, type Travel } from './travel.ts'
 
 export type Point = [x: number, y: number]
 /** A walk: minutes on foot and by harbour bus, the main streets, and its line on the city's map. */
 export type Leg = { walk: number; ferry: number; streets: string[]; path: Point[] }
 
-/**
- * Where someone sleeps, with the walk from there to each place.
- * ponytail: the walks are kept as lines on the city's map. If build_map.py ever gets new bounds, fetch them again.
- */
-export type Hotel = { name: string; at: [lat: number, lon: number]; walks: Record<string, Leg> }
+/** Where someone sleeps */
+export type Hotel = { name: string; at: [lat: number, lon: number] }
 
 /** A plan changed by hand. It only counts while the dates and kept places it was made `for` stay the same. */
 export type Edited = { for: string; days: string[][] }
@@ -51,8 +49,12 @@ export type Group = { people: { id: string; name: string }[]; travel?: Travel; i
 export type Trip = {
   id: string
   city: string
+  /** What the city is, when there's no guide for it */
+  town?: Town
   dates: Dates
   kept: string[]
+  /** The places on this trip that aren't in a guide */
+  added?: Added[]
   people?: People
   /** Without one, it's as many stops a day as the maker usually likes */
   pace?: Pace
@@ -75,13 +77,17 @@ export type Trip = {
 
 export const MAX_TRIPS = 200
 export const MAX_PEOPLE = 20
+/** Places a trip remembers. More than anyone can keep, so there's always one to drop. */
+const MAX_ADDED = 150
 /** Trips in one sync. More could reach the limit on database queries, so the rest goes in the next one. */
 export const MAX_SENT = 10
 
 const isId = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9-]{1,60}$/.test(value)
 const isList = <T>(value: unknown, isItem: (item: unknown) => item is T, max: number): value is T[] =>
   Array.isArray(value) && value.length <= max && value.every(isItem)
-export const isIds = (value: unknown) => isList(value, isId, 100)
+/** The most places a trip can have */
+export const MAX_KEPT = 100
+export const isIds = (value: unknown) => isList(value, isId, MAX_KEPT)
 const isText = (value: unknown): value is string => typeof value === 'string' && value.length <= 4000
 const isDate = (value: unknown) => typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value)
 
@@ -90,14 +96,33 @@ const isTime = (value: unknown) => value === undefined || (Number.isInteger(valu
 const isCount = (value: unknown, min: number) => Number.isInteger(value) && isNumber(value, MAX_PEOPLE) && value >= min
 const isPoint = (value: unknown): value is Point => Array.isArray(value) && value.length === 2 && value.every((n) => isNumber(n, 1e6))
 const isShort = (value: unknown): value is string => typeof value === 'string' && value.length <= 200
+const isName = (value: unknown): value is string => isShort(value) && value.trim() !== ''
+const isSpot = (value: unknown): value is [number, number] => isPoint(value) && Math.abs(value[0]) <= 85 && Math.abs(value[1]) <= 180
 
-function readHotel({ name, at, walks }: Hotel): Hotel | undefined {
-  if (!isShort(name) || !name || !isPoint(at) || typeof walks !== 'object' || !walks) return
-  const legs = Object.entries(walks)
-  const isLeg = ([id, leg]: [string, Leg]) =>
-    isId(id) && isNumber(leg?.walk, 1440) && isNumber(leg.ferry, 1440) && isList(leg.streets, isShort, 3) && isList(leg.path, isPoint, 500)
-  if (legs.length > 100 || !legs.every(isLeg)) return
-  return { name, at, walks: Object.fromEntries(legs.map(([id, { walk, ferry, streets, path }]) => [id, { walk, ferry, streets, path }])) }
+const readHotel = ({ name, at }: Hotel): Hotel | undefined => (isName(name) && isSpot(at) ? { name, at } : undefined)
+
+function isZone(value: unknown) {
+  try {
+    return isName(value) && !!new Intl.DateTimeFormat('en', { timeZone: value })
+  } catch {
+    return false
+  }
+}
+
+export function readTown({ name, country, at, zone, big }: Town): Town | undefined {
+  if (!isName(name) || !isShort(country) || !isSpot(at) || !isZone(zone)) return
+  return { name, country, at, zone, ...(big === true && { big }) }
+}
+
+const MEALS = ['breakfast', 'lunch', 'drinks']
+
+function readAdded(value: unknown): Added | undefined {
+  const { id, name, kind, at, why, stay, outdoor, meal, open } = (value ?? {}) as Added
+  const isValid =
+    isId(id) && isName(name) && kinds.includes(kind) && isSpot(at) && typeof why === 'string' && why.length <= 500 &&
+    Number.isInteger(stay) && stay >= 5 && stay <= 600 && (meal === undefined || MEALS.includes(meal)) && (open === undefined || isShort(open))
+  if (!isValid) return
+  return { id, name, kind, at, why, stay, ...(outdoor === true && { outdoor }), ...(meal && { meal }), ...(open && { open }) }
 }
 
 function readGroup({ people, travel, invite }: Group): Group | undefined {
@@ -118,6 +143,8 @@ export function readTrip(value: unknown): Trip | undefined {
   const trip = (value ?? {}) as Trip
   const { id, city, dates, kept, people, pace, arrive, depart, plan, progress, dismissed, updated, deleted, dirty } = trip
   const hotel = trip.hotel && readHotel(trip.hotel)
+  const town = trip.town && readTown(trip.town)
+  const added = trip.added && Array.isArray(trip.added) ? trip.added.slice(0, MAX_ADDED).flatMap((place) => readAdded(place) ?? []) : []
   const base = trip.base && readTrip(plain(trip.base))
   const group = trip.group && readGroup(trip.group)
   const isValid =
@@ -128,6 +155,7 @@ export function readTrip(value: unknown): Trip | undefined {
     isDates(dates) &&
     isIds(kept) &&
     !trip.hotel === !hotel &&
+    !trip.town === !town &&
     (people === undefined || (isCount(people?.adults, 1) && isCount(people.children, 0))) &&
     (pace === undefined || Object.hasOwn(paces, pace)) &&
     isTime(arrive) &&
@@ -144,8 +172,10 @@ export function readTrip(value: unknown): Trip | undefined {
   return {
     id,
     city,
+    ...(town && { town }),
     dates: { start: dates.start, end: dates.end },
     kept,
+    ...(added.length > 0 && { added }),
     ...(people && { people: { adults: people.adults, children: people.children } }),
     ...(pace && { pace }),
     ...(hotel && { hotel }),
@@ -173,10 +203,16 @@ export function plain(trip: Trip): Trip {
 
 export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
+/** The oldest places that nobody keeps make room for new ones */
+export const withoutUnused = (added: Added[], kept: string[]) => {
+  let extra = added.length - MAX_ADDED
+  return added.filter(({ id }) => extra <= 0 || kept.includes(id) || !extra--)
+}
+
 /** Adds and removes in `theirs` whatever was added and removed here. */
 function mergeList(base: string[], mine: string[], theirs: string[]) {
   const added = mine.filter((item) => !base.includes(item) && !theirs.includes(item))
-  return [...theirs.filter((item) => mine.includes(item) || !base.includes(item)), ...added].slice(-100)
+  return [...theirs.filter((item) => mine.includes(item) || !base.includes(item)), ...added].slice(-MAX_KEPT)
 }
 
 /**
@@ -192,6 +228,9 @@ export function mergeTrip(base: Trip | undefined, mine: Trip, theirs: Trip): Tri
   }
   for (const key of ['dates', 'people', 'pace', 'hotel', 'arrive', 'depart', 'plan', 'progress'] as const) take(key)
   merged.kept = mergeList(base.kept, mine.kept, theirs.kept)
+  // Nothing is ever taken out here, so that a place someone keeps always has its name
+  const added = [...(theirs.added ?? []), ...(mine.added ?? []).filter(({ id }) => !theirs.added?.some((other) => other.id === id))]
+  if (added.length) merged.added = withoutUnused(added, merged.kept)
   merged.dismissed = mergeList(base.dismissed, mine.dismissed, theirs.dismissed)
   return merged
 }

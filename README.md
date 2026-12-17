@@ -4,7 +4,8 @@ A city break companion: choose what to see, get a walkable plan for each day, an
 
 ## How it works
 
-1. **Pick:** open a city and keep the sights, food and activities you like.
+1. **Pick:** choose any city and keep the sights, food and activities you like. Some cities have a guide of our own. For the
+   rest, the places come from Wikivoyage and Wikidata, and people can add their own.
 2. **Plan:** your picks are grouped by area and opening hours into walkable days.
 3. **Go:** the plan and map work offline, and the day can be rearranged when it rains or you run late.
 4. **Remember:** photos are matched to the places you visited and become an animated map film.
@@ -43,6 +44,18 @@ Every push to `main` goes live through Cloudflare, using `wrangler.jsonc`.
 - `privacy.html` and `terms.html`: keep these true when the app starts storing something new
 - `public/logo.svg` and `public/favicon.svg`: the logo, and a simpler one for browser tabs
 - `src/base.css`: type and colours they share
+
+## Cities without a guide
+
+All of this happens on the device, and is kept there for offline use:
+
+- `src/towns.ts`: the city field. Its list in `public/towns/` is made by `python3 scripts/build_towns.py` from GeoNames
+- `src/streets.ts`: turns map tiles from OpenFreeMap into our drawing and works out the walks
+- `src/suggestions.ts`: places from Wikivoyage and Wikidata, with photos from Wikimedia Commons
+
+A trip keeps a copy of the city and of every place in it that isn’t from a guide, so it doesn’t depend on those services.
+
+## Our guides
 
 Places, opening hours and photo credits are in `src/cities/`, one file per city. After adding or moving a place, run
 `uv run scripts/build_map.py ljubljana` to fetch the streets and walking routes again into `src/maps/`. The original screens are in `design/`.

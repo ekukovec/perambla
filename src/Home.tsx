@@ -1,4 +1,5 @@
 import { describeGroup, openTrip } from './account.ts'
+import { CityPhoto } from './CityPhoto.tsx'
 import { cities, cityOf } from './cities/index.ts'
 import { countDays, formatRange, hasDates } from './dates.ts'
 import { CityField } from './NewTrip.tsx'
@@ -50,7 +51,7 @@ export function Home({ next, today }: { next?: Trip; today: string }) {
     <main className="home" data-city={city.id}>
       <section className="next-trip">
         <a href="#trip" onClick={open}>
-          <img src={city.photo.src} alt={city.photo.alt} />
+          <CityPhoto city={city} />
           <h1>{city.name}</h1>
           <p className="note">
             {countDown(next, today)}

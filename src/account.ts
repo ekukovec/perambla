@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react'
-import { cityOf, isPlace } from './cities/index.ts'
+import { cityOf, isPlace, learn, placeOf } from './cities/index.ts'
 import { cityNow, daysInWords, someday, preview } from './dates.ts'
 import { load, save } from './storage.ts'
 import { isTravel, travel, usual, type Travel } from './travel.ts'
-import { MAX_SENT, madeFor, mergeTrips, plain, readTrip, type Published, type Trip } from './trips.ts'
+import { MAX_SENT, withoutUnused, madeFor, mergeTrips, plain, readTrip, type Published, type Trip } from './trips.ts'
 
 // Who is logged in and their trips. It all works from this device's copy, and syncs whenever there's a connection.
 
@@ -22,9 +22,10 @@ type Account = {
   providers: string[]
 }
 
-export const newTrip = (city: string): Trip => ({
+export const newTrip = (id: string): Trip => ({
   id: crypto.randomUUID(),
-  city,
+  city: cityOf(id).id,
+  ...(cityOf(id).town && { town: cityOf(id).town }),
   dates: someday(3),
   kept: [],
   plan: null,
@@ -34,7 +35,12 @@ export const newTrip = (city: string): Trip => ({
 })
 
 const isObject = (value: unknown): value is Partial<Account> & { city?: string } => typeof value === 'object' && value !== null
-const readTrips = (value: unknown) => (Array.isArray(value) ? value.flatMap((trip) => readTrip(trip) ?? []) : [])
+
+function readTrips(value: unknown) {
+  const trips = Array.isArray(value) ? value.flatMap((trip) => readTrip(trip) ?? []) : []
+  for (const { city, town, added } of trips) learn(city, town, added)
+  return trips
+}
 
 function readUser(value: unknown): User | null {
   const { id, email, name, image, travel, isReviewer } = (value ?? {}) as User
@@ -108,6 +114,14 @@ export function changeTrip(trip: Trip, changes: Partial<Trip>) {
   // What the server has, to tell our changes from someone else's later on
   const base = now.dirty || !now.updated ? now.base : plain(now)
   const next = { ...now, ...changes, updated: Date.now(), dirty: true, base }
+  // A copy of every place that isn't in a guide, so that the trip has it on other devices and without a connection
+  const missing = next.kept.flatMap((id) => {
+    const place = placeOf(id)
+    if (!place || place.layout || next.added?.some((other) => other.id === id)) return []
+    const { name, kind, at, why, stay, outdoor, meal, open } = place
+    return [{ id, name, kind, at, why, stay, ...(outdoor && { outdoor }), ...(meal && { meal }), ...(open && { open }) }]
+  })
+  if (missing.length) next.added = withoutUnused([...(next.added ?? []), ...missing], next.kept)
   set({ trips: [...account.trips.filter((other) => other.id !== trip.id), next], current: trip.id })
   syncSoon()
 }
@@ -138,7 +152,7 @@ const syncSoon = () => {
   timer = setTimeout(sync, 1000)
 }
 
-const ABOUT_A_TRIP = ['#trip', '#change', '#places', '#plan', '#today', '#stay', '#together', '#coming', '#publish']
+const ABOUT_A_TRIP = ['#trip', '#change', '#places', '#plan', '#today', '#stay', '#together', '#coming', '#publish', '#add']
 
 let running: Promise<void> | undefined
 /** Sends what changed here and brings in what changed elsewhere. Without a connection it waits for the next time. */
@@ -194,9 +208,13 @@ export async function setInvite(trip: Trip, isOn: boolean) {
   await syncNow()
 }
 
-export type Invited = Pick<Trip, 'id' | 'city' | 'dates'> & { name: string; kept: number }
+export type Invited = Pick<Trip, 'id' | 'city' | 'town' | 'dates'> & { name: string; kept: number }
 export const invitation = ({ name, city }: Invited) => `Plan ${cityOf(city).name} with ${name || 'a friend'}`
-export const readInvite = (invite: string) => send<Invited>('/api/invited', { invite })
+export async function readInvite(invite: string) {
+  const invited = await send<Invited>('/api/invited', { invite })
+  learn(invited.city, invited.town)
+  return invited
+}
 
 export async function joinTrip(invite: string) {
   const { id } = await send<{ id: string }>('/api/join', { invite })
@@ -238,7 +256,9 @@ export function copyPlan({ city, days }: Published, dates = someday(days.length)
 
 /** Leaves nothing behind on this device. */
 export function forget() {
-  set({ user: null, owner: undefined, trips: [], current: undefined, draft: newTrip(account.draft.city) })
+  set({ user: null, owner: undefined, trips: [], current: undefined, draft: newTrip('') })
+  // The maps and suggestions tell which cities someone looked at
+  void globalThis.caches?.delete('streets').catch(() => {})
 }
 
 export async function logOut() {

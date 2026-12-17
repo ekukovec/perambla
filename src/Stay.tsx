@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { changeTrip, problem } from './account.ts'
 import { cityOf } from './cities/index.ts'
 import { countDays, dayName } from './dates.ts'
-import { findHotel, withWalks, type Found } from './hotel.ts'
+import { findHotel, type Found } from './hotel.ts'
 import { clock } from './plan.ts'
 import type { Trip } from './trips.ts'
 
@@ -25,11 +25,10 @@ export default function Stay({ trip }: { trip: Trip }) {
     const text = String(new FormData(event.currentTarget).get('hotel')).trim()
     if (text) void attempt(async () => setFound(await findHotel(city, text)), 'The search didn’t work. Try again in a moment.')
   }
-  const choose = (place: Found) =>
-    attempt(async () => {
-      changeTrip(trip, { hotel: await withWalks(city, place) })
-      setFound(undefined)
-    }, 'We couldn’t work out the walks from there. Try again in a moment.')
+  const choose = ({ name, at }: Found) => {
+    changeTrip(trip, { hotel: { name, at } })
+    setFound(undefined)
+  }
 
   const toMinutes = (time: string) => (time ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) : undefined)
   const toTime = (minutes?: number) => (minutes === undefined ? '' : clock(minutes).padStart(5, '0'))
@@ -70,7 +69,7 @@ export default function Stay({ trip }: { trip: Trip }) {
         <ul className="swaps">
           {found.map((place) => (
             <li key={place.id}>
-              <button disabled={isBusy} onClick={() => void choose(place)}>
+              <button disabled={isBusy} onClick={() => choose(place)}>
                 {place.name}
                 <span>{place.address}</span>
               </button>
@@ -79,7 +78,7 @@ export default function Stay({ trip }: { trip: Trip }) {
         </ul>
       )}
       <p className="small">
-        Search and walks by <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.
+        Search by <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.
       </p>
 
       <h2>When you’re there</h2>

@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import { copenhagen } from './cities/copenhagen.ts'
-import { cities, places } from './cities/index.ts'
+import { cities, cityOf, learn } from './cities/index.ts'
 import { styleOf, usual } from './travel.ts'
-import { HOTEL, clock, legBetween, mapOf, planDays, schedule, swapsFor, toPoint, wayBack, type Day } from './plan.ts'
+import { mapOf, toPoint } from './maps.ts'
+import { HOTEL, clock, improveStepByStep, legBetween, planDays, schedule, swapsFor, walkingMinutes, wayBack, type Day } from './plan.ts'
 
 const all = copenhagen.places.map((place) => place.id)
 const [MON, , , THU, FRI, SAT, SUN] = [0, 1, 2, 3, 4, 5, 6].map((weekday): Day => ({ weekday, start: 600, stops: 4, walk: 30 }))
@@ -18,7 +19,8 @@ test('every pair of places in a city has a walk, the same both ways', () => {
 })
 
 test('every city is complete, and no id is used twice', () => {
-  assert.equal(new Set(places.map((place) => place.id)).size, places.length)
+  const ids = cities.flatMap((city) => city.places.map((place) => place.id))
+  assert.equal(new Set(ids).size, ids.length)
   for (const city of cities) {
     const [width, height] = mapOf(city.id).size
     for (const { at, photo } of [...city.places, ...city.cafes.map((cafe) => ({ ...cafe, photo: undefined }))]) {
@@ -78,9 +80,8 @@ test('the plan follows how someone likes to travel', () => {
 })
 
 test('days start and end at the hotel, and fit between arriving and leaving', () => {
-  // By the Lakes, with a known walk to one place and the rest estimated
-  const path: [number, number][] = [[4000, 5000], [4400, 5400]]
-  const hotel = { name: 'Hotel', at: [55.6816, 12.5595] as [number, number], walks: { 'round-tower': { walk: 14, ferry: 0, streets: ['Nørregade'], path } } }
+  // By the Lakes. The streets aren't loaded here, so the walks are estimated
+  const hotel = { name: 'Hotel', at: [55.6816, 12.5595] as [number, number] }
   const calendar: Day[] = [{ ...FRI, start: 14 * 60 + 10, hotel }, { ...SAT, hotel }, { ...SUN, end: 13 * 60, hotel }]
   const days = planDays(all, calendar)
   assert.ok(isOpen(days, calendar))
@@ -90,8 +91,8 @@ test('days start and end at the hotel, and fit between arriving and leaving', ()
     assert.ok(stops[0].arrive >= calendar[d].start + stops[0].leg!.walk)
     assert.ok(d < 2 || stops.at(-1)!.leave + wayBack(stops, calendar[d])!.walk <= 13 * 60)
   })
-  assert.equal(schedule(['round-tower'], { ...SAT, hotel })[0].arrive, 10 * 60 + 15)
-  assert.deepEqual(legBetween('round-tower', HOTEL, hotel).path, [...path].reverse())
+  assert.equal(schedule(['round-tower'], { ...SAT, hotel })[0].arrive, 10 * 60 + 20)
+  assert.deepEqual(legBetween('round-tower', HOTEL, hotel).path, legBetween(HOTEL, 'round-tower', hotel).path.toReversed())
   assert.ok(schedule(['glyptotek'], { ...SUN, end: 11 * 60 })[0].late)
   assert.deepEqual(planDays(['glyptotek'], [{ ...SUN, end: 11 * 60 }]), [[]])
 })
@@ -110,4 +111,27 @@ test('the pace and children count', () => {
   assert.deepEqual(styleOf({}, usual), usual)
   assert.equal(styleOf({ pace: 'full' }, usual).stops, 5)
   assert.deepEqual(styleOf({ pace: 'calm', people: { adults: 2, children: 1 } }, usual), { start: 10, stops: 2, walk: 15 })
+})
+
+test('a plan for many places is nearly as good as trying everything', () => {
+  const calendar = [FRI, SAT, SUN].map((day) => ({ ...day, stops: 5 }))
+  const minutes = (days: string[][]) => days.reduce((sum, ids, d) => sum + walkingMinutes(schedule(ids, calendar[d]), calendar[d]), 0)
+  for (const { places } of cities) {
+    const ids = places.slice(0, 12).map((place) => place.id)
+    const [best, quick] = [planDays(ids, calendar), improveStepByStep(ids, calendar)]
+    assert.deepEqual(quick.flat().sort(), [...ids].sort())
+    assert.ok(isOpen(quick, calendar))
+    assert.ok(minutes(quick) <= minutes(best) * 1.25, `${minutes(quick)} and ${minutes(best)}`)
+  }
+})
+
+test('a city without a guide gets a plan for 60 places, also without its streets', () => {
+  learn('g1', { name: 'Trieste', country: 'Italy', at: [45.65, 13.777], zone: 'Europe/Rome' }, Array.from({ length: 60 }, (_, i) => ({ id: `g1-${i}`, name: `${i}`, kind: 'See' as const, at: [45.64 + (i % 8) * 0.003, 13.76 + Math.floor(i / 8) * 0.004] as [number, number], why: '', stay: 45 })))
+  const ids = cityOf('g1').places.map((place) => place.id)
+  const calendar = Array.from({ length: 18 }, (): Day => ({ start: 600, stops: 4, walk: 30 }))
+  const started = performance.now()
+  const days = planDays(ids, calendar)
+  assert.equal(days.length, 18)
+  assert.deepEqual(days.flat().sort(), [...ids].sort())
+  assert.ok(performance.now() - started < 4000, `${performance.now() - started} ms`)
 })

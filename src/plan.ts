@@ -1,33 +1,8 @@
-import { cityWith, places } from './cities/index.ts'
-import copenhagen from './maps/copenhagen.json' with { type: 'json' }
-import ljubljana from './maps/ljubljana.json' with { type: 'json' }
+import { cityWith, placeOf } from './cities/index.ts'
+import { mapOf, onStreets, pointOf, toPoint, walkBetween } from './maps.ts'
 import type { Hours, Place } from './places.ts'
 import { travel } from './travel.ts'
-import type { Hotel, Leg, Point } from './trips.ts'
-
-export type CityMap = {
-  origin: [north: number, west: number, perLat: number, perLon: number]
-  size: Point
-  water: string
-  parks: string
-  main: string
-  minor: string
-  labels: [name: string, x: number, y: number][]
-  places: Record<string, Point>
-  walks: Record<string, Leg>
-}
-const maps = { copenhagen, ljubljana } as unknown as Record<string, CityMap>
-export const mapOf = (city: string) => maps[city] ?? maps.copenhagen
-export const pointOf = (id: string) => mapOf(cityWith(id).id).places[id]
-
-export const toPoint = (map: CityMap, [lat, lon]: [number, number]): Point => {
-  const [north, west, perLat, perLon] = map.origin
-  return [(lon - west) * perLon, (north - lat) * perLat]
-}
-
-/** Streets bend, so a walk is about 1.3 times the straight line, at 75 metres a minute. */
-export const roughMinutes = (a: Point, b: Point) =>
-  Math.max(1, Math.round((Math.hypot(a[0] - b[0], a[1] - b[1]) * 1.3) / 75))
+import type { Hotel, Leg } from './trips.ts'
 
 /**
  * What a day has to work with. Without dates there's no `weekday`. `end` is when they leave the city, if that's today. `stops` and `walk` are how the
@@ -53,33 +28,44 @@ const MEAL_TIMES = { breakfast: [0, 10.5 * 60], lunch: [11.5 * 60, 13.5 * 60], d
 export const hoursOn = ({ hours }: Pick<Place, 'hours'>, weekday?: number): Hours =>
   weekday === undefined ? (hours.find(Boolean) ?? null) : hours[weekday]
 
-const byId = new Map(places.map((place) => [place.id, place]))
-
 const reversed = (leg: Leg): Leg => ({ ...leg, streets: [...leg.streets].reverse(), path: [...leg.path].reverse() })
 
-function fromHotel({ at, walks }: Hotel, id: string): Leg {
-  if (walks[id]) return walks[id]
-  // A place added to the guide after the hotel was saved
-  const path = [toPoint(mapOf(cityWith(id).id), at), pointOf(id)]
-  return { walk: roughMinutes(path[0], path[1]), ferry: 0, streets: [], path }
-}
+const legs = new Map<string, Leg>()
+onStreets(() => legs.clear())
 
 export function legBetween(from: string, to: string, hotel?: Hotel): Leg {
   if (from === to) return { walk: 0, ferry: 0, streets: [], path: [] }
-  if (hotel && from === HOTEL) return fromHotel(hotel, to)
-  if (hotel && to === HOTEL) return reversed(fromHotel(hotel, from))
-  const { walks } = mapOf(cityWith(from).id)
-  const there = walks[`${from}|${to}`]
-  if (there) return there
-  const back = walks[`${to}|${from}`]
-  if (!back) throw new Error(`No walk between ${from} and ${to}: run scripts/build_map.py for that city`)
-  return reversed(back)
+  const key = [from, to, (from === HOTEL || to === HOTEL) && hotel?.at].join('|')
+  const known = legs.get(key)
+  if (known) return known
+  const { id } = cityWith(from === HOTEL ? to : from)
+  const map = mapOf(id)
+  const [there, back] = [map.walks[`${from}|${to}`], map.walks[`${to}|${from}`]]
+  const at = (end: string) => (end === HOTEL ? toPoint(map, hotel!.at) : pointOf(end))
+  // Guides know the walks between their own places. The harbour bus is only in those, so from anywhere else it takes
+  // a walk to one of them first
+  const viaFerry = (start: string, end: string) =>
+    Object.entries(map.walks).flatMap(([pair, ride]) => {
+      const [a, b] = pair.split('|')
+      if (!ride.ferry || (a !== end && b !== end)) return []
+      const first = walkBetween(id, at(start), pointOf(a === end ? b : a))
+      const rest = a === end ? reversed(ride) : ride
+      return [{ walk: first.walk + rest.walk, ferry: rest.ferry, streets: rest.streets, path: [...first.path, ...rest.path] }]
+    })
+  const shortest = () =>
+    [...viaFerry(from, to), ...viaFerry(to, from).map(reversed)].reduce(
+      (best, leg) => (minutesOf(leg) < minutesOf(best) ? leg : best),
+      walkBetween(id, at(from), at(to)),
+    )
+  const leg = there ?? (back ? reversed(back) : shortest())
+  legs.set(key, leg)
+  return leg
 }
 
 /** To the next five minutes */
 export const roundUp = (minutes: number) => Math.ceil(minutes / 5) * 5
 export const minutesOf = ({ walk, ferry }: Leg) => walk + (ferry && ferry + FERRY_WAIT)
-const minutesHome = (id: string, { hotel }: Day) => (hotel ? minutesOf(fromHotel(hotel, id)) : 0)
+const minutesHome = (id: string, { hotel }: Day) => (hotel ? minutesOf(legBetween(id, HOTEL, hotel)) : 0)
 
 /** The walk back to the hotel after the last stop */
 export const wayBack = (stops: Stop[], { hotel }: Day) =>
@@ -91,7 +77,7 @@ export const startOf = ({ start, hotel }: Day): Origin => ({ id: hotel && HOTEL,
 
 /** Cost is in "minutes of annoyance": walking, waiting and badly timed meals. */
 function nextStop(before: Stop[], id: string, day: Day, origin: Origin): Stop {
-  const place = byId.get(id)!
+  const place = placeOf(id)!
   const previous = before.at(-1)
   const last = previous ? { id: previous.place.id, leave: previous.leave } : origin
   const leg = last.id && last.id !== id ? legBetween(last.id, id, day.hotel) : undefined
@@ -142,14 +128,19 @@ export function bestOrder(ids: string[], day: Day) {
   return best
 }
 
-/**
- * Splits places over the days, for the least total cost. Anything that can't fit is left out.
- * ponytail: tries every split, so work grows 3x per kept place. Fine for a list of 13;
- * cluster by neighbourhood first once a city has more than about 15.
- */
+/** Splits places over the days, for the least total cost. Anything that can't fit is left out. */
 export function planDays(ids: string[], trip: Day[]): string[][] {
   // On a long trip there's nothing left for the last days, so they don't need to be tried
   const calendar = trip.slice(0, ids.length + 7)
+  const planned = ids.length <= 13 ? tryEverySplit(ids, calendar) : improveStepByStep(ids, calendar)
+  return trip.map((_, i) => planned[i] ?? [])
+}
+
+// Squaring evens out the days; the small extra puts a spare day at the end
+const spreadCost = (stops: number, day: number) => 8 * stops ** 2 + day * stops * 0.1
+
+/** The best plan there is. The work grows 3 times with every place, so this is only for up to 13 or so. */
+function tryEverySplit(ids: string[], calendar: Day[]): string[][] {
   const all = 1 << ids.length
   const count = (set: number) => ids.filter((_, i) => set & (1 << i)).length
   const days = calendar.map((day, index) => {
@@ -161,8 +152,7 @@ export function planDays(ids: string[], trip: Day[]): string[][] {
       const best = bestOrder(ids.filter((_, i) => set & (1 << i)), day)
       if (!best) continue
       order[set] = best.ids
-      // Squaring evens out the days; the small extra puts a spare day at the end
-      cost[set] = best.cost + 8 * size ** 2 + index * size * 0.1
+      cost[set] = best.cost + spreadCost(size, index)
     }
     return { cost, order }
   })
@@ -190,7 +180,7 @@ export function planDays(ids: string[], trip: Day[]): string[][] {
   const score = (set: number) => total[set] + 1000 * (ids.length - count(set))
   let set = 0
   for (let other = 1; other < all; other++) if (score(other) < score(set)) set = other
-  const planned = days
+  return days
     .map((day, i) => [day, picks[i]] as const)
     .reverse()
     .map(([day, pick]) => {
@@ -199,7 +189,61 @@ export function planDays(ids: string[], trip: Day[]): string[][] {
       return day.order[today]
     })
     .reverse()
-  return trip.map((_, i) => planned[i] ?? [])
+}
+
+/**
+ * A good plan for many places: each goes where it costs the least, and then single places move or trade days for as
+ * long as that helps.
+ */
+export function improveStepByStep(ids: string[], calendar: Day[]): string[][] {
+  const days: string[][] = calendar.map(() => [])
+  const known = new Map<string, { ids: string[]; cost: number }>()
+  const plan = (list: string[], day: number) => {
+    const key = [day, ...[...list].sort()].join(' ')
+    let found = known.get(key)
+    if (!found) {
+      const best = list.length <= calendar[day].stops ? bestOrder(list, calendar[day]) : undefined
+      found = best ? { ids: best.ids, cost: best.cost + spreadCost(list.length, day) } : { ids: [], cost: Infinity }
+      known.set(key, found)
+    }
+    return found
+  }
+  const costOf = (day: number) => plan(days[day], day).cost
+  const fill = () => {
+    const left = ids.filter((id) => !days.some((day) => day.includes(id)))
+    while (left.length) {
+      let best = { cost: Infinity, day: 0, id: '' }
+      for (const id of left)
+        for (let day = 0; day < days.length; day++) {
+          const cost = plan([...days[day], id], day).cost - costOf(day)
+          if (cost < best.cost) best = { cost, day, id }
+        }
+      if (!best.id) return
+      days[best.day] = [...days[best.day], best.id]
+      left.splice(left.indexOf(best.id), 1)
+    }
+  }
+  const improve = () => {
+    let isBetter = false
+    const attempt = (a: number, b: number, nextA: string[], nextB: string[]) => {
+      if (plan(nextA, a).cost + plan(nextB, b).cost > costOf(a) + costOf(b) - 0.01) return false
+      days[a] = nextA
+      days[b] = nextB
+      return (isBetter = true)
+    }
+    for (let a = 0; a < days.length; a++)
+      for (const id of [...days[a]])
+        for (let b = 0; b < days.length; b++) {
+          if (a === b || !days[a].includes(id)) continue
+          const rest = days[a].filter((other) => other !== id)
+          if (attempt(a, b, rest, [...days[b], id])) continue
+          for (const other of days[b]) if (attempt(a, b, [...rest, other], [...days[b].filter((one) => one !== other), id])) break
+        }
+    return isBetter
+  }
+  fill()
+  for (let round = 0; round < 4 && improve(); round++) fill()
+  return days.map((list, day) => plan(list, day).ids)
 }
 
 export type Swap = { place: Place; days: string[][]; minutes: number; fromDay?: number }
@@ -207,8 +251,12 @@ export type Swap = { place: Place; days: string[][]; minutes: number; fromDay?: 
 /** Places that could take over one stop, nearest first. One from another day trades places with it. */
 export function swapsFor(days: string[][], day: number, stop: number, calendar: Day[]): Swap[] {
   const isOpen = (ids: string[], d: number) => schedule(ids, calendar[d]).every((s) => !s.closed && !s.late)
-  return cityWith(days[day][stop])
-    .places.filter((place) => !days[day].includes(place.id))
+  const { places, town } = cityWith(days[day][stop])
+  // Guides were chosen by hand. Anywhere else there can be a hundred, so a museum is swapped for something to see
+  const inPlan = days.flat().map((id) => placeOf(id)!)
+  const others = town ? places.filter(({ kind }) => kind === placeOf(days[day][stop])!.kind) : places
+  return [...new Set([...others, ...inPlan])]
+    .filter((place) => !days[day].includes(place.id))
     .map((place) => {
       const old = days[day][stop]
       const fromDay = days.findIndex((ids) => ids.includes(place.id))

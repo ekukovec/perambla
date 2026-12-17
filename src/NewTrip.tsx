@@ -1,19 +1,31 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { changeTrip, describeGroup, isMine, newTrip, type User } from './account.ts'
 import { Calendar } from './Calendar.tsx'
-import { cities, cityOf } from './cities/index.ts'
+import { CityPhoto } from './CityPhoto.tsx'
+import { cities, cityOf, learn } from './cities/index.ts'
 import { MAX_DAYS, countDays, formatRange, hasDates, someday, type Dates } from './dates.ts'
 import type { City } from './places.ts'
+import { findTowns, simple, type FoundTown } from './towns.ts'
 import { paces, styleOf, travel, type Pace } from './travel.ts'
 import { MAX_PEOPLE, moveDates, type Trip } from './trips.ts'
 
-/** Without accents, so that 'kobenhavn' or 'sao' finds its city */
-const simple = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
-
-/** ponytail: only the cities with a guide. Any other city comes with the maps and places that are fetched for it. */
+/** Any city in the world, the ones with a guide first */
 export function CityField({ onChoose }: { onChoose: (city: City) => void }) {
   const [text, setText] = useState('')
-  const found = cities.filter(({ name }) => simple(name).startsWith(simple(text)))
+  const [found, setFound] = useState<{ for: string; towns: FoundTown[]; failed?: boolean }>({ for: '', towns: [] })
+  const wanted = simple(text)
+  useEffect(() => {
+    let isLatest = true
+    findTowns(wanted).then(
+      (towns) => isLatest && setFound({ for: wanted, towns }),
+      () => isLatest && setFound({ for: wanted, towns: [], failed: true }),
+    )
+    return () => void (isLatest = false)
+  }, [wanted])
+  const guides = wanted ? cities.filter(({ name }) => simple(name).startsWith(wanted)) : []
+  // While the next letter is looked up, the towns that still match stay
+  const towns = found.towns.filter(({ town }) => !cities.some(({ name, country }) => name === town.name && country === town.country))
+  const isDone = found.for === wanted && wanted.length > 1
   return (
     <div className="city-field">
       <label className="field">
@@ -21,21 +33,34 @@ export function CityField({ onChoose }: { onChoose: (city: City) => void }) {
         <input value={text} placeholder="Choose a city" autoComplete="off" onChange={(event) => setText(event.target.value)} />
       </label>
       <ul aria-label="Cities">
-        {text.trim() &&
-          found.map((city) => (
-            <li key={city.id} data-city={city.id}>
-              <button type="button" onClick={() => onChoose(city)}>
-                <span>
-                  {city.name}, {city.country}
-                  <small>Perambla guide</small>
-                </span>
-                <img src={city.photo.src} alt="" />
+        {guides.map((city) => (
+          <li key={city.id} data-city={city.id}>
+            <button type="button" onClick={() => onChoose(city)}>
+              <span>
+                {city.name}, {city.country}
+                <small>Perambla guide</small>
+              </span>
+              <img src={city.photo.src} alt="" />
+            </button>
+          </li>
+        ))}
+        {wanted.length > 1 &&
+          towns.map(({ id, region, town }) => (
+            <li key={id}>
+              <button
+                type="button"
+                onClick={() => {
+                  learn(id, town)
+                  onChoose(cityOf(id))
+                }}
+              >
+                {[town.name, region, town.country].filter(Boolean).join(', ')}
               </button>
             </li>
           ))}
       </ul>
       <p className="small" role="status">
-        {text.trim() && !found.length && `There’s no guide for this city yet. We have ${cities.map(({ name }) => name).join(' and ')}.`}
+        {isDone && !guides.length && !towns.length && (found.failed ? 'The list of cities didn’t load. Check your connection.' : 'No city found. Check the spelling, or try its English name.')}
       </p>
     </div>
   )
@@ -94,10 +119,10 @@ export function NewTrip({ user, trip, start }: { user: User | null; trip?: Trip;
         <h1>{trip ? 'Change the trip' : 'Plan a new trip'}</h1>
         {city ? (
           <div className="chosen-city">
-            <img src={city.photo.src} alt="" />
+            <CityPhoto city={city} isSmall />
             <p>
               {city.name}, {city.country}
-              <small>Perambla guide</small>
+              {!city.town && <small>Perambla guide</small>}
             </p>
             {!trip && (
               <button className="quiet" onClick={() => setCity(undefined)}>
@@ -201,7 +226,7 @@ export function NewTrip({ user, trip, start }: { user: User | null; trip?: Trip;
           </button>
         )}
       </div>
-      <div className="picture">{city && <img src={city.photo.src} alt={city.photo.alt} />}</div>
+      <div className="picture">{city && <CityPhoto city={city} />}</div>
     </main>
   )
 }

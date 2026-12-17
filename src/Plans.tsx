@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { problem, readPlans, review } from './account.ts'
+import { CityPhoto } from './CityPhoto.tsx'
 import { cityOf } from './cities/index.ts'
 import { daysInWords } from './dates.ts'
 import type { Published } from './trips.ts'
@@ -8,7 +9,7 @@ const count = (n: number) => `${n} ${n === 1 ? 'place' : 'places'}`
 
 const PlanLink = ({ plan }: { plan: Published }) => (
   <a href={`#published/${plan.id}`} data-city={plan.city}>
-    <img src={cityOf(plan.city).photo.src} alt="" />
+    <CityPhoto city={cityOf(plan.city)} isSmall />
     <div>
       <h3>
         {daysInWords(plan.days.length)} in <span>{cityOf(plan.city).name}</span>

@@ -1,9 +1,11 @@
-import { useState } from 'react'
-import { cityOf, places } from './cities/index.ts'
+import { useEffect, useState } from 'react'
+import { cityOf, cityWith, placeOf } from './cities/index.ts'
 import { cityNow, dayName, hasDates, weekday } from './dates.ts'
 import { Map } from './Map.tsx'
+import { areaAt, pointOf } from './maps.ts'
 import { clock, describeLeg, hoursOn, minutesOf, roundUp, schedule, startOf, swapsFor, walkingMinutes, wayBack, type Stop, type Swap } from './plan.ts'
 import type { Trip } from './trips.ts'
+import { suggestPlaces } from './suggestions.ts'
 import { useOffline, usePlan } from './usePlan.ts'
 
 export default function Plan({ trip, startDay }: { trip: Trip; startDay: number }) {
@@ -21,7 +23,10 @@ export default function Plan({ trip, startDay }: { trip: Trip; startDay: number 
   const stops = schedule(ids, today)
   const walking = walkingMinutes(stops, today)
   const back = wayBack(stops, today)
-  const left = places.filter((place) => kept.includes(place.id) && !days.flat().includes(place.id))
+  const left = kept.filter((id) => !days.flat().includes(id)).map((id) => placeOf(id)!)
+  const city = cityOf(trip.city)
+  // To have something to swap with. Without a connection, that's only what is on the trip already
+  useEffect(() => void (city.town && suggestPlaces(city.id).catch(() => {})), [city])
 
   const openDay = (index: number) => {
     setDay(index)
@@ -44,7 +49,7 @@ export default function Plan({ trip, startDay }: { trip: Trip; startDay: number 
   return (
     <main className="plan">
       <a className="on-map" href="#trip">
-        {cityOf(trip.city).name}
+        {city.name}
       </a>
       <Map city={trip.city} stops={stops} hotel={hotel} back={back} />
       <div className="day">
@@ -91,7 +96,8 @@ export default function Plan({ trip, startDay }: { trip: Trip; startDay: number 
                   </button>
                 )}
                 <div className="detail">
-                  <p className="prose">{stop.place.why}</p>
+                  {stop.place.why && <p className="prose">{stop.place.why}</p>}
+                  {stop.place.open && <p className="note">Open {stop.place.open}</p>}
                   {stop.closed && <p className="closed">{describeHours(stop, today.weekday)}</p>}
                   {stop.late && !stop.closed && <p className="closed">Too late: you leave the city at {clock(today.end!)}.</p>}
                   {rearranging && (
@@ -147,7 +153,7 @@ export default function Plan({ trip, startDay }: { trip: Trip; startDay: number 
               {rearranging ? 'Done' : 'Rearrange the day'}
             </button>
           )}
-          {dayDates.includes(cityNow().date) && (
+          {dayDates.includes(cityNow(city.zone).date) && (
             <a className="quiet" href="#today">
               Back to today
             </a>
@@ -159,7 +165,9 @@ export default function Plan({ trip, startDay }: { trip: Trip; startDay: number 
             {hotel ? 'Change your hotel or times' : 'Add your hotel and arrival times'}
           </a>
           <p>
-            {hasDates(trip.dates)
+            {city.town
+              ? 'We don’t know the opening hours here, so check them before you go.'
+              : hasDates(trip.dates)
               ? 'Opening hours can differ on public holidays, so check before you go.'
               : 'Once you choose your dates, the plan takes the opening hours of each day into account.'}
           </p>
@@ -181,7 +189,7 @@ function Swaps({ swaps, dayName, onSwap }: SwapsProps) {
           <button onClick={() => onSwap(swap)}>
             {swap.place.name}
             <span>
-              {swap.fromDay === undefined ? swap.place.area : `Trade with ${dayName(swap.fromDay)}`},{' '}
+              {swap.fromDay === undefined ? swap.place.area || areaAt(cityWith(swap.place.id).id, pointOf(swap.place.id)) || swap.place.kind : `Trade with ${dayName(swap.fromDay)}`},{' '}
               {count(swap.minutes, 'minute')} of walking that day
             </span>
           </button>

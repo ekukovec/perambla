@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { madeFor, mergeTrip, mergeTrips, moveDates, plain, readTrip, type Trip } from './trips.ts'
+import { madeFor, mergeTrip, mergeTrips, moveDates, plain, readTrip, withoutUnused, type Trip } from './trips.ts'
 
 const trip = (id: string, changes: Partial<Trip> = {}): Trip => ({
   id,
@@ -57,10 +57,10 @@ test('a change the server didn’t save stays here to be sent again', () => {
 test('trips are copied clean, and broken ones refused', () => {
   const good = trip('a', { kept: ['hart'], plan: { for: 'x', days: [['hart']] }, progress: { date: '2027-05-14', done: ['hart'], at: 600 } })
   assert.deepEqual(readTrip(JSON.parse(JSON.stringify({ ...good, extra: 1 }))), { ...good, progress: { ...good.progress, from: undefined } })
-  const hotel = { name: 'Hotel', at: [55.6, 12.5] as [number, number], walks: { hart: { walk: 9, ferry: 0, streets: ['Gade'], path: [[1, 2], [3, 4]] as [number, number][] } } }
+  const hotel = { name: 'Hotel', at: [55.6, 12.5] as [number, number] }
   const stay = trip('a', { people: { adults: 2, children: 0 }, pace: 'calm', hotel, arrive: 0, depart: 1020 })
   assert.deepEqual(readTrip(JSON.parse(JSON.stringify({ ...stay, hotel: { ...hotel, extra: 1 } }))), stay)
-  for (const bad of [{ hotel: {} }, { hotel: { ...hotel, at: ['x', 1] } }, { hotel: { ...hotel, walks: { hart: { walk: 1 } } } }, { arrive: 1440 }, { depart: '17:00' }, { pace: 'fast' }, { pace: 'toString' }, { people: {} }, { people: { adults: 0, children: 1 } }, { people: { adults: 1, children: 99 } }])
+  for (const bad of [{ hotel: {} }, { hotel: { ...hotel, at: ['x', 1] } }, { hotel: { ...hotel, at: [95, 1] } }, { arrive: 1440 }, { depart: '17:00' }, { pace: 'fast' }, { pace: 'toString' }, { people: {} }, { people: { adults: 0, children: 1 } }, { people: { adults: 1, children: 99 } }])
     assert.equal(readTrip({ ...good, ...bad }), undefined)
   const shared = trip('a', { ...dirty, base: trip('a'), group: { people: [{ id: 'X1', name: 'Anna' }], travel: { start: 9, stops: 3, walk: 15 }, invite: 'abc' } })
   assert.deepEqual(readTrip(JSON.parse(JSON.stringify(shared))), shared)
@@ -75,4 +75,20 @@ test('days arranged by hand survive new dates, but not a different length', () =
   const moved = { ...planned, ...moveDates(planned, { start: '2027-05-14', end: '2027-05-15' }) }
   assert.deepEqual(moved.plan, { for: madeFor(moved.dates, ['hart']), days: [[], ['hart']] })
   assert.equal(moveDates(planned, { start: '2027-05-14', end: '2027-05-16' }).plan, undefined)
+})
+
+test('a trip keeps its city and the places that aren’t in a guide', () => {
+  const town = { name: 'Trieste', country: 'Italy', at: [45.65, 13.777] as [number, number], zone: 'Europe/Rome' }
+  const place = (id: string) => ({ id, name: 'Canal Grande', kind: 'See' as const, at: town.at, why: '', stay: 20, outdoor: true as const })
+  const base = trip('a', { city: 'g1', town, kept: ['g1-a'], added: [place('g1-a')] })
+  assert.deepEqual(readTrip(JSON.parse(JSON.stringify({ ...base, added: [{ ...place('g1-a'), extra: 1 }] }))), base)
+  assert.equal(readTrip({ ...base, added: [place('g1-a'), { ...place('g1-b'), stay: 'long' }, null] })!.added!.length, 1)
+  for (const bad of [{ ...town, zone: 'Nowhere/At all' }, { ...town, at: [1] }, { ...town, name: '' }, 'Trieste']) assert.equal(readTrip({ ...base, town: bad }), undefined)
+  // Both keep something new
+  const [mine, theirs] = ['g1-b', 'g1-c'].map((id) => ({ ...base, kept: ['g1-a', id], added: [place('g1-a'), place(id)] }))
+  const merged = mergeTrip(base, mine, theirs)
+  assert.deepEqual([merged.kept, merged.added!.map(({ id }) => id)], [['g1-a', 'g1-c', 'g1-b'], ['g1-a', 'g1-c', 'g1-b']])
+  const many = Array.from({ length: 160 }, (_, i) => place(`g1-${i}`))
+  const left = withoutUnused(many, ['g1-3'])
+  assert.deepEqual([left.length, left[0].id, left[1].id], [150, 'g1-3', 'g1-11'])
 })

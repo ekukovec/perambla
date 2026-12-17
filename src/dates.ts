@@ -68,12 +68,9 @@ export const lengthInWords = (dates: Dates) => daysInWords(countDays(dates))
 
 export const today = () => new Date().toISOString().slice(0, 10)
 
-/**
- * A moment as date and minutes after midnight on the city's own clock.
- * ponytail: every city so far shares Copenhagen's clock. Give cities a time zone with the first that doesn't.
- */
-export function cityTime(moment: Date) {
-  const text = moment.toLocaleString('sv-SE', { timeZone: 'Europe/Copenhagen' }) // 2027-05-14 13:20:00
+/** A moment as date and minutes after midnight on a city's own clock, or on this device's. */
+export function cityTime(moment: Date, zone?: string) {
+  const text = moment.toLocaleString('sv-SE', { timeZone: zone }) // 2027-05-14 13:20:00
   return { date: text.slice(0, 10), minutes: toMinutes(text.slice(11)) }
 }
 
@@ -89,7 +86,7 @@ export function readPreview(search: string) {
   return { date: at.slice(0, 10), minutes: toMinutes(at.slice(11)), rain: query.get('rain') }
 }
 
-export const cityNow = () =>
+export const cityNow = (zone?: string) =>
   preview
     ? { date: preview.date, minutes: preview.minutes + Math.floor(performance.now() / 60_000) }
-    : cityTime(new Date())
+    : cityTime(new Date(), zone)

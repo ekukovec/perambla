@@ -11,13 +11,13 @@ type Period = { details?: { precipitation_amount?: number } }
 type Entry = { time: string; data: { next_1_hours?: Period; next_6_hours?: Period } }
 
 /** The first days come hour by hour, later ones in blocks of six hours. */
-export function readForecast(entries: Entry[], fetched: number): Forecast {
+export function readForecast(entries: Entry[], fetched: number, zone?: string): Forecast {
   const wet: Record<string, number[]> = {}
   for (const { time, data } of entries) {
     const [period, hours, limit] = data.next_1_hours ? [data.next_1_hours, 1, 0.2] : [data.next_6_hours, 6, 1.5]
     if ((period?.details?.precipitation_amount ?? 0) < limit) continue
     for (let i = 0; i < hours; i++) {
-      const { date, minutes } = cityTime(new Date(Date.parse(time) + i * HOUR))
+      const { date, minutes } = cityTime(new Date(Date.parse(time) + i * HOUR), zone)
       wet[date] = [...new Set([...(wet[date] ?? []), Math.floor(minutes / 60)])]
     }
   }
@@ -46,7 +46,7 @@ export async function refreshForecast(city: City): Promise<Forecast | null> {
     const response = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat}&lon=${lon}`)
     if (!response.ok) return saved
     const body = await response.json()
-    const forecast = { city: city.id, ...readForecast(body.properties.timeseries, Date.now()) }
+    const forecast = { city: city.id, ...readForecast(body.properties.timeseries, Date.now(), city.zone) }
     save('forecast', forecast)
     return forecast
   } catch {
