@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { describeGroup } from './account.ts'
 import { places } from './cities/index.ts'
 import { cityNow, weekday } from './dates.ts'
 import { Map } from './Map.tsx'
@@ -7,12 +8,14 @@ import type { Trip } from './trips.ts'
 import { useOffline, usePlan } from './usePlan.ts'
 
 export default function Plan({ trip }: { trip: Trip }) {
-  const [day, setDay] = useState(0)
+  const [chosen, setDay] = useState(0)
   const [swapping, setSwapping] = useState<string>()
   const [rearranging, setRearranging] = useState(false)
   const { kept, days, dayDates, calendar, setDays } = usePlan(trip)
   const offline = useOffline()
 
+  // Someone else can make the trip shorter while a later day is open
+  const day = Math.min(chosen, days.length - 1)
   const ids = days[day]
   const { hotel } = trip
   const today = calendar[day]
@@ -152,6 +155,9 @@ export default function Plan({ trip }: { trip: Trip }) {
           </a>
           <a className="quiet" href="#stay">
             {hotel ? 'Change your hotel or times' : 'Add your hotel and arrival times'}
+          </a>
+          <a className="quiet" href="#together">
+            {describeGroup(trip) ?? 'Plan together'}
           </a>
           <a className="quiet" href="#trips">
             Your trips

@@ -1,4 +1,4 @@
-import { openTrip, startTrip, type User } from './account.ts'
+import { describeGroup, openTrip, startTrip, type User } from './account.ts'
 import { cities, cityOf, nextCity } from './cities/index.ts'
 import { countDays, formatRange } from './dates.ts'
 import type { Trip } from './trips.ts'
@@ -23,6 +23,7 @@ export function Trips({ user, trips, today }: { user: User; trips: Trip[]; today
           <h2>{cityOf(next.city).name}</h2>
           <p>{formatRange(next.dates)}</p>
           <p className="note">{describe(next)}</p>
+          {describeGroup(next) && <p className="note">{describeGroup(next)}</p>}
         </a>
       )}
       <div className="other-trips">
@@ -47,6 +48,7 @@ const TripList = ({ trips }: { trips: Trip[] }) => (
           <span>
             <b>{cityOf(trip.city).name}</b>
             {formatRange(trip.dates)}, {trip.dates.start.slice(0, 4)}
+            {describeGroup(trip) && <small>{describeGroup(trip)}</small>}
           </span>
         </a>
       </li>

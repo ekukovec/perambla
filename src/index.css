@@ -115,6 +115,54 @@
   margin-top: 20px;
 }
 
+/* Plan together */
+
+.people {
+  margin: 28px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--hairline);
+  list-style: none;
+}
+
+.people li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  border-bottom: 1px solid var(--hairline);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.together .field {
+  margin-top: 28px;
+}
+
+.together .small {
+  margin: 8px 0 20px;
+}
+
+.together .button + .button,
+.together .people ~ .plain {
+  margin-top: 12px;
+}
+
+.together .field + .button,
+.join .field + .button,
+.join .prose + .button {
+  margin-top: 20px;
+}
+
+.join p + .prose {
+  margin-top: 12px;
+}
+
+.join img {
+  aspect-ratio: 3 / 2;
+  margin-bottom: 24px;
+}
+
 /* Choose places */
 
 .page-head {
@@ -915,6 +963,11 @@ button.back {
   font-size: 19px;
   font-weight: 500;
   line-height: 24px;
+}
+
+.other-trips small {
+  display: block;
+  font-size: 13px;
 }
 
 .other-trips .button {

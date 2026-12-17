@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mergeTrips, readTrip, type Trip } from './trips.ts'
+import { mergeTrip, mergeTrips, plain, readTrip, type Trip } from './trips.ts'
 
 const trip = (id: string, changes: Partial<Trip> = {}): Trip => ({
   id,
@@ -15,18 +15,43 @@ const trip = (id: string, changes: Partial<Trip> = {}): Trip => ({
 })
 const dirty = { dirty: true, updated: 2 }
 
+test('two people change the same trip, and nothing gets lost', () => {
+  const base = trip('a', { kept: ['hart', 'glyptotek'], arrive: 600 })
+  const dates = { start: '2027-05-13', end: '2027-05-16' }
+  const mine = { ...base, kept: ['glyptotek', 'round-tower'], depart: 1020, updated: 5 }
+  const theirs = { ...base, kept: ['hart', 'glyptotek', 'assistens'], dates, arrive: undefined, updated: 3 }
+  const merged = { ...base, kept: ['glyptotek', 'assistens', 'round-tower'], dates, arrive: undefined, depart: 1020, updated: 5 }
+  assert.deepEqual(mergeTrip(base, mine, theirs), merged)
+  assert.deepEqual(mergeTrip(base, mine, merged), merged, 'sending it twice changes nothing')
+  // Both changed the same thing
+  assert.deepEqual(mergeTrip(base, { ...base, arrive: 660 }, { ...base, arrive: 720 }).arrive, 660)
+  const deleted = trip('a', { deleted: true })
+  assert.deepEqual(mergeTrip(base, mine, deleted), deleted)
+  assert.deepEqual(mergeTrip(base, deleted, theirs), deleted)
+})
+
 test('a sync takes the server’s version, but keeps what changed in the meantime', () => {
-  const [sent, clean, old] = [trip('a', dirty), trip('b'), trip('c', dirty)]
-  const changedSince = trip('c', { ...dirty, updated: 3 })
-  const server = [trip('a', { updated: 2 }), trip('b', { updated: 5 }), trip('c', { updated: 2 }), trip('d')]
+  const old = trip('c', { ...dirty, kept: ['hart'], base: trip('c') })
+  const [sent, clean, changedSince] = [trip('a', dirty), trip('b'), { ...old, kept: [], updated: 3 }]
+  const group = { people: [{ id: 'X', name: 'Anna' }] }
+  const server = [trip('a', { updated: 2 }), trip('b', { updated: 5 }), trip('c', { kept: ['hart', 'glyptotek'], updated: 2, group }), trip('d')]
   const merged = mergeTrips([sent, clean, changedSince], [sent, old], server)
-  assert.deepEqual(merged.map(({ id, updated }) => [id, updated]), [['a', 2], ['b', 5], ['d', 1], ['c', 3]])
+  assert.deepEqual(merged.map(({ id, updated, dirty }) => [id, updated, dirty]), [['a', 2, undefined], ['b', 5, undefined], ['c', 3, true], ['d', 1, undefined]])
+  assert.deepEqual(merged[2].kept, ['glyptotek'])
+  assert.deepEqual(merged[2].base, plain(server[2]))
+  assert.equal(merged[2].group, group)
+  assert.equal(merged[1].kept, clean.kept, 'unchanged parts stay the same objects')
 })
 
 test('a change the server didn’t save stays here to be sent again', () => {
   const unsaved = trip('a', dirty)
-  assert.deepEqual(mergeTrips([unsaved], [unsaved], []), [unsaved])
+  assert.deepEqual(mergeTrips([unsaved], [], []), [unsaved])
   assert.deepEqual(mergeTrips([trip('b')], [], []), [], 'but a trip that was synced before is gone')
+  const left = trip('b', { ...dirty, base: trip('b') })
+  assert.deepEqual(mergeTrips([left], [], []), [], 'also one that was changed since')
+  const refused = { ...left, arrive: 600 }
+  const [again] = mergeTrips([refused], [], [trip('b', { depart: 900 })])
+  assert.deepEqual([again.arrive, again.depart, again.dirty], [600, 900, true])
 })
 
 test('trips are copied clean, and broken ones refused', () => {
@@ -37,6 +62,9 @@ test('trips are copied clean, and broken ones refused', () => {
   assert.deepEqual(readTrip(JSON.parse(JSON.stringify({ ...stay, hotel: { ...hotel, extra: 1 } }))), stay)
   for (const bad of [{ hotel: {} }, { hotel: { ...hotel, at: ['x', 1] } }, { hotel: { ...hotel, walks: { hart: { walk: 1 } } } }, { arrive: 1440 }, { depart: '17:00' }])
     assert.equal(readTrip({ ...good, ...bad }), undefined)
+  const shared = trip('a', { ...dirty, base: trip('a'), group: { people: [{ id: 'X1', name: 'Anna' }], travel: { start: 9, stops: 3, walk: 15 }, invite: 'abc' } })
+  assert.deepEqual(readTrip(JSON.parse(JSON.stringify(shared))), shared)
+  assert.deepEqual(readTrip({ ...shared, base: { id: 5 }, group: { people: [{ id: 'X1' }] } }), trip('a', dirty))
   for (const bad of [null, {}, { ...good, id: 'A b' }, { ...good, kept: [1] }, { ...good, dates: { start: 'x', end: 'y' } }, { ...good, updated: '1' }, { ...good, plan: {} }])
     assert.equal(readTrip(bad), undefined)
 })

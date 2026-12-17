@@ -9,5 +9,5 @@ export const isTravel = (value: unknown): value is Travel => {
   return choices.start.includes(start) && choices.stops.includes(stops) && choices.walk.includes(walk)
 }
 
-/** What the planner goes by. One tab has one traveller, so it is set once by account.ts and read everywhere. */
+/** How the person in this tab likes to travel, set by account.ts. On someone else's trip, the plan goes by `group.travel`. */
 export const travel: Travel = { ...usual }

@@ -1,13 +1,12 @@
 import { isTravel } from '../src/travel.ts'
-import { MAX_TRIPS, readTrip } from '../src/trips.ts'
 import { createAuth, hasGoogle, unsent, type Env } from './auth.ts'
+import { invite, join, leave, loadTrips, readInvite, saveTrips, stopInviting } from './trips.ts'
 
 // The app and the marketing page are static files. Only /api/* runs this code.
 
 const MAX_BODY = 1_000_000
 const MAX_PHOTO = 60_000
 
-type Row = { data: string }
 const auths = new Map<string, ReturnType<typeof createAuth>>()
 
 export default {
@@ -32,10 +31,22 @@ export default {
       const body = (await read(request)) as { user?: unknown; trips?: unknown } | undefined
       if (!body) return fail(400)
       // A tab can be open from before someone else logged in here, and its trips aren't theirs
-      if (body.user === session.user.id && Array.isArray(body.trips)) await saveTrips(env.DB, session.user.id, body.trips)
-      return Response.json({ user: describe(session.user), trips: await loadTrips(env.DB, session.user.id), providers })
+      const isTheirs = body.user === session.user.id && Array.isArray(body.trips)
+      const saved = isTheirs ? await saveTrips(env.DB, session.user.id, body.trips as unknown[]) : []
+      return Response.json({ user: describe(session.user), trips: await loadTrips(env.DB, session.user.id), saved, providers })
     }
+    // Anyone with the link sees what they're invited to, before they register
+    if (route === 'POST /api/invited') return answer(await readInvite(env.DB, ((await read(request)) as Ask)?.invite))
     if (!session) return fail(401)
+
+    if (/^(POST|DELETE) \/api\/(invite|join|leave)$/.test(route)) {
+      const { trip, invite: token, user } = ((await read(request)) ?? {}) as NonNullable<Ask>
+      const me = session.user.id
+      if (route === 'POST /api/invite') return answer(await invite(env.DB, me, trip))
+      if (route === 'DELETE /api/invite') return answer(await stopInviting(env.DB, me, trip))
+      if (route === 'POST /api/join') return answer(await join(env.DB, me, token))
+      if (route === 'POST /api/leave') return answer(await leave(env.DB, me, trip, user ?? me))
+    }
 
     if (route === 'PUT /api/me') {
       const changes = readMe(await read(request))
@@ -59,6 +70,10 @@ export default {
   },
 }
 
+type Ask = { trip?: unknown; invite?: unknown; user?: unknown } | null | undefined
+
+/** What was asked for, or the status that says why not. */
+const answer = (result: object | number) => (typeof result === 'number' ? fail(result) : Response.json(result))
 const fail = (status: number) => Response.json({ error: status }, { status })
 
 async function read(request: Request): Promise<unknown> {
@@ -97,30 +112,4 @@ function readMe(value: unknown): Partial<User> | undefined {
     changes.travel = JSON.stringify({ start: travel.start, stops: travel.stops, walk: travel.walk })
   }
   return changes
-}
-
-async function loadTrips(db: D1Database, user: string) {
-  const { results } = await db.prepare('SELECT data FROM trip WHERE user = ? ORDER BY updated').bind(user).all<Row>()
-  return results.map((row) => JSON.parse(row.data))
-}
-
-/** Saves the trips that are newer than what we have. A deleted trip keeps only a marker for the other devices. */
-async function saveTrips(db: D1Database, user: string, values: unknown[]) {
-  const statement = db.prepare(
-    `INSERT INTO trip (user, id, updated, data)
-     SELECT ?1, ?2, ?3, ?4
-     WHERE (SELECT count(*) FROM trip WHERE user = ?1) < ${MAX_TRIPS} OR EXISTS (SELECT 1 FROM trip WHERE user = ?1 AND id = ?2)
-     ON CONFLICT (user, id) DO UPDATE SET updated = excluded.updated, data = excluded.data
-     WHERE excluded.updated > trip.updated`,
-  )
-  const trips = values.slice(0, MAX_TRIPS).flatMap((value) => readTrip(value) ?? [])
-  if (!trips.length) return
-  await db.batch(
-    trips.map((trip) => {
-      // A phone with its clock in the future would otherwise win forever
-      const updated = Math.min(trip.updated, Date.now())
-      const content = trip.deleted ? { kept: [], plan: null, progress: null, dismissed: [] } : {}
-      return statement.bind(user, trip.id, updated, JSON.stringify({ ...trip, ...content, updated, dirty: undefined }))
-    }),
-  )
 }

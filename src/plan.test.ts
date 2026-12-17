@@ -4,10 +4,9 @@ import { test } from 'node:test'
 import { copenhagen } from './cities/copenhagen.ts'
 import { cities, places } from './cities/index.ts'
 import { HOTEL, clock, legBetween, mapOf, planDays, schedule, swapsFor, toPoint, wayBack, type Day } from './plan.ts'
-import { travel, usual } from './travel.ts'
 
 const all = copenhagen.places.map((place) => place.id)
-const [MON, , , THU, FRI, SAT, SUN] = [0, 1, 2, 3, 4, 5, 6].map((weekday): Day => ({ weekday, start: 600 }))
+const [MON, , , THU, FRI, SAT, SUN] = [0, 1, 2, 3, 4, 5, 6].map((weekday): Day => ({ weekday, start: 600, stops: 4, walk: 30 }))
 const isOpen = (days: string[][], calendar: Day[]) =>
   days.every((ids, d) => schedule(ids, calendar[d]).every((stop) => !stop.closed && !stop.late))
 
@@ -31,13 +30,12 @@ test('every city is complete, and no id is used twice', () => {
 })
 
 test('a full long weekend visits every place once, while it is open', () => {
-  Object.assign(travel, { stops: 5 })
-  const weekdays = [FRI, SAT, SUN]
+  const weekdays = [FRI, SAT, SUN].map((day) => ({ ...day, stops: 5 }))
   for (const city of cities) {
     const ids = city.places.map((place) => place.id)
     const days = planDays(ids, weekdays)
     assert.deepEqual(days.flat().sort(), [...ids].sort())
-    assert.ok(days.every((day) => day.length <= travel.stops))
+    assert.ok(days.every((day) => day.length <= 5))
     assert.ok(isOpen(days, weekdays))
   }
 })
@@ -49,10 +47,8 @@ test('closed days are avoided', () => {
 })
 
 test('one day takes what fits and leaves the rest', () => {
-  const [day] = planDays(all, [THU])
-  assert.equal(day.length, 5)
-  Object.assign(travel, usual)
-  assert.equal(planDays(all, [THU])[0].length, usual.stops)
+  assert.equal(planDays(all, [{ ...THU, stops: 5 }])[0].length, 5)
+  assert.equal(planDays(all, [THU])[0].length, 4)
 })
 
 test('few places are spread out, with the spare day last', () => {
@@ -72,14 +68,12 @@ test('swaps keep every stop open and trade between days', () => {
 })
 
 test('the plan follows how someone likes to travel', () => {
-  Object.assign(travel, { stops: 3, walk: 15 })
-  const days = planDays(all, [{ ...FRI, start: 540 }, SAT])
+  const likes = { stops: 3, walk: 15 }
+  const days = planDays(all, [{ ...FRI, ...likes, start: 540 }, { ...SAT, ...likes }])
   assert.ok(days.every((ids) => ids.length === 3))
   assert.equal(clock(schedule(days[0], { ...FRI, start: 540 })[0].arrive), '9:00')
   const longest = (ids: string[]) => Math.max(...schedule(ids, FRI).map((stop) => stop.leg?.walk ?? 0))
-  const short = longest(days[0])
-  Object.assign(travel, usual)
-  assert.ok(short <= longest(['kings-garden', 'grundtvig']))
+  assert.ok(longest(days[0]) <= longest(['kings-garden', 'grundtvig']))
 })
 
 test('days start and end at the hotel, and fit between arriving and leaving', () => {

@@ -9,7 +9,7 @@ A city break companion: choose what to see, get a walkable plan for each day, an
 3. **Go:** the plan and map work offline, and the day can be rearranged when it rains or you run late.
 4. **Remember:** photos are matched to the places you visited and become an animated map film.
 
-Every trip works for one person.
+A trip works for one person, or for several who plan it together.
 
 ## Run it
 
@@ -34,7 +34,8 @@ if you like: `/app?at=2027-05-14T13:20&rain=13-16#today`. Nothing is saved in th
 Every push to `main` goes live through Cloudflare, using `wrangler.jsonc`.
 
 - `index.html` and `src/site.css`: the marketing page
-- `app.html` and the rest of `src/`: the app. `src/account.ts` holds the login and trips on the device and syncs them
+- `app.html` and the rest of `src/`: the app. `src/account.ts` holds the login and trips on the device and syncs them,
+  and `src/trips.ts` merges what several people changed in the same trip
 - `worker/`: the server for `/api`, with accounts by [Better Auth](https://better-auth.com). `migrations/` has its tables
 - `privacy.html` and `terms.html`: keep these true when the app starts storing something new
 - `public/logo.svg` and `public/favicon.svg`: the logo, and a simpler one for browser tabs
@@ -47,10 +48,10 @@ Places, opening hours and photo credits are in `src/cities/`, one file per city.
 
 - [x] **Prototype:** Copenhagen only, with place cards, picks and an automatic day plan on a map
 - [ ] **Accounts:** register, log in, a profile, and trips on every device
-- [ ] **Better plans, shared plans:** hotel and arrival times, Ljubljana, public profiles and published plans
+- [ ] **Better plans, shared plans:** hotel and arrival times, Ljubljana, planning together, public profiles and published plans
 - [ ] **Photos and film:** photos and notes per stop, a trip page and the paid trip film
 - [ ] **Any city:** search any city, add any place, public transport
-- [ ] **Later:** planning together, comments, notifications, budget, shared costs, tickets and prints
+- [ ] **Later:** comments, notifications, budget, shared costs, tickets and prints
 
 ## Decisions
 

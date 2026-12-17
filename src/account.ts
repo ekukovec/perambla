@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { cityOf } from './cities/index.ts'
-import { preview } from './dates.ts'
+import { cityNow, preview } from './dates.ts'
 import { load, save } from './storage.ts'
 import { isTravel, travel, usual, type Travel } from './travel.ts'
-import { mergeTrips, readTrip, type Trip } from './trips.ts'
+import { MAX_SENT, mergeTrips, plain, readTrip, type Trip } from './trips.ts'
 
 // Who is logged in and their trips. It all works from this device's copy, and syncs whenever there's a connection.
 
@@ -105,7 +105,9 @@ export function openCity(city: string, today: string) {
 export function changeTrip(trip: Trip, changes: Partial<Trip>) {
   // Several changes can follow each other before the screen is drawn again
   const now = account.trips.find((other) => other.id === trip.id) ?? trip
-  const next = { ...now, ...changes, updated: Date.now(), dirty: true }
+  // What the server has, to tell our changes from someone else's later on
+  const base = now.dirty || !now.updated ? now.base : plain(now)
+  const next = { ...now, ...changes, updated: Date.now(), dirty: true, base }
   set({ trips: [...account.trips.filter((other) => other.id !== trip.id), next], current: trip.id })
   syncSoon()
 }
@@ -136,6 +138,8 @@ const syncSoon = () => {
   timer = setTimeout(sync, 1000)
 }
 
+const ABOUT_A_TRIP = ['#city', '#places', '#plan', '#today', '#stay', '#together']
+
 let running: Promise<void> | undefined
 /** Sends what changed here and brings in what changed elsewhere. Without a connection it waits for the next time. */
 export const sync = (): Promise<void> => (running ??= exchange().finally(() => (running = undefined)))
@@ -143,22 +147,25 @@ export const sync = (): Promise<void> => (running ??= exchange().finally(() => (
 async function exchange() {
   if (preview) return
   const { user, trips } = account
-  const sent = user ? trips.filter((trip) => trip.dirty) : []
-  const reply = await send<Pick<Account, 'user' | 'trips' | 'providers'>>('/api/sync', { user: user?.id, trips: sent }).catch(() => null)
+  const sent = user ? trips.filter((trip) => trip.dirty).slice(0, MAX_SENT) : []
+  const reply = await send<Pick<Account, 'user' | 'trips' | 'providers'> & { saved?: string[] }>('/api/sync', { user: user?.id, trips: sent }).catch(() => null)
   const { providers } = reply ?? account
   if (!reply || account.user?.id !== user?.id) return
   const now = readUser(reply.user)
   if (!now) return set({ user: null, providers })
   // Trips made here before registering come along, but not someone else's
   const local = account.owner === undefined || account.owner === now.id ? account.trips : []
-  // Someone else logged in with another tab, so nothing we sent was saved
-  const saved = user?.id === now.id ? sent : []
+  const saved = sent.filter((trip) => reply.saved?.includes(trip.id))
+  const open = currentTrip(account, cityNow().date)
   set({ user: now, owner: now.id, trips: mergeTrips(local, saved, readTrips(reply.trips)), providers })
+  // Deleted or no longer shared while it was on screen
+  const isGone = account.draft.id !== open.id && !activeTrips(account.trips).some((trip) => trip.id === open.id)
+  if (isGone && ABOUT_A_TRIP.includes(location.hash)) location.hash = '#trips'
   if (account.trips.some((trip) => trip.dirty && !sent.includes(trip))) syncSoon()
 }
 
-/** Right after a login, when a sync from just before it may still be on its way. */
-export async function loggedIn() {
+/** A sync that surely starts after what was just done, when an older one may still be on its way. */
+export async function syncNow() {
   await running
   await sync()
 }
@@ -166,6 +173,43 @@ export async function loggedIn() {
 export async function saveMe(changes: Partial<Pick<User, 'name' | 'image' | 'travel'>>) {
   const user = readUser(await send('/api/me', changes, 'PUT'))
   if (user) set({ user })
+}
+
+// Planning together
+
+/** Whether someone can delete the trip and choose who is on it */
+export const isMine = ({ group }: Trip) => !group || group.people[0].id === account.user?.id
+
+/** 'With Anna and Marko', or undefined for a trip of one's own. */
+export function describeGroup({ group }: Trip) {
+  const others = group?.people.filter(({ id }) => id !== account.user?.id).map(({ name }) => name || 'someone')
+  return others?.length ? `With ${new Intl.ListFormat('en-GB').format(others)}` : undefined
+}
+
+/** Turns the invite link on or off. A trip has to be on the server first. */
+export async function setInvite(trip: Trip, isOn: boolean) {
+  if (!trip.updated) changeTrip(trip, {})
+  await syncNow()
+  await send('/api/invite', { trip: trip.id }, isOn ? 'POST' : 'DELETE')
+  await syncNow()
+}
+
+export type Invited = Pick<Trip, 'id' | 'city' | 'dates'> & { name: string; kept: number }
+export const invitation = ({ name, city }: Invited) => `Plan ${cityOf(city).name} with ${name || 'a friend'}`
+export const readInvite = (invite: string) => send<Invited>('/api/invited', { invite })
+
+export async function joinTrip(invite: string) {
+  const { id } = await send<{ id: string }>('/api/join', { invite })
+  await syncNow()
+  if (!account.trips.some((trip) => trip.id === id)) throw 0
+  openTrip(id)
+}
+
+/** Takes someone off a trip, or yourself. */
+export async function leaveTrip(trip: Trip, user?: string) {
+  await syncNow()
+  await send('/api/leave', { trip: trip.id, user })
+  await syncNow()
 }
 
 /** Leaves nothing behind on this device. */
@@ -185,6 +229,9 @@ export function startSyncing() {
   if (!preview) for (const key of ['dates', 'kept', 'plan', 'progress', 'dismissed']) localStorage.removeItem(key)
   void sync()
   addEventListener('online', sync)
+  // ponytail: others see a change within 20 seconds. Use a Durable Object with websockets if that's ever too slow
+  const isShared = ({ group, dates }: Trip) => group && dates.end >= cityNow().date
+  setInterval(() => !document.hidden && account.trips.some(isShared) && sync(), 20_000)
   document.addEventListener('visibilitychange', sync)
   // Another tab changed something
   addEventListener('storage', (event) => {

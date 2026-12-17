@@ -139,10 +139,10 @@ async function shrink(file: File): Promise<string> {
   return canvas.toDataURL('image/jpeg', 0.8)
 }
 
-const NameField = ({ user }: { user: User }) => (
+export const NameField = ({ user, required }: { user: User; required?: boolean }) => (
   <label className="field">
     Your name
-    <input name="name" defaultValue={user.name} autoComplete="given-name" maxLength={60} />
+    <input name="name" defaultValue={user.name} autoComplete="given-name" maxLength={60} required={required} pattern={required ? '.*\\S.*' : undefined} />
   </label>
 )
 
@@ -302,7 +302,7 @@ export function AccountForm({ user, providers }: { user: User; providers: string
       </section>
       <section>
         <h2>Delete account</h2>
-        <p className="prose">This deletes your account, trips and photo. It can’t be undone.</p>
+        <p className="prose">This deletes your account, photo and the trips you made, also for the people you plan them with. It can’t be undone.</p>
         {step === 'delete' ? (
           <div className="confirm">
             <p>Delete your account?</p>

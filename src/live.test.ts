@@ -6,7 +6,7 @@ import { mapOf, schedule, toPoint, type Day } from './plan.ts'
 import { readForecast } from './weather.ts'
 
 const city = mapOf('copenhagen')
-const [THU, FRI] = [3, 4].map((weekday): Day => ({ weekday, start: 600 }))
+const [THU, FRI] = [3, 4].map((weekday): Day => ({ weekday, start: 600, stops: 4, walk: 30 }))
 const rain = (...hours: number[]) => (date: string) => new Set(date === '2027-05-13' ? hours : [])
 const ids = ['round-tower', 'torvehallerne', 'kings-garden', 'designmuseum']
 const make = (now: number, change: Partial<TripNow> = {}): TripNow => {

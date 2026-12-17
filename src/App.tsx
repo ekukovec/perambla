@@ -1,10 +1,11 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
-import { activeTrips, changeTrip, currentTrip, openCity, startSyncing, useAccount } from './account.ts'
+import { activeTrips, changeTrip, currentTrip, describeGroup, isMine, openCity, startSyncing, useAccount } from './account.ts'
 import { cities, cityOf, cityWith, isPlace, places } from './cities/index.ts'
 import { MAX_DAYS, addDays, cityNow, formatRange, lengthInWords, moveStart, today, type Dates } from './dates.ts'
 import { kinds, type City, type Kind, type Photo, type Place } from './places.ts'
 import { Login } from './Login.tsx'
 import { AccountForm, NameForm, Profile, TravelForm } from './Profile.tsx'
+import { Join, Together } from './Together.tsx'
 import type { Trip } from './trips.ts'
 import { ChooseCity, Trips } from './Trips.tsx'
 
@@ -60,6 +61,8 @@ export default function App() {
   const onScreen = isToday && during ? during.city : city.id
   useEffect(() => void (document.documentElement.dataset.city = onScreen), [onScreen])
 
+  const [, invite] = /^#join\/([0-9a-f]{32})$/.exec(view) ?? []
+  if (invite && (!user || user.travel)) return <Join key={invite} invite={invite} user={user} trips={trips} />
   if (!user && (wanted || NEEDS_LOGIN.includes(view))) return <Login city={city} place={wanted} />
   // Asked once, right after registering
   if (user && !user.travel) return <TravelForm user={user} isFirst />
@@ -82,6 +85,7 @@ export default function App() {
         <Stay key={trip.id} trip={trip} />
       </Suspense>
     )
+  if (user && view === '#together') return <Together key={trip.id} user={user} trip={trip} />
   if (view === '#places') return <ChoosePlaces trip={trip} isVisitor={!user} />
   if (view === '#city') return <CityOpening trip={trip} isVisitor={!user} />
   if (user && view === '#profile') return <Profile user={user} trips={trips} />
@@ -92,7 +96,7 @@ export default function App() {
   return <ChooseCity user={user} isFirst={!activeTrips(trips).length} />
 }
 
-const NEEDS_LOGIN = ['#login', '#trips', '#plan', '#today', '#stay', '#profile', '#name', '#travel', '#account']
+const NEEDS_LOGIN = ['#login', '#trips', '#plan', '#today', '#stay', '#together', '#profile', '#name', '#travel', '#account']
 
 type TripProps = { trip: Trip; isVisitor: boolean }
 
@@ -148,11 +152,16 @@ function CityOpening({ trip, isVisitor }: TripProps) {
           <a className="quiet" href={isVisitor ? '#login' : '#trips'}>
             {isVisitor ? 'Log in' : 'Your trips'}
           </a>
-          {trip.updated > 0 && !isVisitor && (
+          {!isVisitor && (
+            <a className="quiet" href="#together">
+              {describeGroup(trip) ?? 'Plan together'}
+            </a>
+          )}
+          {trip.updated > 0 && !isVisitor && isMine(trip) && (
             <button
               className="quiet"
               onClick={() => {
-                if (!confirm('Delete this trip? It will be gone from all your devices.')) return
+                if (!confirm(`Delete this trip? It will be gone ${describeGroup(trip) ? 'for everyone on it' : 'from all your devices'}.`)) return
                 changeTrip(trip, { deleted: true })
                 location.hash = '#trips'
               }}

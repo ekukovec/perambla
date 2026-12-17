@@ -14,7 +14,6 @@ import {
 import { places } from './cities/index.ts'
 import type { Cafe, City, Hours } from './places.ts'
 import { weekday } from './dates.ts'
-import { travel } from './travel.ts'
 import type { Point, Progress } from './trips.ts'
 
 /** Hours of the day (0 to 23) with rain, for one date. */
@@ -112,7 +111,7 @@ export function suggest(trip: TripNow): Suggestion | undefined {
   type Option = { kind: 'order' | 'move' | 'drop'; cost: number; order: string[]; to?: number; dayOrder?: string[] }
   const options: Option[] = [{ kind: 'order', ...best(ids) }]
   for (let to = today + 1; to < days.length; to++) {
-    if (days[to].length >= travel.stops) continue
+    if (days[to].length >= calendar[to].stops) continue
     const there = bestOrder([...days[to], id], calendar[to])
     if (!there) continue
     const cost = (list: string[]) => dayCost(schedule(list, calendar[to]), trip.wet(dates[to]), calendar[to])

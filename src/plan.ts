@@ -29,8 +29,11 @@ export const toPoint = (map: CityMap, [lat, lon]: [number, number]): Point => {
 export const roughMinutes = (a: Point, b: Point) =>
   Math.max(1, Math.round((Math.hypot(a[0] - b[0], a[1] - b[1]) * 1.3) / 75))
 
-/** What a day has to work with. `end` is when they leave the city, if that's today. */
-export type Day = { weekday: number; start: number; end?: number; hotel?: Hotel }
+/**
+ * What a day has to work with. `end` is when they leave the city, if that's today. `stops` and `walk` are how the
+ * person who made the trip likes to travel.
+ */
+export type Day = { weekday: number; start: number; end?: number; hotel?: Hotel; stops: number; walk: number }
 
 /**
  * Times are minutes after midnight. `leg` is the way here from the stop before, or from the hotel.
@@ -95,7 +98,7 @@ function nextStop(before: Stop[], id: string, day: Day, origin: Origin): Stop {
   const leave = arrive + place.stay
   let cost = minutes + (arrive - ready) / 2 + Math.max(0, leave - DAY_END) * 2
   // Longer than they like to walk: possible, but only if it saves a lot elsewhere
-  if (leg) cost += Math.max(0, leg.walk - travel.walk) * 2
+  if (leg) cost += Math.max(0, leg.walk - day.walk) * 2
   if (place.meal) {
     const [from, to] = MEAL_TIMES[place.meal]
     if (arrive < from || arrive > to) cost += 40
@@ -148,7 +151,7 @@ export function planDays(ids: string[], calendar: Day[]): string[][] {
     const order: string[][] = []
     for (let set = 0; set < all; set++) {
       const size = count(set)
-      if (size > travel.stops) continue
+      if (size > calendar[index].stops) continue
       const best = bestOrder(ids.filter((_, i) => set & (1 << i)), day)
       if (!best) continue
       order[set] = best.ids

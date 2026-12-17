@@ -1,4 +1,5 @@
 import { isDates, type Dates } from './dates.ts'
+import { isTravel, type Travel } from './travel.ts'
 
 export type Point = [x: number, y: number]
 /** A walk: minutes on foot and by harbour bus, the main streets, and its line on the city's map. */
@@ -19,6 +20,12 @@ export type Edited = { for: string; days: string[][] }
  */
 export type Progress = { date: string; done: string[]; at: number; from?: string }
 
+/**
+ * The people on a trip that is planned together, the one who made it first. The server fills this in.
+ * `travel` is there on someone else's trip, so that everyone gets the same plan. Only the maker sees `invite`.
+ */
+export type Group = { people: { id: string; name: string }[]; travel?: Travel; invite?: string }
+
 export type Trip = {
   id: string
   city: string
@@ -31,14 +38,20 @@ export type Trip = {
   plan: Edited | null
   progress: Progress | null
   dismissed: string[]
-  /** When it last changed, in milliseconds. The newest version wins. */
+  /** When it last changed, in milliseconds. 0 for a trip nobody has changed yet. */
   updated: number
   deleted?: boolean
   /** Not on the server yet */
   dirty?: boolean
+  /** The server's version from before the changes made here. A trip the server has never seen has none. */
+  base?: Trip
+  group?: Group
 }
 
 export const MAX_TRIPS = 200
+export const MAX_PEOPLE = 20
+/** Trips in one sync. More could reach the limit on database queries, so the rest goes in the next one. */
+export const MAX_SENT = 10
 
 const isId = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9-]{1,60}$/.test(value)
 const isList = <T>(value: unknown, isItem: (item: unknown) => item is T, max: number): value is T[] =>
@@ -61,11 +74,26 @@ function readHotel({ name, at, walks }: Hotel): Hotel | undefined {
   return { name, at, walks: Object.fromEntries(legs.map(([id, { walk, ferry, streets, path }]) => [id, { walk, ferry, streets, path }])) }
 }
 
+function readGroup({ people, travel, invite }: Group): Group | undefined {
+  const isPerson = (value: unknown): value is Group['people'][number] => {
+    const { id, name } = (value ?? {}) as Group['people'][number]
+    return isShort(id) && isShort(name)
+  }
+  if (!isList(people, isPerson, MAX_PEOPLE) || !people.length) return
+  return {
+    people: people.map(({ id, name }) => ({ id, name })),
+    ...(isTravel(travel) && { travel }),
+    ...(isShort(invite) && { invite }),
+  }
+}
+
 /** A clean copy of a trip from storage or from the network, or undefined if it isn't one. */
 export function readTrip(value: unknown): Trip | undefined {
   const trip = (value ?? {}) as Trip
   const { id, city, dates, kept, arrive, depart, plan, progress, dismissed, updated, deleted, dirty } = trip
   const hotel = trip.hotel && readHotel(trip.hotel)
+  const base = trip.base && readTrip(plain(trip.base))
+  const group = trip.group && readGroup(trip.group)
   const isValid =
     isId(id) &&
     isId(city) &&
@@ -99,15 +127,62 @@ export function readTrip(value: unknown): Trip | undefined {
     updated,
     ...(deleted === true && { deleted }),
     ...(dirty === true && { dirty }),
+    ...(base && { base }),
+    ...(group && { group }),
   }
 }
 
+/** Only what belongs to the trip itself */
+export function plain(trip: Trip): Trip {
+  const copy = { ...trip }
+  delete copy.dirty
+  delete copy.base
+  delete copy.group
+  return copy
+}
+
+export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+/** Adds and removes in `theirs` whatever was added and removed here. */
+function mergeList(base: string[], mine: string[], theirs: string[]) {
+  const added = mine.filter((item) => !base.includes(item) && !theirs.includes(item))
+  return [...theirs.filter((item) => mine.includes(item) || !base.includes(item)), ...added].slice(-100)
+}
+
 /**
- * After a sync the server has the newest version of everything, except trips that changed here in the meantime.
- * ponytail: the newest version of a whole trip wins. Merge by field once several people can change the same trip.
+ * Two versions of a trip, both made from `base`. Places are merged one by one. For the rest, what changed here wins
+ * over what changed there, and what didn't change here gives way.
  */
-export function mergeTrips(local: Trip[], sent: Trip[], server: Trip[]): Trip[] {
-  const isKnown = (trip: Trip) => server.some((other) => other.id === trip.id)
-  const waiting = local.filter((trip) => trip.dirty && !(sent.includes(trip) && isKnown(trip)))
-  return [...server.filter((trip) => !waiting.some((other) => other.id === trip.id)), ...waiting]
+export function mergeTrip(base: Trip | undefined, mine: Trip, theirs: Trip): Trip {
+  if (theirs.deleted) return plain(theirs)
+  if (mine.deleted || !base) return plain(mine)
+  const merged = { ...plain(theirs), updated: Math.max(mine.updated, theirs.updated) }
+  const take = <K extends keyof Trip>(key: K) => {
+    if (!same(mine[key], base[key])) merged[key] = mine[key]
+  }
+  for (const key of ['dates', 'hotel', 'arrive', 'depart', 'plan', 'progress'] as const) take(key)
+  merged.kept = mergeList(base.kept, mine.kept, theirs.kept)
+  merged.dismissed = mergeList(base.dismissed, mine.dismissed, theirs.dismissed)
+  return merged
+}
+
+/** `next`, with the parts that didn't change taken from `old`, so that the days aren't planned again for nothing. */
+const reuse = (old: Trip, next: Trip) =>
+  Object.fromEntries(Object.entries(next).map(([key, value]) => [key, same(old[key as keyof Trip], value) ? old[key as keyof Trip] : value])) as Trip
+
+/**
+ * After a sync: the server's trips, plus what isn't saved there yet. `saved` are the trips as they were sent, as far
+ * as the server took them. A trip that was on the server and no longer is, was deleted or is no longer shared.
+ */
+export function mergeTrips(local: Trip[], saved: Trip[], server: Trip[]): Trip[] {
+  const merged = local.flatMap((trip) => {
+    const theirs = server.find((other) => other.id === trip.id)
+    const sent = saved.find((other) => other.id === trip.id)
+    if (!theirs) return trip.dirty && !trip.base && !sent ? [trip] : []
+    if (!trip.dirty || sent === trip || theirs.deleted) return [reuse(trip, theirs)]
+    const { group } = theirs
+    const next = { ...mergeTrip(sent ?? trip.base, trip, theirs), dirty: true, base: plain(theirs), ...(group && { group }) }
+    return [reuse(trip, next)]
+  })
+  return [...merged, ...server.filter((trip) => !local.some((other) => other.id === trip.id))]
 }

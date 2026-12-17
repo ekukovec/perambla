@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { loggedIn, problem, send, useAccount } from './account.ts'
+import { invitation, problem, send, syncNow, useAccount, type Invited } from './account.ts'
+import { formatRange } from './dates.ts'
 import type { City, Place } from './places.ts'
 
 /** Registering and logging in are the same thing: whoever can read the email gets in. */
-export function Login({ city, place }: { city: City; place?: Place }) {
+export function Login({ city, place, invited }: { city: City; place?: Place; invited?: Invited }) {
   const { providers } = useAccount()
   const [email, setEmail] = useState('')
   const [isSent, setSent] = useState(false)
@@ -19,7 +20,7 @@ export function Login({ city, place }: { city: City; place?: Place }) {
         <CodeForm
           onCode={async (otp) => {
             await send('/api/auth/sign-in/email-otp', { email, otp })
-            await loggedIn()
+            await syncNow()
           }}
           onAgain={() => sendCode(email)}
         />
@@ -27,9 +28,11 @@ export function Login({ city, place }: { city: City; place?: Place }) {
     )
   return (
     <Frame>
-      <a className="back" href={place ? '#places' : '#'}>
-        Back to {city.name}
-      </a>
+      {!invited && (
+        <a className="back" href={place ? '#places' : '#'}>
+          Back to {city.name}
+        </a>
+      )}
       {place && (
         <div className="wanted">
           {place.photo && <img src={`/photos/${place.photo.file}`} alt="" />}
@@ -38,8 +41,20 @@ export function Login({ city, place }: { city: City; place?: Place }) {
           </p>
         </div>
       )}
-      <h1>{place ? 'Keep your places' : 'Log in or register'}</h1>
-      <p className="prose">Your places and plans are saved to your account, on every device you use.</p>
+      {invited && (
+        <div className="wanted" data-city={city.id}>
+          <img src={city.photo.src} alt="" />
+          <p>
+            {city.name} <span>{formatRange(invited.dates)}</span>
+          </p>
+        </div>
+      )}
+      <h1>{invited ? invitation(invited) : place ? 'Keep your places' : 'Log in or register'}</h1>
+      <p className="prose">
+        {invited
+          ? 'Log in or register to join. Then you can keep places and change the plan too.'
+          : 'Your places and plans are saved to your account, on every device you use.'}
+      </p>
       <EmailForm
         label="Email"
         button="Send me a code"
