@@ -1,22 +1,31 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { city, type Stop } from './plan.ts'
 
-// The map is drawn in metres and cropped to this shape. Sizes below are in pixels on a 390px wide screen.
-const WIDTH = 390
-const HEIGHT = 340
-const MARKER = 20
+const MARKER = 20 // pixels
 // Where a neighbourhood name may sit, best first, so that the route doesn't run through it
 const LABEL_SPOTS = [0, 20, -20, 40, -40].flatMap((dy) => [0, 35, -35, 65, -65].map((dx) => [dx, dy]))
 
 /** A printed city plan of one day: the route is the only colour. */
 export function Map({ stops }: { stops: Stop[] }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [[width, height], setSize] = useState([390, 340])
+  useLayoutEffect(() => {
+    const measure = () => setSize([box.current!.clientWidth, box.current!.clientHeight])
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(box.current!)
+    return () => observer.disconnect()
+  }, [])
+
   const points = stops.flatMap((stop) => [city.places[stop.place.id], ...(stop.leg?.path ?? [])])
   if (!points.length) points.push(city.places['round-tower'])
   const xs = points.map(([x]) => x)
   const ys = points.map(([, y]) => y)
   const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  // Metres per pixel: fit the route inside a margin, but never closer than about 1km across
-  const scale = Math.max((right - left) / (WIDTH - 70), (bottom - top) / (HEIGHT - 70), 2.6)
-  const [w, h] = [WIDTH * scale, HEIGHT * scale]
+  // The map is drawn in metres. Metres per pixel: fit the route inside a margin, but never closer than about 1km across
+  const margin = width > 500 ? 140 : 70
+  const scale = Math.max((right - left) / (width - margin), (bottom - top) / (height - margin), 1000 / width, 1.6)
+  const [w, h] = [width * scale, height * scale]
   // Centre the route, but don't show beyond the edge of the map data
   const x0 = clamp((left + right - w) / 2, city.size[0] - w)
   const y0 = clamp((top + bottom - h) / 2, city.size[1] - h)
@@ -36,7 +45,7 @@ export function Map({ stops }: { stops: Stop[] }) {
   }
 
   return (
-    <div className="map">
+    <div className="map" ref={box}>
       <svg
         viewBox={`${x0} ${y0} ${w} ${h}`}
         role="img"
@@ -66,7 +75,8 @@ export function Map({ stops }: { stops: Stop[] }) {
   )
 }
 
-const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max)
+// On a screen that shows more than the whole map, `max` is negative and the map stays centred
+const clamp = (value: number, max: number) => (max < 0 ? max / 2 : Math.min(Math.max(value, 0), max))
 
 /** Points along a line, at most `gap` apart. */
 function dots(path: [number, number][], gap: number) {

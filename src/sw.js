@@ -19,8 +19,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event
-  if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return
+  const url = new URL(request.url)
+  const isPage = request.mode === 'navigate'
+  if (request.method !== 'GET' || url.origin !== location.origin || (isPage && url.pathname !== '/app')) return
   // Servers may send "Vary: Origin", which would stop scripts and fonts matching their saved copy
-  const saved = caches.match(request.mode === 'navigate' ? '/' : request, { ignoreVary: true })
+  const saved = caches.match(isPage ? '/app' : request, { ignoreVary: true })
   event.respondWith(saved.then((response) => response ?? fetch(request)))
 })

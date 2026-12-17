@@ -2,16 +2,104 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Crect width='1' height='1' fill='%231f6f63'/%3E%3C/svg%3E" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="/icon-192.png" />
-    <meta name="theme-color" content="#ffffff" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Choose what to see and get a walkable plan for each day." />
-    <title>Perambla</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Perambla, city breaks mostly on foot</title>
+    <meta name="description" content="Keep the places you like and get a walkable plan for each day. Start with Copenhagen." />
+    <link rel="canonical" href="https://perambla.com/" />
+    <meta property="og:title" content="City breaks, mostly on foot" />
+    <meta property="og:description" content="Keep the places you like and get a walkable plan for each day." />
+    <meta property="og:image" content="https://perambla.com/site/share.jpg" />
+    <meta property="og:url" content="https://perambla.com/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icon-192.png" />
+    <link rel="stylesheet" href="/src/site.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <header class="masthead">
+      <span class="name">Perambla</span>
+      <a href="/app">Open the app</a>
+    </header>
+    <main>
+      <section class="lead">
+        <h1>City breaks, mostly on foot</h1>
+        <div>
+          <p class="prose">Keep the places you like and Perambla turns them into days you can walk. Copenhagen is the first city.</p>
+          <a class="button" href="/app">Plan Copenhagen</a>
+        </div>
+      </section>
+      <img
+        class="wide"
+        src="/site/walk.webp"
+        srcset="/site/walk-small.webp 900w, /site/walk.webp 1800w"
+        sizes="100vw"
+        width="1800"
+        height="1447"
+        alt="A long avenue of clipped lime trees in King’s Garden, Copenhagen"
+      />
+
+      <section class="keep">
+        <div class="words">
+          <h2>A short list, not a thousand pins</h2>
+          <p class="prose">Each place comes with one good reason to go. Keep the ones that appeal and scroll past the rest.</p>
+        </div>
+        <figure class="bread">
+          <img src="/photos/torvehallerne.webp" loading="lazy" width="1500" height="1000" alt="Dark rye loaves stacked on a bakery counter" />
+          <figcaption><b>Torvehallerne</b> Arrive hungry and walk a full lap before you choose.</figcaption>
+        </figure>
+        <figure class="church">
+          <img src="/photos/grundtvig.webp" loading="lazy" width="1500" height="1125" alt="Tall yellow brick columns in the side aisle of Grundtvig’s Church" />
+          <figcaption><b>Grundtvig’s Church</b> Even the altar is built from the same pale yellow brick as the walls.</figcaption>
+        </figure>
+      </section>
+
+      <section class="day">
+        <picture>
+          <source media="(max-width: 799px)" srcset="/site/map-small.webp" width="1170" height="1020" />
+          <img src="/site/map.webp" loading="lazy" width="1600" height="1400" alt="City plan of Copenhagen with a green walking route joining five numbered stops" />
+        </picture>
+        <div class="words">
+          <h2>Days that fit together</h2>
+          <p class="prose">Places near each other share a day. Opening hours are respected, and lunch lands at lunchtime.</p>
+          <ol>
+            <li><span>10:00</span> King’s Garden</li>
+            <li><span>10:50</span> Round Tower</li>
+            <li><span>11:40</span> Schønnemann, for lunch</li>
+            <li><span>13:20</span> Designmuseum Danmark</li>
+            <li><span>15:20</span> La Banchina, by harbour bus</li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="notes">
+        <div>
+          <h2>Change your mind</h2>
+          <p class="prose">Swap a stop, move it later or trade it with another day. The times follow.</p>
+        </div>
+        <div>
+          <h2>No signal needed</h2>
+          <p class="prose">Open the app once and it’s saved on your phone, map included.</p>
+        </div>
+        <div>
+          <h2>No account</h2>
+          <p class="prose">Your places and plans stay on your own device.</p>
+        </div>
+      </section>
+
+      <section class="close">
+        <h2>Copenhagen is ready when you are</h2>
+        <a class="button" href="/app">Open the app</a>
+      </section>
+    </main>
+    <footer class="foot">
+      <p>
+        Photos, cropped and resized:
+        <a href="https://commons.wikimedia.org/wiki/File:Kongens_Have_-_avenue.jpg">King’s Garden</a> by RAYANDBEE,
+        <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a>.
+        <a href="https://commons.wikimedia.org/wiki/File:Bread_(16078851224).jpg">Bread</a> by Susanne Nilsson,
+        <a href="https://creativecommons.org/licenses/by-sa/2.0">CC BY-SA 2.0</a>.
+        <a href="https://commons.wikimedia.org/wiki/File:Grundtvigs_Kirke,_right_nave.jpg">Grundtvig’s Church</a> by Gerda Arendt, CC0.
+      </p>
+      <p>Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
+    </footer>
   </body>
 </html>

@@ -3,19 +3,23 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
-/** Writes dist/sw.js with the list of every built file, and a version that changes when any of them does. */
+// Files the app doesn't need offline: the marketing page at / and its pictures
+const SITE_ONLY = /^\/(index\.html|404\.html|site\/.*)$/
+
+/** Writes dist/sw.js with the list of files the app needs, and a version that changes when any of them does. */
 const offline = (): Plugin => ({
   name: 'offline',
   apply: 'build',
   closeBundle() {
     const files = readdirSync('dist', { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile() && entry.name !== 'sw.js')
-      .map((entry) => `${entry.parentPath}/${entry.name}`)
+      .map((entry) => `${entry.parentPath}/${entry.name}`.replace(/^dist/, ''))
+      .filter((file) => !SITE_ONLY.test(file))
       .sort()
     const hash = createHash('sha256')
-    for (const file of files) hash.update(file).update(readFileSync(file))
-    // Hosts often redirect /index.html to /, and a saved redirect can't be used to open a page
-    const urls = files.map((file) => file.replace(/^dist/, '').replace(/^\/index\.html$/, '/'))
+    for (const file of files) hash.update(file).update(readFileSync(`dist${file}`))
+    // Cloudflare redirects /app.html to /app, and a saved redirect can't be used to open a page
+    const urls = files.map((file) => file.replace(/\.html$/, ''))
     const constants = `const VERSION = '${hash.digest('hex').slice(0, 12)}'\nconst FILES = ${JSON.stringify(urls)}\n`
     writeFileSync('dist/sw.js', constants + readFileSync('src/sw.js', 'utf8'))
   },
@@ -23,4 +27,6 @@ const offline = (): Plugin => ({
 
 export default defineConfig({
   plugins: [react(), offline()],
+  appType: 'mpa',
+  build: { rolldownOptions: { input: ['index.html', 'app.html'] } },
 })

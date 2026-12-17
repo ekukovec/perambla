@@ -42,7 +42,7 @@ export default function App() {
 function CityOpening({ dates, onDates }: { dates: Dates; onDates: (dates: Dates) => void }) {
   const first = places[0]
   return (
-    <main>
+    <main className="opening">
       <header className="hero">
         <Picture photo={hero} eager />
         <h1>Copenhagen</h1>
@@ -95,7 +95,7 @@ function ChoosePlaces({ dates, kept, onToggle }: { dates: Dates; kept: string[];
   const shown = places.filter((place) => filter === 'All' || place.kind === filter)
   return (
     <>
-      <main>
+      <main className="places">
         <header className="page-head">
           <a className="back" href="#">
             Copenhagen, {formatRange(dates)}

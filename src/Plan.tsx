@@ -57,95 +57,97 @@ export default function Plan({ dates, kept, onKept }: Props) {
   }
 
   return (
-    <main>
+    <main className="plan">
       <Map stops={stops} />
-      <div className="plan-nav">
-        <div className="filters" role="group" aria-label="Choose a day">
-          {dayDates.map((date, i) => (
-            <button key={date} aria-pressed={i === day} aria-label={weekday(date)} onClick={() => openDay(i)}>
-              {weekday(date).slice(0, 3)}
-            </button>
-          ))}
+      <div className="day">
+        <div className="plan-nav">
+          <div className="filters" role="group" aria-label="Choose a day">
+            {dayDates.map((date, i) => (
+              <button key={date} aria-pressed={i === day} aria-label={weekday(date)} onClick={() => openDay(i)}>
+                {weekday(date).slice(0, 3)}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
-      <header className="day-head">
-        <h1>{weekday(dayDates[day])}</h1>
-        <p className="note">
-          {stops.length === 0
-            ? 'Nothing planned yet.'
-            : `${count(stops.length, 'stop')}${walking ? `, ${count(walking, 'minute')} of walking` : ''}`}
-        </p>
-      </header>
-      <ol className="timeline">
-        {stops.map((stop, i) => (
-          <li key={stop.place.id}>
-            {stop.leg && <p className="leg">{describeLeg(stop.leg)}</p>}
-            <div className="stop">
-              <span className="time">{clock(stop.arrive)}</span>
-              <h2>{stop.place.name}</h2>
-              {!rearranging && (
-                <button
-                  className="quiet"
-                  aria-label={`Swap ${stop.place.name}`}
-                  aria-expanded={swapping === stop.place.id}
-                  onClick={() => setSwapping(swapping === stop.place.id ? undefined : stop.place.id)}
-                >
-                  Swap
-                </button>
-              )}
-              <div className="detail">
-                <p className="prose">{stop.place.why}</p>
-                {stop.closed && <p className="closed">{describeHours(stop, weekdays[day])}</p>}
-                {rearranging && (
-                  <p className="moves">
-                    {i > 0 && (
-                      <button className="quiet" aria-label={`Move ${stop.place.name} earlier`} onClick={() => move(i, -1)}>
-                        Earlier
-                      </button>
-                    )}
-                    {i < stops.length - 1 && (
-                      <button className="quiet" aria-label={`Move ${stop.place.name} later`} onClick={() => move(i, 1)}>
-                        Later
-                      </button>
-                    )}
-                  </p>
-                )}
-                {swapping === stop.place.id && (
-                  <Swaps
-                    swaps={swapsFor(days, day, i, weekdays)}
-                    dayName={(index) => weekday(dayDates[index])}
-                    onSwap={(choice) => swap(stop.place.id, choice)}
-                  />
-                )}
-              </div>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <footer className="plan-foot">
-        {left.length > 0 && (
-          <p>
-            No room for {new Intl.ListFormat('en-GB').format(left.map((place) => place.name))}. Add a day, or swap
-            something out.
+        <header className="day-head">
+          <h1>{weekday(dayDates[day])}</h1>
+          <p className="note">
+            {stops.length === 0
+              ? 'Nothing planned yet.'
+              : `${count(stops.length, 'stop')}${walking ? `, ${count(walking, 'minute')} of walking` : ''}`}
           </p>
-        )}
-        {stops.length > 1 && (
-          <button
-            className="quiet"
-            onClick={() => {
-              setRearranging(!rearranging)
-              setSwapping(undefined)
-            }}
-          >
-            {rearranging ? 'Done' : 'Rearrange the day'}
-          </button>
-        )}
-        <a className="quiet" href="#places">
-          Change your places
-        </a>
-        <p>Opening hours can differ on public holidays, so check before you go.</p>
-        {offline && <p role="status">Saved offline</p>}
-      </footer>
+        </header>
+        <ol className="timeline">
+          {stops.map((stop, i) => (
+            <li key={stop.place.id}>
+              {stop.leg && <p className="leg">{describeLeg(stop.leg)}</p>}
+              <div className="stop">
+                <span className="time">{clock(stop.arrive)}</span>
+                <h2>{stop.place.name}</h2>
+                {!rearranging && (
+                  <button
+                    className="quiet"
+                    aria-label={`Swap ${stop.place.name}`}
+                    aria-expanded={swapping === stop.place.id}
+                    onClick={() => setSwapping(swapping === stop.place.id ? undefined : stop.place.id)}
+                  >
+                    Swap
+                  </button>
+                )}
+                <div className="detail">
+                  <p className="prose">{stop.place.why}</p>
+                  {stop.closed && <p className="closed">{describeHours(stop, weekdays[day])}</p>}
+                  {rearranging && (
+                    <p className="moves">
+                      {i > 0 && (
+                        <button className="quiet" aria-label={`Move ${stop.place.name} earlier`} onClick={() => move(i, -1)}>
+                          Earlier
+                        </button>
+                      )}
+                      {i < stops.length - 1 && (
+                        <button className="quiet" aria-label={`Move ${stop.place.name} later`} onClick={() => move(i, 1)}>
+                          Later
+                        </button>
+                      )}
+                    </p>
+                  )}
+                  {swapping === stop.place.id && (
+                    <Swaps
+                      swaps={swapsFor(days, day, i, weekdays)}
+                      dayName={(index) => weekday(dayDates[index])}
+                      onSwap={(choice) => swap(stop.place.id, choice)}
+                    />
+                  )}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <footer className="plan-foot">
+          {left.length > 0 && (
+            <p>
+              No room for {new Intl.ListFormat('en-GB').format(left.map((place) => place.name))}. Add a day, or swap
+              something out.
+            </p>
+          )}
+          {stops.length > 1 && (
+            <button
+              className="quiet"
+              onClick={() => {
+                setRearranging(!rearranging)
+                setSwapping(undefined)
+              }}
+            >
+              {rearranging ? 'Done' : 'Rearrange the day'}
+            </button>
+          )}
+          <a className="quiet" href="#places">
+            Change your places
+          </a>
+          <p>Opening hours can differ on public holidays, so check before you go.</p>
+          {offline && <p role="status">Saved offline</p>}
+        </footer>
+      </div>
     </main>
   )
 }

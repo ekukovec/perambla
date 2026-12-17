@@ -42,7 +42,7 @@ export type Place = {
 export const hero: Photo = {
   file: 'hero.webp',
   alt: 'A bicycle leaning against a stone wall in a strip of late light',
-  focus: '50% 100%',
+  focus: '35% 100%',
   title: 'Bicycle (Unsplash 5jzL32st0Pk)',
   author: 'Jake North',
   licence: 'CC0',

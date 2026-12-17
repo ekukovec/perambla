@@ -1,0 +1,100 @@
+@import '@fontsource-variable/schibsted-grotesk/wght.css';
+@import '@fontsource-variable/newsreader/wght.css';
+
+/* Type, colour and the few elements the app and the marketing page share */
+
+:root {
+  --ink: #15191a;
+  --secondary: #5c6466;
+  --hairline: #dde1e1;
+  --placeholder: #ecefef;
+  --accent: #1f6f63; /* Copenhagen: copper roofs */
+  --accent-dark: #17594f;
+  --margin: 20px;
+  --gutter: 12px;
+  --sans: 'Schibsted Grotesk Variable', sans-serif;
+  --serif: 'Newsreader Variable', serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: #fff;
+  color: var(--ink);
+  font: 400 15px/21px var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  font-weight: 500;
+}
+
+h1 {
+  font-size: 44px;
+  line-height: 46px;
+  letter-spacing: -1.2px;
+}
+
+h2 {
+  font-size: 24px;
+  line-height: 28px;
+  letter-spacing: -0.4px;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+img {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  background: var(--placeholder);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.prose {
+  font: 400 17px/25px var(--serif);
+  text-wrap: pretty;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 120ms ease-out;
+}
+
+.button:hover {
+  background: var(--accent-dark);
+}
+

@@ -1,0 +1,221 @@
+@import './base.css';
+
+/* The marketing page. Phone first, with one change at 800px. */
+
+:root {
+  --margin: clamp(20px, 4vw, 64px);
+  --space: clamp(72px, 11vw, 168px);
+}
+
+img {
+  height: auto;
+}
+
+h2 {
+  font-size: clamp(32px, 4.4vw, 64px);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.prose {
+  max-width: 34em;
+  margin-top: 16px;
+}
+
+.button {
+  width: fit-content;
+  margin-top: 24px;
+  padding: 0 32px;
+}
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  padding: 0 var(--margin);
+  font-weight: 500;
+}
+
+.masthead .name {
+  font-size: 19px;
+  letter-spacing: -0.2px;
+}
+
+.masthead a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration-color: #aab2b2;
+  text-underline-offset: 4px;
+}
+
+.lead {
+  padding: 32px var(--margin) 40px;
+}
+
+.lead h1 {
+  margin-left: -0.05em;
+  font-size: clamp(60px, 12.4vw, 200px);
+  line-height: 0.94;
+  letter-spacing: -0.045em;
+}
+
+.wide {
+  height: 70svh;
+  object-position: 50% 80%;
+}
+
+.keep,
+.day,
+.notes,
+.close {
+  padding: var(--space) var(--margin) 0;
+}
+
+figure {
+  margin-top: 40px;
+}
+
+figcaption {
+  max-width: 30em;
+  padding-top: 10px;
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+figcaption b {
+  display: block;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.church {
+  width: 62%;
+  margin-left: auto;
+}
+
+.church img {
+  aspect-ratio: 3 / 4;
+  object-position: 42% 50%;
+}
+
+.day img {
+  border: 1px solid var(--hairline);
+}
+
+.day .words {
+  padding-top: 32px;
+}
+
+.day ol {
+  max-width: 440px;
+  margin-top: 28px;
+  padding: 0;
+  list-style: none;
+}
+
+.day li {
+  display: flex;
+  padding: 13px 0;
+  border-top: 1px solid var(--hairline);
+  font-weight: 500;
+}
+
+.day li span {
+  width: 60px;
+  color: var(--secondary);
+  font-weight: 400;
+}
+
+.notes > div {
+  padding: 24px 0 32px;
+  border-top: 1px solid var(--hairline);
+}
+
+.notes h2 {
+  font-size: 24px;
+  line-height: 28px;
+  letter-spacing: -0.4px;
+}
+
+.notes .prose {
+  margin-top: 8px;
+}
+
+.foot {
+  margin-top: var(--space);
+  padding: 24px var(--margin) 40px;
+  border-top: 1px solid var(--hairline);
+  color: var(--secondary);
+  font-size: 13px;
+}
+
+@media (min-width: 800px) {
+  .prose {
+    font-size: 20px;
+    line-height: 29px;
+  }
+
+  .lead {
+    padding: 48px var(--margin) 64px;
+  }
+
+  .lead > div {
+    width: 50%;
+    margin: 32px 0 0 auto;
+  }
+
+  .wide {
+    height: 86svh;
+  }
+
+  .keep {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: 24px;
+  }
+
+  .keep .words {
+    grid-column: 1 / 7;
+  }
+
+  .bread {
+    grid-column: 1 / 8;
+    grid-row: 2;
+    align-self: end;
+    margin-top: 96px;
+  }
+
+  .church {
+    grid-column: 9 / 13;
+    grid-row: 1 / 3;
+    width: auto;
+    margin: 0;
+  }
+
+  .day {
+    display: grid;
+    grid-template-columns: 7fr 4fr;
+    gap: 8%;
+    align-items: end;
+    padding-left: 0;
+  }
+
+  .day .words {
+    padding: 0;
+  }
+
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 24px;
+  }
+
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 48px;
+  }
+}
