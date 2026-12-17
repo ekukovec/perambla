@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { changePart, openPart, problem, titleOfTrip } from './account.ts'
 import { cityOf } from './cities/index.ts'
-import { countDays, dayName, clock } from './dates.ts'
+import { countDays, dayName, fromField, toField } from './dates.ts'
 import { findHotel, type Found } from './hotel.ts'
 import type { Part, Trip } from './trips.ts'
 import { describeJourney, journeyTo } from './way.ts'
@@ -31,9 +31,6 @@ export default function Stay({ trip, part }: { trip: Trip; part: Part }) {
     changePart(trip, part, { hotel: { name, at } })
     setFound(undefined)
   }
-
-  const toMinutes = (time: string) => (time ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) : undefined)
-  const toTime = (minutes?: number) => (minutes === undefined ? '' : clock(minutes).padStart(5, '0'))
 
   return (
     <main className="settings stay">
@@ -91,13 +88,13 @@ export default function Stay({ trip, part }: { trip: Trip; part: Part }) {
             {!there && (
               <label>
                 {dayName(dates, 0)}, in the city from
-                <input type="time" defaultValue={toTime(arrive)} onChange={(e) => changePart(trip, part, { arrive: toMinutes(e.target.value) })} />
+                <input type="time" defaultValue={toField(arrive)} onChange={(e) => changePart(trip, part, { arrive: fromField(e.target.value) })} />
               </label>
             )}
             {!on && (
               <label>
                 {dayName(dates, countDays(dates) - 1)}, leave the city at
-                <input type="time" defaultValue={toTime(depart)} onChange={(e) => changePart(trip, part, { depart: toMinutes(e.target.value) })} />
+                <input type="time" defaultValue={toField(depart)} onChange={(e) => changePart(trip, part, { depart: fromField(e.target.value) })} />
               </label>
             )}
           </div>

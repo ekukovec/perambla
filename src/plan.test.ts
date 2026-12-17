@@ -5,7 +5,8 @@ import { copenhagen } from './cities/copenhagen.ts'
 import { cities, cityOf, learn } from './cities/index.ts'
 import { styleOf, usual } from './travel.ts'
 import { mapOf, toPoint } from './maps.ts'
-import { HOTEL, improveStepByStep, legBetween, planDays, schedule, swapsFor, walkingMinutes, wayBack, type Day } from './plan.ts'
+import { madeFor } from './trips.ts'
+import { HOTEL, improveStepByStep, keepArranged, legBetween, planDays, putIn, schedule, swapsFor, walkingMinutes, wayBack, type Day } from './plan.ts'
 import { clock } from './dates.ts'
 
 const all = copenhagen.places.map((place) => place.id)
@@ -135,4 +136,51 @@ test('a city without a guide gets a plan for 60 places, also without its streets
   assert.equal(days.length, 18)
   assert.deepEqual(days.flat().sort(), [...ids].sort())
   assert.ok(performance.now() - started < 4000, `${performance.now() - started} ms`)
+})
+
+test('a fixed time holds, and the day is planned around it', () => {
+  const day: Day = { ...THU, times: { glyptotek: 13 * 60 } }
+  const [plan] = planDays(['round-tower', 'glyptotek', 'kings-garden'], [day])
+  const stops = schedule(plan, day)
+  assert.equal(stops.find(({ place }) => place.id === 'glyptotek')!.arrive, 13 * 60)
+  assert.equal(plan.length, 3)
+  assert.ok(stops.every(({ missed, closed }) => !missed && !closed))
+  // Too late for it
+  const late = schedule(['round-tower', 'glyptotek'], { ...THU, times: { glyptotek: 600 } })[1]
+  assert.equal(late.missed, late.arrive - 600)
+  assert.ok(late.missed > 0)
+  // Booked for the evening, after everything else
+  assert.deepEqual(putIn(['round-tower', 'kings-garden'], 'hart', { ...THU, times: { hart: 20 * 60 } }).at(-1), 'hart')
+  assert.deepEqual(planDays(['round-tower'], [{ ...THU, not: ['round-tower'] }, FRI]), [[], ['round-tower']])
+})
+
+test('a stop without an address happens on the way', () => {
+  learn('copenhagen', undefined, [{ id: 'lunch', name: 'Lunch with Petra', kind: 'Do', at: copenhagen.at, why: '', stay: 60, own: true, anywhere: true }])
+  const [a, lunch, b] = schedule(['round-tower', 'lunch', 'glyptotek'], THU)
+  assert.equal(lunch.leg, undefined)
+  assert.equal(lunch.arrive, a.leave)
+  assert.equal(b.leg!.walk, legBetween('round-tower', 'glyptotek').walk)
+})
+
+test('days arranged by hand stay, whatever comes or goes', () => {
+  const dates = { start: '2027-05-13', end: '2027-05-15' }
+  const kept = ['round-tower', 'superkilen', 'kings-garden', 'assistens']
+  const days = [['superkilen', 'round-tower'], ['kings-garden'], []]
+  const plan = { for: madeFor(dates, kept), days } // assistens was left out
+  const calendar = [THU, FRI, SAT]
+  assert.deepEqual(keepArranged(plan, dates, kept, calendar), days)
+  // Another place goes where it fits, one that's gone is gone, and the order of the rest holds
+  const now = keepArranged(plan, dates, ['round-tower', 'superkilen', 'assistens', 'glyptotek'], calendar)
+  assert.deepEqual([...now.flat()].sort(), ['glyptotek', 'round-tower', 'superkilen'])
+  assert.deepEqual(now[0].filter((id) => id !== 'glyptotek'), ['superkilen', 'round-tower'])
+  // The whole trip moves
+  assert.deepEqual(keepArranged(plan, { start: '2027-06-01', end: '2027-06-03' }, kept, calendar), days)
+  // It starts a day later: each date keeps its own, and what was on the lost day finds room
+  const later = keepArranged(plan, { start: '2027-05-14', end: '2027-05-15' }, kept, [FRI, SAT])
+  assert.ok(later[0].includes('kings-garden'))
+  assert.deepEqual(later.flat().sort(), ['kings-garden', 'round-tower', 'superkilen'])
+  // It starts a day sooner, and the extra day has room for what was left out
+  const sooner = keepArranged(plan, { start: '2027-05-12', end: '2027-05-15' }, kept, [THU, THU, FRI, SAT])
+  assert.deepEqual(sooner[1].filter((id) => id !== 'assistens'), days[0])
+  assert.ok(sooner.flat().includes('assistens'))
 })

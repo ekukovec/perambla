@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { changePart, titleOfTrip } from './account.ts'
 import { cityOf } from './cities/index.ts'
-import { countDays, dayName, hasDates, clock } from './dates.ts'
+import { countDays, dayName, fromField, hasDates, toField } from './dates.ts'
 import { ways, type By, type Part, type Trip } from './trips.ts'
 import { journeyTo, lookUp } from './way.ts'
 
@@ -20,19 +20,14 @@ export default function WayForm({ trip, part }: { trip: Trip; part: Part }) {
   const [a, b] = [cityOf(from.city), cityOf(part.city)]
   const isSharedDay = from.dates.end >= part.dates.start
   const day = isEarly && !isSharedDay ? from.dates.end : part.dates.start
-  const toTime = (minutes?: number) => (minutes === undefined ? '' : clock(minutes).padStart(5, '0'))
 
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    const read = (name: string) => {
-      const time = String(data.get(name))
-      return time ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) : undefined
-    }
     const note = String(data.get('note')).trim()
     const early = isEarly && !isSharedDay
     changePart(trip, part, {
-      way: { from: from.id, by, leaves: read('leaves'), arrives: read('arrives'), ...(early && { early }), ...(note && { note }) },
+      way: { from: from.id, by, leaves: fromField(data.get('leaves')), arrives: fromField(data.get('arrives')), ...(early && { early }), ...(note && { note }) },
     })
     location.hash = '#trip'
   }
@@ -72,11 +67,11 @@ export default function WayForm({ trip, part }: { trip: Trip; part: Part }) {
         <div className="date-fields">
           <label>
             Leaves
-            <input type="time" name="leaves" defaultValue={toTime(way?.leaves)} />
+            <input type="time" name="leaves" defaultValue={toField(way?.leaves)} />
           </label>
           <label>
             Arrives
-            <input type="time" name="arrives" defaultValue={toTime(way?.arrives)} />
+            <input type="time" name="arrives" defaultValue={toField(way?.arrives)} />
           </label>
         </div>
         <label className="field">

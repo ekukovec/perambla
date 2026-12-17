@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { madeFor, mergeTrip, mergeTrips, moveDates, plain, readTrip, withoutUnused, type Part, type Trip } from './trips.ts'
+import { mergeTrip, mergeTrips, plain, readTrip, withoutUnused, type Part, type Trip } from './trips.ts'
 
 const part = (changes: Partial<Part> = {}): Part => ({
   id: 'p',
@@ -93,12 +93,15 @@ test('two people change the cities of a trip', () => {
   assert.equal(ids(mergeTrip(of(a, b), of({ ...a, dates: c.dates }, b), of(a, b))), 'ba')
 })
 
-test('days arranged by hand survive new dates, but not a different length', () => {
-  const dates = { start: '2100-01-01', end: '2100-01-02' }
-  const planned = part({ dates, kept: ['hart'], plan: { for: madeFor(dates, ['hart']), days: [[], ['hart']] } })
-  const moved = { ...planned, ...moveDates(planned, { start: '2027-05-14', end: '2027-05-15' }) }
-  assert.deepEqual(moved.plan, { for: madeFor(moved.dates, ['hart']), days: [[], ['hart']] })
-  assert.equal(moveDates(planned, { start: '2027-05-14', end: '2027-05-16' }).plan, undefined)
+test('times and notes are merged stop by stop, and cleaned', () => {
+  const base = trip('a', { kept: ['hart', 'glyptotek'], details: { hart: { time: 600, note: 'Window seat' }, glyptotek: { note: 'Free today' } } })
+  const mine = change(base, { details: { hart: { time: 660, note: 'Window seat' }, glyptotek: { note: 'Free today' } } })
+  const theirs = change(base, { details: { hart: { time: 600, note: 'Window seat' }, assistens: { time: 900 } } })
+  assert.deepEqual(readTrip(mergeTrip(base, mine, theirs))!.parts[0].details, { hart: { time: 660, note: 'Window seat' }, assistens: { time: 900 } })
+  assert.deepEqual(readTrip(mergeTrip(base, theirs, mine))!.parts[0].details, { hart: { time: 660, note: 'Window seat' }, assistens: { time: 900 } }, 'a note taken away stays away')
+  const read = (details: unknown) => readTrip(change(base, { details: details as Part['details'] }))!.parts[0].details
+  assert.deepEqual(read({ hart: { time: 1500 }, 'B d': { time: 5 }, glyptotek: { note: 'x'.repeat(2000), time: 0, extra: 1 }, assistens: {} }), { glyptotek: { time: 0, note: 'x'.repeat(1000) } })
+  assert.equal(read([]), undefined)
 })
 
 test('a trip keeps its city and the places that aren’t in a guide', () => {

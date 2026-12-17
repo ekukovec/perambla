@@ -52,7 +52,7 @@ export default function Publish({ trip, part }: { trip: Trip; part: Part }) {
       <h1>{trip.parts.length > 1 ? `Put ${cityOf(part.city).name} online` : 'Put this plan online'}</h1>
       <p className="prose">
         Anyone can then read it on the {cityOf(part.city).name} page and use it for their own trip. They see the places, the order of the
-        days, your first name and what you write here. Your dates, hotel and times stay private.
+        days, your first name and what you write here. Your dates, hotel, times, notes and own stops stay private.
       </p>
       {plan && (
         <div className="chosen">

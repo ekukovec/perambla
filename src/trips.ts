@@ -9,17 +9,17 @@ export type Leg = { walk: number; ferry: number; streets: string[]; path: Point[
 /** Where someone sleeps */
 export type Hotel = { name: string; at: [lat: number, lon: number] }
 
-/** A plan changed by hand. It only counts while the dates and kept places it was made `for` stay the same. */
+/**
+ * A plan changed by hand. `for` says which dates and kept places it was made for, so that plan.ts can tell what came
+ * or went since.
+ */
 export type Edited = { for: string; days: string[][] }
 
 /** What a plan is made `for` */
 export const madeFor = (dates: Dates, kept: string[]) => [dates.start, countDays(dates), ...[...kept].sort()].join(' ')
 
-/** New dates for a city. Days arranged by hand stay as they are, as long as there are as many. */
-export function moveDates({ dates: old, kept, plan }: Part, dates: Dates): Partial<Part> {
-  const stays = plan?.for === madeFor(old, kept) && countDays(old) === countDays(dates)
-  return { dates, ...(stays && { plan: { ...plan, for: madeFor(dates, kept) } }) }
-}
+/** What someone decided about one stop: when to be there, in minutes after midnight, and something to remember */
+export type Detail = { time?: number; note?: string }
 
 /** A plan for one city that its maker put online. It's a copy, so later changes to the trip don't show until it's published again. */
 export type Published = {
@@ -72,6 +72,8 @@ export type Part = {
   kept: string[]
   /** The places on this trip that aren't in a guide */
   added?: Added[]
+  /** By the id of the place */
+  details?: Record<string, Detail>
   hotel?: Hotel
   way?: Way
   /**
@@ -151,12 +153,24 @@ export function readTown({ name, country, at, zone, big }: Town): Town | undefin
 const MEALS = ['breakfast', 'lunch', 'drinks']
 
 function readAdded(value: unknown): Added | undefined {
-  const { id, name, kind, at, why, stay, outdoor, meal, open } = (value ?? {}) as Added
+  const { id, name, kind, at, why, stay, outdoor, meal, open, own, anywhere } = (value ?? {}) as Added
   const isValid =
     isId(id) && isName(name) && kinds.includes(kind) && isSpot(at) && typeof why === 'string' && why.length <= 500 &&
     Number.isInteger(stay) && stay >= 5 && stay <= 600 && (meal === undefined || MEALS.includes(meal)) && (open === undefined || isShort(open))
   if (!isValid) return
-  return { id, name, kind, at, why, stay, ...(outdoor === true && { outdoor }), ...(meal && { meal }), ...(open && { open }) }
+  return { id, name, kind, at, why, stay, ...(outdoor === true && { outdoor }), ...(meal && { meal }), ...(open && { open }), ...(own === true && { own }), ...(anywhere === true && { anywhere }) }
+}
+
+export const MAX_NOTE = 1000
+
+function readDetails(value: object): Part['details'] {
+  const details = Object.entries(value).flatMap(([id, detail]): [string, Detail][] => {
+    const { time, note } = (detail ?? {}) as Detail
+    if (!isId(id) || !isTime(time) || (note !== undefined && typeof note !== 'string')) return []
+    const read = { ...(time !== undefined && { time }), ...(note && { note: note.slice(0, MAX_NOTE) }) }
+    return Object.keys(read).length ? [[id, read]] : []
+  })
+  return details.length ? Object.fromEntries(details.slice(0, MAX_ADDED)) : undefined
 }
 
 function readGroup({ people, travel, invite }: Group): Group | undefined {
@@ -192,6 +206,7 @@ function readPart(value: unknown): Part | undefined {
   const way = part.way && readWay(part.way)
   const town = part.town && readTown(part.town)
   const added = Array.isArray(part.added) ? part.added.slice(0, MAX_ADDED).flatMap((place) => readAdded(place) ?? []) : []
+  const details = typeof part.details === 'object' && part.details ? readDetails(part.details) : undefined
   const isValid =
     isId(id) &&
     isId(city) &&
@@ -219,6 +234,7 @@ function readPart(value: unknown): Part | undefined {
     dates: { start: dates.start, end: dates.end },
     kept,
     ...(added.length > 0 && { added }),
+    ...(details && { details }),
     ...(hotel && { hotel }),
     ...(way && { way }),
     ...(arrive !== undefined && { arrive }),
@@ -285,6 +301,7 @@ function mergeList(base: string[], mine: string[], theirs: string[]) {
 
 /** Copies what changed here over what changed there */
 function take<T>(merged: T, base: T, mine: T, keys: readonly (keyof T)[]) {
+  // ponytail: two people who rearrange the same city at the same moment get the order of whoever saves last
   for (const key of keys) if (!same(mine[key], base[key])) merged[key] = mine[key]
 }
 
@@ -295,6 +312,10 @@ function mergePart(base: Part, mine: Part, theirs: Part): Part {
   // Nothing is ever taken out here, so that a place someone keeps always has its name
   const added = [...(theirs.added ?? []), ...(mine.added ?? []).filter(({ id }) => !theirs.added?.some((other) => other.id === id))]
   if (added.length) merged.added = withoutUnused(added, merged.kept)
+  // Stop by stop. One without anything left is dropped when it's read
+  const changed = Object.entries(mine.details ?? {}).filter(([id, detail]) => !same(detail, base.details?.[id]))
+  const cleared = Object.keys(base.details ?? {}).filter((id) => !mine.details?.[id])
+  if (changed.length || cleared.length) merged.details = { ...theirs.details, ...Object.fromEntries([...cleared.map((id) => [id, {}]), ...changed]) }
   merged.dismissed = mergeList(base.dismissed, mine.dismissed, theirs.dismissed)
   return merged
 }

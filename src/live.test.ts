@@ -121,3 +121,10 @@ test('forecast hours are read on the city clock', () => {
   )
   assert.deepEqual(wet, { '2027-05-14': [13], '2027-05-15': [20, 21, 22, 23], '2027-05-16': [0, 1] })
 })
+
+test('something with a fixed time isn’t moved for the rain', () => {
+  const wet = rain(12, 13, 14, 15)
+  const now = schedule(ids, THU)[2].arrive + 10
+  const booked = { ...THU, times: { 'kings-garden': schedule(ids, THU)[2].arrive } }
+  assert.equal(suggest(make(now, { wet, calendar: [booked, FRI] })), undefined)
+})

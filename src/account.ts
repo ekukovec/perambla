@@ -138,8 +138,8 @@ function withCopies(next: Part): Part {
   const missing = next.kept.flatMap((id) => {
     const place = placeOf(id)
     if (!place || place.layout || next.added?.some((other) => other.id === id)) return []
-    const { name, kind, at, why, stay, outdoor, meal, open } = place
-    return [{ id, name, kind, at, why, stay, ...(outdoor && { outdoor }), ...(meal && { meal }), ...(open && { open }) }]
+    const { name, kind, at, why, stay, outdoor, meal, open, own, anywhere } = place
+    return [{ id, name, kind, at, why, stay, ...(outdoor && { outdoor }), ...(meal && { meal }), ...(open && { open }), ...(own && { own }), ...(anywhere && { anywhere }) }]
   })
   return missing.length ? { ...next, added: withoutUnused([...(next.added ?? []), ...missing], next.kept) } : next
 }

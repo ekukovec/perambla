@@ -42,10 +42,14 @@ export type Place = {
   photo?: Photo
   /** Opening hours as someone else wrote them down. The planner can't read these, so `hours` says always. */
   open?: string
+  /** Added by someone on the trip */
+  own?: true
+  /** A stop of their own without an address: it happens wherever they are then. `at` is the city's centre */
+  anywhere?: true
 }
 
 /** A place that isn't from a guide: suggested for a city, or added by hand. Trips keep a copy of the ones they use. */
-export type Added = Pick<Place, 'id' | 'name' | 'kind' | 'at' | 'why' | 'stay' | 'outdoor' | 'meal' | 'open'>
+export type Added = Pick<Place, 'id' | 'name' | 'kind' | 'at' | 'why' | 'stay' | 'outdoor' | 'meal' | 'open' | 'own' | 'anywhere'>
 
 /** A city without a guide, as a trip keeps it */
 export type Town = {

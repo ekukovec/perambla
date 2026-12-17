@@ -11,7 +11,7 @@ import { MAX_KEPT, type Part, type Trip } from './trips.ts'
 type Props = { trip: Trip; part: Part; isVisitor: boolean }
 type Filter = Kind | 'All'
 
-const areaOf = (place: Place) => place.area || areaAt(cityWith(place.id).id, pointOf(place.id))
+const areaOf = (place: Place) => place.anywhere ? 'Your own stop' : place.area || areaAt(cityWith(place.id).id, pointOf(place.id))
 const describe = (place: Place) => [place.kind, areaOf(place)].filter(Boolean).join(' · ')
 
 /** What's in a city, as a list and on the map: our guide if there is one, then what others wrote about and whatever was added. */
@@ -225,7 +225,7 @@ function PlaceMap({ city, places, kept, selected, onSelect }: MapProps) {
           </svg>
           {places.map((place) => {
             const [x, y] = pointOf(place.id)
-            if (!isOnMap(map, [x, y])) return null
+            if (place.anywhere || !isOnMap(map, [x, y])) return null
             return (
               <button
                 key={place.id}
@@ -317,7 +317,7 @@ export function AddPlace({ trip, part }: { trip: Trip; part: Part }) {
     const [name, why, kind] = [String(data.get('name')).trim(), String(data.get('why')).trim(), data.get('kind') as Kind]
     if (!name) return
     const id = `${city.id}-${crypto.randomUUID().slice(0, 13)}`
-    learn(city.id, undefined, [{ id, name, kind, at: chosen!.at, why, ...guessVisit(kind, name) }])
+    learn(city.id, undefined, [{ id, name, kind, at: chosen!.at, why, own: true, ...guessVisit(kind, name) }])
     changePart(trip, part, { kept: [...part.kept, id] })
     location.hash = '#places'
   }

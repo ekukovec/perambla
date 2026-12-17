@@ -96,7 +96,9 @@ export function suggest(trip: TripNow): Suggestion | undefined {
       : undefined
   const ids = stops.slice(stays ? 1 : 0).map((stop) => stop.place.id)
   const asPlanned = schedule(ids, day, origin)
-  const problem = asPlanned.find((stop) => stop.closed || stop.late) ?? asPlanned.find((stop) => wetMinutes(stop, wet) >= 20)
+  // Something with a fixed time is booked, so it stays
+  const loose = asPlanned.filter((stop) => stop.fixed === undefined)
+  const problem = loose.find((stop) => stop.closed || stop.late) ?? loose.find((stop) => wetMinutes(stop, wet) >= 20)
   if (!problem) return
 
   const id = problem.place.id

@@ -136,6 +136,7 @@ export default function Today({ trip, part }: { trip: Trip; part: Part }) {
             </p>
             <h1>{current.place.name}</h1>
             {current.closed && <p className="closed">It’s closed at this time.</p>}
+            {part.details?.[current.place.id]?.note && <p className="own-note">{part.details[current.place.id].note}</p>}
             {current.late && !current.closed && <p className="closed">There’s no time for it before you leave.</p>}
             {isThere ? (
               following?.leg ? (
@@ -164,7 +165,7 @@ export default function Today({ trip, part }: { trip: Trip; part: Part }) {
               </button>
             )}
             <p className="moves">
-              {!isThere && (
+              {!isThere && !current.place.anywhere && (
                 <a className="quiet" href={directionsTo(current.place.at)} target="_blank" rel="noreferrer">
                   Open in Google Maps
                 </a>

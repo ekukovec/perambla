@@ -88,6 +88,10 @@ export function momentIn(date: string, minutes: number, zone: string) {
 
 const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
 
+/** For a time field, which says 09:05, and back */
+export const toField = (minutes?: number) => (minutes === undefined ? '' : clock(minutes).padStart(5, '0'))
+export const fromField = (time: FormDataEntryValue | null) => (time ? toMinutes(String(time)) : undefined)
+
 /** To see a day of the trip before it comes: /app?at=2027-05-14T13:20&rain=13-16. Nothing is saved. */
 export const preview = readPreview(globalThis.location?.search ?? '')
 

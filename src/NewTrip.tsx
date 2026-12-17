@@ -7,7 +7,7 @@ import { MAX_DAYS, addDays, countDays, daysFrom, formatRange, hasDates, someday,
 import type { City } from './places.ts'
 import { findTowns, simple, type FoundTown } from './towns.ts'
 import { paces, styleOf, travel, type Pace } from './travel.ts'
-import { MAX_PARTS, MAX_PEOPLE, datesOf, inOrder, moveDates, type Trip } from './trips.ts'
+import { MAX_PARTS, MAX_PEOPLE, datesOf, inOrder, type Trip } from './trips.ts'
 
 /** Any city in the world, the ones with a guide first */
 export function CityField({ onChoose }: { onChoose: (city: City) => void }) {
@@ -160,7 +160,7 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
       return setError(`${chosen[clash].city.name} starts before you leave ${chosen[clash - 1].city.name}. The last day in one city can be the first in the next, but not more.`)
     const parts = chosen.flatMap(({ id, city, dates }) => {
       const part = trip?.parts.find((part) => part.id === id)
-      if (part) return [{ ...part, ...moveDates(part, dates) }]
+      if (part) return [{ ...part, dates }]
       // Someone else can have taken it out in the meantime
       return before.some((part) => part.id === id) ? [] : [newPart(city.id, dates)]
     })

@@ -1,20 +1,22 @@
 import { cityWith, placeOf } from './cities/index.ts'
+import { addDays, countDays, type Dates } from './dates.ts'
 import { mapOf, onStreets, pointOf, toPoint, walkBetween } from './maps.ts'
 import type { Hours, Place } from './places.ts'
 import { travel } from './travel.ts'
-import type { Hotel, Leg } from './trips.ts'
+import type { Edited, Hotel, Leg } from './trips.ts'
 
 /**
  * What a day has to work with. Without dates there's no `weekday`. `end` is when they leave the city, if that's today. `stops` and `walk` are how the
- * person who made the trip likes to travel.
+ * person who made the trip likes to travel. `times` are when to be at places with a fixed time, by id, and `not` are
+ * the ones that belong on another day.
  */
-export type Day = { weekday?: number; start: number; end?: number; hotel?: Hotel; stops: number; walk: number }
+export type Day = { weekday?: number; start: number; end?: number; hotel?: Hotel; stops: number; walk: number; times?: Record<string, number>; not?: string[] }
 
 /**
  * Times are minutes after midnight. `leg` is the way here from the stop before, or from the hotel.
- * `late` means there's no time for it before leaving the city.
+ * `late` means there's no time for it before leaving the city. `missed` is how many minutes after its fixed time it is.
  */
-export type Stop = { place: Place; arrive: number; leave: number; closed: boolean; late: boolean; leg?: Leg; cost: number }
+export type Stop = { place: Place; arrive: number; leave: number; closed: boolean; late: boolean; fixed?: number; missed: number; leg?: Leg; cost: number }
 
 /** Stands in for a place id */
 export const HOTEL = 'hotel'
@@ -39,7 +41,7 @@ onStreets(() => {
 })
 
 export function legBetween(from: string, to: string, hotel?: Hotel): Leg {
-  if (from === to) return { walk: 0, ferry: 0, streets: [], path: [] }
+  if (from === to || placeOf(from)?.anywhere || placeOf(to)?.anywhere) return { walk: 0, ferry: 0, streets: [], path: [] }
   const key = [from, to, (from === HOTEL || to === HOTEL) && hotel?.at].join('|')
   const known = legs.get(key)
   if (known) return known
@@ -73,8 +75,10 @@ export const minutesOf = ({ walk, ferry }: Leg) => walk + (ferry && ferry + FERR
 const minutesHome = (id: string, { hotel }: Day) => (hotel ? minutesOf(legBetween(id, HOTEL, hotel)) : 0)
 
 /** The walk back to the hotel after the last stop */
-export const wayBack = (stops: Stop[], { hotel }: Day) =>
-  hotel && stops.length ? legBetween(stops.at(-1)!.place.id, HOTEL, hotel) : undefined
+export function wayBack(stops: Stop[], { hotel }: Day) {
+  const last = stops.findLast(({ place }) => !place.anywhere)
+  return hotel && last ? legBetween(last.place.id, HOTEL, hotel) : undefined
+}
 
 /** Where and when a day continues from. Without a hotel, it starts at the first stop. */
 export type Origin = { id?: string; leave: number }
@@ -84,23 +88,28 @@ export const startOf = ({ start, hotel }: Day): Origin => ({ id: hotel && HOTEL,
 function nextStop(before: Stop[], id: string, day: Day, origin: Origin): Stop {
   const place = placeOf(id)!
   const previous = before.at(-1)
-  const last = previous ? { id: previous.place.id, leave: previous.leave } : origin
-  const leg = last.id && last.id !== id ? legBetween(last.id, id, day.hotel) : undefined
+  // A stop without an address is wherever they are, so the walk is from the one before that
+  const from = before.findLast((stop) => !stop.place.anywhere)?.place.id ?? origin.id
+  const last = { id: from, leave: previous?.leave ?? origin.leave }
+  const leg = last.id && last.id !== id && !place.anywhere ? legBetween(last.id, id, day.hotel) : undefined
   const minutes = leg ? minutesOf(leg) : 0
   const ready = roundUp(last.leave + minutes)
   const hours = hoursOn(place, day.weekday)
-  const arrive = hours ? Math.max(ready, hours[0] * 60) : ready
+  const fixed = day.times?.[id]
+  const arrive = fixed !== undefined ? Math.max(ready, fixed) : hours ? Math.max(ready, hours[0] * 60) : ready
   const leave = arrive + place.stay
-  let cost = minutes + (arrive - ready) / 2 + Math.max(0, leave - DAY_END) * 2
+  // Time before something booked is free time, and an evening that someone chose is fine
+  const missed = fixed === undefined ? 0 : arrive - fixed
+  let cost = minutes + (fixed === undefined ? (arrive - ready) / 2 + Math.max(0, leave - DAY_END) * 2 : missed * 5)
   // Longer than they like to walk: possible, but only if it saves a lot elsewhere
   if (leg) cost += Math.max(0, leg.walk - day.walk) * 2
-  if (place.meal) {
+  if (place.meal && fixed === undefined) {
     const [from, to] = MEAL_TIMES[place.meal]
     if (arrive < from || arrive > to) cost += 40
     if (before.some((stop) => stop.place.meal === place.meal)) cost += 60
   }
   const late = day.end !== undefined && leave + minutesHome(id, day) > day.end
-  return { place, arrive, leave, closed: !hours || leave > hours[1] * 60, late, leg, cost }
+  return { place, arrive, leave, closed: !hours || arrive < hours[0] * 60 || (hours[1] < 24 && leave > hours[1] * 60), late, ...(fixed !== undefined && { fixed }), missed, leg, cost }
 }
 
 export function schedule(ids: string[], day: Day, origin = startOf(day)): Stop[] {
@@ -113,10 +122,14 @@ export const walkingMinutes = (stops: Stop[], day: Day) =>
   stops.reduce((sum, stop) => sum + (stop.leg?.walk ?? 0), wayBack(stops, day)?.walk ?? 0)
 
 /** "Minutes of annoyance" for the way back to the hotel */
-export const costHome = (stops: Stop[], day: Day) => (stops.length ? minutesHome(stops.at(-1)!.place.id, day) : 0)
+export function costHome(stops: Stop[], day: Day) {
+  const back = wayBack(stops, day)
+  return back ? minutesOf(back) : 0
+}
 
 /** The cheapest order for one day in which everything is open, or undefined if there is none. */
 export function bestOrder(ids: string[], day: Day) {
+  if (day.not?.some((id) => ids.includes(id))) return
   let best: { ids: string[]; cost: number } | undefined
   const visit = (stops: Stop[], rest: string[], cost: number) => {
     if (best && cost >= best.cost) return
@@ -126,7 +139,8 @@ export function bestOrder(ids: string[], day: Day) {
     }
     for (const id of rest) {
       const stop = nextStop(stops, id, day, startOf(day))
-      if (!stop.closed && !stop.late && stop.leave <= LATEST) visit([...stops, stop], rest.filter((other) => other !== id), cost + stop.cost)
+      const isPossible = stop.fixed !== undefined || (!stop.closed && stop.leave <= LATEST)
+      if (isPossible && !stop.late) visit([...stops, stop], rest.filter((other) => other !== id), cost + stop.cost)
     }
   }
   visit([], ids, 0)
@@ -257,6 +271,42 @@ export function improveStepByStep(ids: string[], calendar: Day[]): string[][] {
   return days.map((list, day) => plan(list, day).ids)
 }
 
+const annoyance = (stops: Stop[], day: Day) => stops.reduce((sum, stop) => sum + stop.cost + (stop.closed || stop.late ? 500 : 0), costHome(stops, day))
+
+/** A day with one more stop, where it fits best. The others keep their order. */
+export function putIn(ids: string[], id: string, day: Day): string[] {
+  const options = Array.from({ length: ids.length + 1 }, (_, i) => ids.toSpliced(i, 0, id))
+  const cost = (list: string[]) => annoyance(schedule(list, day), day)
+  return options.reduce((best, option) => (cost(option) < cost(best) ? option : best))
+}
+
+/**
+ * The days that someone arranged by hand, after places or days came or went. What they arranged stays. New places, and
+ * the ones from a day that's gone, go where they fit. What was left out before stays out, unless there are more days now.
+ */
+export function keepArranged({ for: before, days: old }: Edited, dates: Dates, kept: string[], calendar: Day[]): string[][] {
+  const [start, count, ...known] = before.split(' ')
+  // A trip that moved keeps its days. One that got longer or shorter keeps what was on each date
+  const shift = Number(count) === calendar.length || Number.isNaN(Date.parse(start)) ? 0 : countDays({ start, end: dates.start }) - 1
+  const isSameTrip = shift < old.length && addDays(start, shift) === dates.start && shift > -calendar.length
+  const days = calendar.map((_, i) => (old[i + (isSameTrip ? shift : 0)] ?? []).filter((id) => kept.includes(id)))
+  const wasLeftOut = (id: string) => calendar.length <= Number(count) && known.includes(id) && !old.flat().includes(id)
+  for (const id of kept) {
+    if (days.flat().includes(id) || wasLeftOut(id)) continue
+    const options = days.flatMap((ids, i) => {
+      if (ids.length >= calendar[i].stops) return []
+      const next = putIn(ids, id, calendar[i])
+      const stop = schedule(next, calendar[i]).find(({ place }) => place.id === id)!
+      if (stop.closed || stop.late || stop.leave > LATEST) return []
+      return [{ i, next, cost: annoyance(schedule(next, calendar[i]), calendar[i]) - annoyance(schedule(ids, calendar[i]), calendar[i]) + 8 * ids.length }]
+    })
+    if (!options.length) continue
+    const { i, next } = options.reduce((best, option) => (option.cost < best.cost ? option : best))
+    days[i] = next
+  }
+  return days
+}
+
 export type Swap = { place: Place; days: string[][]; minutes: number; fromDay?: number }
 
 /** Places that could take over one stop, nearest first. One from another day trades places with it. */
@@ -264,10 +314,11 @@ export function swapsFor(days: string[][], day: number, stop: number, calendar: 
   const isOpen = (ids: string[], d: number) => schedule(ids, calendar[d]).every((s) => !s.closed && !s.late)
   const { places, town } = cityWith(days[day][stop])
   // Guides were chosen by hand. Anywhere else there can be a hundred, so a museum is swapped for something to see
-  const inPlan = days.flat().map((id) => placeOf(id)!)
+  // What someone added or booked stays where it is
+  const inPlan = days.flat().map((id) => placeOf(id)!).filter(({ id }) => calendar[day].times?.[id] === undefined)
   const others = town ? places.filter(({ kind }) => kind === placeOf(days[day][stop])!.kind) : places
   return [...new Set([...others, ...inPlan])]
-    .filter((place) => !days[day].includes(place.id))
+    .filter((place) => !place.own && !days[day].includes(place.id))
     .map((place) => {
       const old = days[day][stop]
       const fromDay = days.findIndex((ids) => ids.includes(place.id))

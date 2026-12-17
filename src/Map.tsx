@@ -35,7 +35,7 @@ export function Map({ city: id, stops, walkTo, here, hotel, back }: Props) {
   }, [])
 
   const isShown = (i: number) => walkTo === undefined || i === walkTo
-  const points = stops.filter((_, i) => isShown(i)).flatMap((stop) => [pointOf(stop.place.id), ...(stop.leg?.path ?? [])])
+  const points = stops.filter((stop, i) => isShown(i) && !stop.place.anywhere).flatMap((stop) => [pointOf(stop.place.id), ...(stop.leg?.path ?? [])])
   if (hotel && walkTo === undefined) points.push(toPoint(city, hotel.at))
   if (back) points.push(...back.path)
   if (!points.length) points.push(Object.values(city.places)[0] ?? [city.size[0] / 2, city.size[1] / 2])
@@ -93,7 +93,7 @@ export function Map({ city: id, stops, walkTo, here, hotel, back }: Props) {
             <path className="roof" d="M-6 0 0-6 6 0M-4 0V5H4V0" />
           </g>
         )}
-        {markers.map(([x, y], i) => (
+        {markers.map(([x, y], i) => !stops[i].place.anywhere && (
           <g key={stops[i].place.id} className={isShown(i) ? undefined : 'other'} transform={`translate(${x} ${y}) scale(${scale})`}>
             <rect className="marker" x={-MARKER / 2} y={-MARKER / 2} width={MARKER} height={MARKER} />
             <text className="number" y={4}>
