@@ -11,6 +11,17 @@ A city break companion: choose what to see, get a walkable plan for each day, an
 
 Every trip works for one person. Inviting others is optional.
 
+## Run it
+
+```bash
+npm install
+npm run dev            # on this computer
+npm run dev -- --host  # also on your phone, over the same Wi-Fi
+npm test
+```
+
+Places and photo credits are in `src/places.ts`. The original screens are in `design/`.
+
 ## Roadmap
 
 - [ ] **Prototype:** Copenhagen only, with place cards, picks and an automatic day plan on a map
