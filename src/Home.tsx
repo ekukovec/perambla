@@ -1,25 +1,33 @@
-import { describeGroup, openTrip } from './account.ts'
+import { describeGroup, openPart, openTrip, titleOfTrip } from './account.ts'
 import { CityPhoto } from './CityPhoto.tsx'
 import { cities, cityOf } from './cities/index.ts'
 import { countDays, formatRange, hasDates } from './dates.ts'
 import { CityField } from './NewTrip.tsx'
 import { NewPlans } from './Plans.tsx'
-import type { Trip } from './trips.ts'
+import { datesOf, type Trip } from './trips.ts'
 
-function countDown({ dates }: Trip, today: string) {
+function countDown(trip: Trip, today: string) {
+  const dates = datesOf(trip)
   if (!hasDates(dates)) return formatRange(dates)
   const days = countDays({ start: today, end: dates.start }) - 1
   return days < 1 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`
 }
 
 /** What a trip still needs, the most useful first */
-function toDo({ city, dates, kept, hotel, people, group }: Trip) {
-  const { name } = cityOf(city)
+function toDo({ parts, people, group }: Trip) {
+  const inCities = parts.map(({ id, city, kept, hotel, way }, i) => {
+    const { name } = cityOf(city)
+    return {
+      places: !kept.length && { text: `Choose places for ${name}`, href: '#places', part: id },
+      hotel: !hotel && kept.length > 0 && { text: `Add your hotel in ${name}`, href: '#stay', part: id },
+      way: i > 0 && way?.from !== parts[i - 1].id && { text: `Add how you get to ${name}`, href: '#way', part: id },
+    }
+  })
   return [
-    !kept.length && { text: `Choose places for ${name}`, href: '#places' },
-    !hasDates(dates) && { text: 'Choose your dates', href: '#change' },
-    !hotel && kept.length > 0 && { text: `Add your hotel in ${name}`, href: '#stay' },
-    !group && people && people.adults + people.children > 1 && { text: 'Plan it with the others', href: '#together' },
+    ...inCities.map(({ places }) => places),
+    !hasDates(datesOf({ parts })) && { text: 'Choose your dates', href: '#change', part: '' },
+    ...inCities.flatMap(({ way, hotel }) => [way, hotel]),
+    !group && people && people.adults + people.children > 1 && { text: 'Plan it with the others', href: '#together', part: '' },
   ]
     .filter((item) => !!item)
     .slice(0, 2)
@@ -43,7 +51,7 @@ export function Home({ next, today }: { next?: Trip; today: string }) {
         </aside>
       </main>
     )
-  const city = cityOf(next.city)
+  const city = cityOf(next.parts[0].city)
   const group = describeGroup(next)
   const tasks = toDo(next)
   const open = () => openTrip(next.id)
@@ -52,7 +60,7 @@ export function Home({ next, today }: { next?: Trip; today: string }) {
       <section className="next-trip">
         <a href="#trip" onClick={open}>
           <CityPhoto city={city} />
-          <h1>{city.name}</h1>
+          <h1>{titleOfTrip(next)}</h1>
           <p className="note">
             {countDown(next, today)}
             {group && `, ${group.replace('With', 'with')}`}
@@ -60,9 +68,16 @@ export function Home({ next, today }: { next?: Trip; today: string }) {
         </a>
         {tasks.length > 0 && (
           <ul className="to-do">
-            {tasks.map(({ text, href }) => (
-              <li key={href}>
-                <a className="quiet" href={href} onClick={open}>
+            {tasks.map(({ text, href, part }) => (
+              <li key={text}>
+                <a
+                  className="quiet"
+                  href={href}
+                  onClick={() => {
+                    open()
+                    if (part) openPart(part)
+                  }}
+                >
                   {text}
                 </a>
               </li>

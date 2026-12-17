@@ -16,7 +16,7 @@ export const daysFrom = (start: string, days: number): Dates => ({ start, end: a
 /** A trip without dates starts here. Only its number of days counts, it sorts last, and it's never today. */
 const SOMEDAY = '2100-01-01'
 export const someday = (days: number) => daysFrom(SOMEDAY, days)
-export const hasDates = ({ start }: Dates) => start !== SOMEDAY
+export const hasDates = ({ start }: Dates) => start < SOMEDAY
 
 export const isDates = (d: unknown): d is Dates => {
   const days = countDays((d ?? {}) as Dates)
@@ -49,7 +49,8 @@ export const formatMonth = (date: string) => format({ month: 'long', year: 'nume
 
 /** A day of a trip: 'Friday 14', or 'Day 1' while there are no dates */
 export const dayName = (dates: Dates, index: number, weekday: 'long' | 'short' = 'long') => {
-  if (!hasDates(dates)) return `Day ${index + 1}`
+  // Days count on from one city to the next
+  if (!hasDates(dates)) return `Day ${countDays({ start: SOMEDAY, end: dates.start }) + index}`
   const date = new Date(addDays(dates.start, index))
   return `${format({ weekday }).format(date)} ${date.getUTCDate()}`
 }
@@ -68,10 +69,21 @@ export const lengthInWords = (dates: Dates) => daysInWords(countDays(dates))
 
 export const today = () => new Date().toISOString().slice(0, 10)
 
+/** Such as 9:05 */
+export const clock = (minutes: number) =>
+  `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
+
 /** A moment as date and minutes after midnight on a city's own clock, or on this device's. */
 export function cityTime(moment: Date, zone?: string) {
   const text = moment.toLocaleString('sv-SE', { timeZone: zone }) // 2027-05-14 13:20:00
   return { date: text.slice(0, 10), minutes: toMinutes(text.slice(11)) }
+}
+
+/** The moment when a city's own clock shows this */
+export function momentIn(date: string, minutes: number, zone: string) {
+  const asIfUtc = Date.parse(date) + minutes * 60_000
+  const there = cityTime(new Date(asIfUtc), zone)
+  return new Date(2 * asIfUtc - Date.parse(there.date) - there.minutes * 60_000)
 }
 
 const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))

@@ -12,8 +12,8 @@ const OFFLINE = 'That needs an internet connection. Try again when you’re onli
 export function Profile({ user, trips }: { user: User; trips: Trip[] }) {
   const [error, setError] = useState('')
   const { start, stops } = user.travel ?? usual
-  const past = activeTrips(trips).filter((trip) => trip.kept.length > 0 && trip.dates.end < cityNow().date)
-  const visited = [...new Set(past.map((trip) => trip.city))].map(cityOf)
+  const past = activeTrips(trips).flatMap(({ parts }) => parts).filter(({ kept, dates }) => kept.length > 0 && dates.end < cityNow().date)
+  const visited = [...new Set(past.map(({ city }) => city))].map(cityOf)
   const names = new Intl.ListFormat('en-GB').format(visited.map((city) => city.name))
   return (
     <main className="profile">

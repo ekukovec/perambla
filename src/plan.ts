@@ -31,7 +31,12 @@ export const hoursOn = ({ hours }: Pick<Place, 'hours'>, weekday?: number): Hour
 const reversed = (leg: Leg): Leg => ({ ...leg, streets: [...leg.streets].reverse(), path: [...leg.path].reverse() })
 
 const legs = new Map<string, Leg>()
-onStreets(() => legs.clear())
+/** Plans that were made already, because more than one screen asks for the same one */
+const plans = new Map<string, string[][]>()
+onStreets(() => {
+  legs.clear()
+  plans.clear()
+})
 
 export function legBetween(from: string, to: string, hotel?: Hotel): Leg {
   if (from === to) return { walk: 0, ferry: 0, streets: [], path: [] }
@@ -130,10 +135,16 @@ export function bestOrder(ids: string[], day: Day) {
 
 /** Splits places over the days, for the least total cost. Anything that can't fit is left out. */
 export function planDays(ids: string[], trip: Day[]): string[][] {
+  const key = JSON.stringify([ids, trip])
+  const known = plans.get(key)
+  if (known) return known
   // On a long trip there's nothing left for the last days, so they don't need to be tried
   const calendar = trip.slice(0, ids.length + 7)
   const planned = ids.length <= 13 ? tryEverySplit(ids, calendar) : improveStepByStep(ids, calendar)
-  return trip.map((_, i) => planned[i] ?? [])
+  const days = trip.map((_, i) => planned[i] ?? [])
+  if (plans.size > 100) plans.clear()
+  plans.set(key, days)
+  return days
 }
 
 // Squaring evens out the days; the small extra puts a spare day at the end
@@ -274,9 +285,6 @@ export function swapsFor(days: string[][], day: number, stop: number, calendar: 
     .sort((a, b) => a.minutes - b.minutes)
     .slice(0, 4)
 }
-
-export const clock = (minutes: number) =>
-  `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
 
 export function describeLeg({ walk, ferry }: Leg) {
   if (ferry) return `${walk} min walk and ${ferry} min on the harbour bus`

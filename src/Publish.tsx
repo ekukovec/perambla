@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { problem, publish, readPlans, saveMe, unpublish, useAccount } from './account.ts'
+import { problem, publish, readPlans, saveMe, titleOfTrip, unpublish, useAccount } from './account.ts'
 import { cityOf, placeOf } from './cities/index.ts'
 import { NameField } from './Profile.tsx'
-import { MAX_INTRO, same, type Published, type Trip } from './trips.ts'
+import { MAX_INTRO, same, type Part, type Published, type Trip } from './trips.ts'
 import { usePlan } from './usePlan.ts'
 
 const STATUS = {
@@ -12,10 +12,10 @@ const STATUS = {
 }
 
 /** Puts a plan online, or takes it off again. */
-export default function Publish({ trip }: { trip: Trip }) {
+export default function Publish({ trip, part }: { trip: Trip; part: Part }) {
   const user = useAccount().user!
   // Only places from our own guide, because anything else would have to be checked first
-  const all = usePlan(trip).days
+  const all = usePlan(trip, part).days
   const days = all.map((ids) => ids.filter((id) => placeOf(id)?.layout)).filter((ids) => ids.length > 0)
   const isPart = all.flat().length > days.flat().length
   const [plan, setPlan] = useState<Published | null>()
@@ -28,11 +28,11 @@ export default function Publish({ trip }: { trip: Trip }) {
     setBusy(false)
   }
   useEffect(() => {
-    readPlans({ trip: trip.id }).then(
+    readPlans({ trip: trip.id, part: part.id }).then(
       ([found]) => setPlan(found ?? null),
       (status) => setError(problem(status, 'That didn’t load. Try again in a moment.')),
     )
-  }, [trip.id])
+  }, [trip.id, part.id])
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -40,18 +40,18 @@ export default function Publish({ trip }: { trip: Trip }) {
     const name = data.get('name')
     void attempt(async () => {
       if (name !== null) await saveMe({ name: String(name).trim() })
-      return publish(trip, String(data.get('intro')).trim(), days)
+      return publish(trip, part, String(data.get('intro')).trim(), days)
     })
   }
 
   return (
     <main className="settings publish">
       <a className="back" href="#trip">
-        {cityOf(trip.city).name}
+        {titleOfTrip(trip)}
       </a>
-      <h1>Put this plan online</h1>
+      <h1>{trip.parts.length > 1 ? `Put ${cityOf(part.city).name} online` : 'Put this plan online'}</h1>
       <p className="prose">
-        Anyone can then read it on the {cityOf(trip.city).name} page and use it for their own trip. They see the places, the order of the
+        Anyone can then read it on the {cityOf(part.city).name} page and use it for their own trip. They see the places, the order of the
         days, your first name and what you write here. Your dates, hotel and times stay private.
       </p>
       {plan && (
@@ -89,7 +89,7 @@ export default function Publish({ trip }: { trip: Trip }) {
               type="button"
               className="quiet"
               disabled={isBusy}
-              onClick={() => void attempt(() => unpublish(trip).then(() => null))}
+              onClick={() => void attempt(() => unpublish(trip, part).then(() => null))}
             >
               Take it offline
             </button>

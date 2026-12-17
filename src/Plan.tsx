@@ -1,30 +1,32 @@
 import { useEffect, useState } from 'react'
+import { openPart, titleOfTrip } from './account.ts'
 import { cityOf, cityWith, placeOf } from './cities/index.ts'
-import { cityNow, dayName, hasDates, weekday } from './dates.ts'
+import { cityNow, dayName, hasDates, weekday, clock } from './dates.ts'
 import { Map } from './Map.tsx'
 import { areaAt, pointOf } from './maps.ts'
-import { clock, describeLeg, hoursOn, minutesOf, roundUp, schedule, startOf, swapsFor, walkingMinutes, wayBack, type Stop, type Swap } from './plan.ts'
-import type { Trip } from './trips.ts'
+import { describeLeg, hoursOn, minutesOf, roundUp, schedule, startOf, swapsFor, walkingMinutes, wayBack, type Stop, type Swap } from './plan.ts'
+import type { Part, Trip } from './trips.ts'
 import { suggestPlaces } from './suggestions.ts'
 import { useOffline, usePlan } from './usePlan.ts'
+import { notesFor } from './way.ts'
 
-export default function Plan({ trip, startDay }: { trip: Trip; startDay: number }) {
+export default function Plan({ trip, part, startDay }: { trip: Trip; part: Part; startDay: number }) {
   const [chosen, setDay] = useState(startDay)
   const [swapping, setSwapping] = useState<string>()
   const [rearranging, setRearranging] = useState(false)
-  const { kept, days, dayDates, calendar, setDays } = usePlan(trip)
+  const { kept, days, dayDates, calendar, setDays } = usePlan(trip, part)
   const offline = useOffline()
 
   // Someone else can make the trip shorter while a later day is open
   const day = Math.min(chosen, days.length - 1)
   const ids = days[day]
-  const { hotel } = trip
+  const { hotel, dates } = part
   const today = calendar[day]
   const stops = schedule(ids, today)
   const walking = walkingMinutes(stops, today)
   const back = wayBack(stops, today)
   const left = kept.filter((id) => !days.flat().includes(id)).map((id) => placeOf(id)!)
-  const city = cityOf(trip.city)
+  const city = cityOf(part.city)
   // To have something to swap with. Without a connection, that's only what is on the trip already
   useEffect(() => void (city.town && suggestPlaces(city.id).catch(() => {})), [city])
 
@@ -49,28 +51,36 @@ export default function Plan({ trip, startDay }: { trip: Trip; startDay: number 
   return (
     <main className="plan">
       <a className="on-map" href="#trip">
-        {city.name}
+        {titleOfTrip(trip)}
       </a>
-      <Map city={trip.city} stops={stops} hotel={hotel} back={back} />
+      <Map city={city.id} stops={stops} hotel={hotel} back={back} />
       <div className="day">
         <div className="plan-nav">
           <div className="filters" role="group" aria-label="Choose a day">
             {dayDates.map((date, i) => (
-              <button key={date} aria-pressed={i === day} aria-label={dayName(trip.dates, i)} onClick={() => openDay(i)}>
-                {dayName(trip.dates, i, 'short')}
+              <button key={date} aria-pressed={i === day} aria-label={dayName(dates, i)} onClick={() => openDay(i)}>
+                {dayName(dates, i, 'short')}
               </button>
             ))}
           </div>
         </div>
         <header className="day-head">
-          <h1>{hasDates(trip.dates) ? weekday(dayDates[day]) : dayName(trip.dates, day)}</h1>
+          <h1>{hasDates(dates) ? weekday(dayDates[day]) : dayName(dates, day)}</h1>
           <p className="note">
             {stops.length === 0
               ? 'Nothing planned yet.'
               : `${count(stops.length, 'stop')}${walking ? `, ${count(walking, 'minute')} of walking` : ''}`}
           </p>
-          {day === 0 && trip.arrive !== undefined && <p className="note">You’re in the city from {clock(trip.arrive)}.</p>}
-          {today.end !== undefined && <p className="note">You leave the city at {clock(today.end)}.</p>}
+          {notesFor(trip, part, dayDates[day]).map(({ text, isOpen, to }) => (
+            <p key={text} className="note">
+              {text}{' '}
+              {isOpen && (
+                <a href="#way" onClick={() => openPart(to)}>
+                  Add the times
+                </a>
+              )}
+            </p>
+          ))}
         </header>
         <ol className="timeline">
           {hotel && stops.length > 0 && (
@@ -117,7 +127,7 @@ export default function Plan({ trip, startDay }: { trip: Trip; startDay: number 
                   {swapping === stop.place.id && (
                     <Swaps
                       swaps={swapsFor(days, day, i, calendar)}
-                      dayName={(index) => dayName(trip.dates, index)}
+                      dayName={(index) => dayName(dates, index)}
                       onSwap={(choice) => swap(stop.place.id, choice)}
                     />
                   )}
@@ -167,7 +177,7 @@ export default function Plan({ trip, startDay }: { trip: Trip; startDay: number 
           <p>
             {city.town
               ? 'We don’t know the opening hours here, so check them before you go.'
-              : hasDates(trip.dates)
+              : hasDates(dates)
               ? 'Opening hours can differ on public holidays, so check before you go.'
               : 'Once you choose your dates, the plan takes the opening hours of each day into account.'}
           </p>

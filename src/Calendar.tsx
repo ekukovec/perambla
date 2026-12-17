@@ -6,11 +6,13 @@ type Props = {
   onChange: (dates: Dates) => void
   /** With a fixed number of days, one tap on the first day is enough. */
   length?: number
+  /** The day to show first, while there are no dates */
+  near?: string
 }
 
 /** The first tap is the first day, the second tap the last one. After that it starts again. */
-export function Calendar({ dates, onChange, length }: Props) {
-  const [month, setMonth] = useState(() => (dates?.start ?? today()).slice(0, 7))
+export function Calendar({ dates, onChange, length, near }: Props) {
+  const [month, setMonth] = useState(() => (dates?.start ?? near ?? today()).slice(0, 7))
   const [isEndNext, setEndNext] = useState(false)
   const first = `${month}-01`
   const next = addDays(first, 31).slice(0, 7)

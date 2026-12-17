@@ -1,6 +1,5 @@
 import {
   bestOrder,
-  clock,
   costHome,
   hoursOn,
   schedule,
@@ -12,7 +11,7 @@ import {
 import { placeOf } from './cities/index.ts'
 import { mapOf, roughMinutes, toPoint } from './maps.ts'
 import type { Cafe, City, Hours, Place } from './places.ts'
-import { weekday } from './dates.ts'
+import { weekday, clock } from './dates.ts'
 import type { Point, Progress } from './trips.ts'
 
 /** Hours of the day (0 to 23) with rain, for one date. */

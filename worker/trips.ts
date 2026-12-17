@@ -59,14 +59,19 @@ async function saveTrip(db: D1Database, user: string, trip: Trip): Promise<boole
       db.prepare('DELETE FROM member WHERE owner = ? AND trip = ?').bind(user, trip.id),
       db.prepare('DELETE FROM published WHERE owner = ? AND trip = ?').bind(user, trip.id),
     ])
+  // A plan can't stay online when nobody can get to it any more to take it off
+  const gone = now.parts.filter(({ id }) => !next.deleted && !next.parts.some((part) => part.id === id))
+  if (gone.length)
+    await db.batch(gone.map(({ id }) => db.prepare('DELETE FROM published WHERE owner = ? AND trip = ? AND part = ?').bind(row.owner, trip.id, id)))
   return true
 }
 
 /** The columns `updated` and `data`. A deleted trip keeps only a marker for the other devices. */
 function content(trip: Trip): [number, string] {
   const updated = Math.min(trip.updated, Date.now())
-  const { id, city, dates, deleted } = trip
-  const marker = { id, city, dates, kept: [], plan: null, progress: null, dismissed: [], updated, deleted }
+  const { id, parts, deleted } = trip
+  const [{ id: part, city, dates }] = parts
+  const marker = { id, parts: [{ id: part, city, dates, kept: [], plan: null, progress: null, dismissed: [] }], updated, deleted }
   return [updated, JSON.stringify(deleted ? marker : { ...trip, updated })]
 }
 
@@ -144,8 +149,13 @@ const findInvite = async (db: D1Database, secret: unknown) =>
 export async function readInvite(db: D1Database, secret: unknown) {
   const row = await findInvite(db, secret)
   if (!row) return 404
-  const { city, town, dates, kept }: Trip = JSON.parse(row.data)
-  return { id: row.id, name: row.name, city, town, dates, kept: kept.length }
+  const { parts } = readTrip(JSON.parse(row.data))!
+  return {
+    id: row.id,
+    name: row.name,
+    parts: parts.map(({ city, town, dates }) => ({ city, town, dates })),
+    kept: parts.reduce((sum, { kept }) => sum + kept.length, 0),
+  }
 }
 
 export async function join(db: D1Database, user: string, secret: unknown) {

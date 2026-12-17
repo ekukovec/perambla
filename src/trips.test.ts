@@ -1,77 +1,101 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { madeFor, mergeTrip, mergeTrips, moveDates, plain, readTrip, withoutUnused, type Trip } from './trips.ts'
+import { madeFor, mergeTrip, mergeTrips, moveDates, plain, readTrip, withoutUnused, type Part, type Trip } from './trips.ts'
 
-const trip = (id: string, changes: Partial<Trip> = {}): Trip => ({
-  id,
+const part = (changes: Partial<Part> = {}): Part => ({
+  id: 'p',
   city: 'copenhagen',
   dates: { start: '2027-05-14', end: '2027-05-16' },
   kept: [],
   plan: null,
   progress: null,
   dismissed: [],
-  updated: 1,
   ...changes,
 })
+const trip = (id: string, changes: Partial<Part> = {}, more: Partial<Trip> = {}): Trip => ({ id, parts: [part(changes)], updated: 1, ...more })
+/** Something else about its first city */
+const change = (trip: Trip, changes: Partial<Part>, updated = trip.updated): Trip => ({ ...trip, updated, parts: trip.parts.with(0, { ...trip.parts[0], ...changes }) })
+const copy = (value: unknown) => JSON.parse(JSON.stringify(value))
 const dirty = { dirty: true, updated: 2 }
 
 test('two people change the same trip, and nothing gets lost', () => {
   const base = trip('a', { kept: ['hart', 'glyptotek'], arrive: 600 })
   const dates = { start: '2027-05-13', end: '2027-05-16' }
-  const mine = { ...base, kept: ['glyptotek', 'round-tower'], depart: 1020, updated: 5 }
-  const theirs = { ...base, kept: ['hart', 'glyptotek', 'assistens'], dates, arrive: undefined, updated: 3 }
-  const merged = { ...base, kept: ['glyptotek', 'assistens', 'round-tower'], dates, arrive: undefined, depart: 1020, updated: 5 }
+  const mine = change(base, { kept: ['glyptotek', 'round-tower'], depart: 1020 }, 5)
+  const theirs = change(base, { kept: ['hart', 'glyptotek', 'assistens'], dates, arrive: undefined }, 3)
+  const merged = change(base, { kept: ['glyptotek', 'assistens', 'round-tower'], dates, arrive: undefined, depart: 1020 }, 5)
   assert.deepEqual(mergeTrip(base, mine, theirs), merged)
   assert.deepEqual(mergeTrip(base, mine, merged), merged, 'sending it twice changes nothing')
   // Both changed the same thing
-  assert.deepEqual(mergeTrip(base, { ...base, arrive: 660 }, { ...base, arrive: 720 }).arrive, 660)
-  const deleted = trip('a', { deleted: true })
+  assert.deepEqual(mergeTrip(base, change(base, { arrive: 660 }), change(base, { arrive: 720 })).parts[0].arrive, 660)
+  const deleted = trip('a', {}, { deleted: true })
   assert.deepEqual(mergeTrip(base, mine, deleted), deleted)
   assert.deepEqual(mergeTrip(base, deleted, theirs), deleted)
 })
 
 test('a sync takes the server’s version, but keeps what changed in the meantime', () => {
-  const old = trip('c', { ...dirty, kept: ['hart'], base: trip('c') })
-  const [sent, clean, changedSince] = [trip('a', dirty), trip('b'), { ...old, kept: [], updated: 3 }]
+  const old = trip('c', { kept: ['hart'] }, { ...dirty, base: trip('c') })
+  const [sent, clean, changedSince] = [trip('a', {}, dirty), trip('b'), change(old, { kept: [] }, 3)]
   const group = { people: [{ id: 'X', name: 'Anna' }] }
-  const server = [trip('a', { updated: 2 }), trip('b', { updated: 5 }), trip('c', { kept: ['hart', 'glyptotek'], updated: 2, group }), trip('d')]
+  const server = [trip('a', {}, { updated: 2 }), trip('b', { arrive: 600 }, { updated: 5 }), trip('c', { kept: ['hart', 'glyptotek'] }, { updated: 2, group }), trip('d')]
   const merged = mergeTrips([sent, clean, changedSince], [sent, old], server)
   assert.deepEqual(merged.map(({ id, updated, dirty }) => [id, updated, dirty]), [['a', 2, undefined], ['b', 5, undefined], ['c', 3, true], ['d', 1, undefined]])
-  assert.deepEqual(merged[2].kept, ['glyptotek'])
+  assert.deepEqual(merged[2].parts[0].kept, ['glyptotek'])
   assert.deepEqual(merged[2].base, plain(server[2]))
   assert.equal(merged[2].group, group)
-  assert.equal(merged[1].kept, clean.kept, 'unchanged parts stay the same objects')
+  assert.equal(merged[1].parts[0].kept, clean.parts[0].kept, 'unchanged parts stay the same objects')
 })
 
 test('a change the server didn’t save stays here to be sent again', () => {
-  const unsaved = trip('a', dirty)
+  const unsaved = trip('a', {}, dirty)
   assert.deepEqual(mergeTrips([unsaved], [], []), [unsaved])
   assert.deepEqual(mergeTrips([trip('b')], [], []), [], 'but a trip that was synced before is gone')
-  const left = trip('b', { ...dirty, base: trip('b') })
+  const left = trip('b', {}, { ...dirty, base: trip('b') })
   assert.deepEqual(mergeTrips([left], [], []), [], 'also one that was changed since')
-  const refused = { ...left, arrive: 600 }
+  const refused = change(left, { arrive: 600 })
   const [again] = mergeTrips([refused], [], [trip('b', { depart: 900 })])
-  assert.deepEqual([again.arrive, again.depart, again.dirty], [600, 900, true])
+  assert.deepEqual([again.parts[0].arrive, again.parts[0].depart, again.dirty], [600, 900, true])
 })
 
 test('trips are copied clean, and broken ones refused', () => {
   const good = trip('a', { kept: ['hart'], plan: { for: 'x', days: [['hart']] }, progress: { date: '2027-05-14', done: ['hart'], at: 600 } })
-  assert.deepEqual(readTrip(JSON.parse(JSON.stringify({ ...good, extra: 1 }))), { ...good, progress: { ...good.progress, from: undefined } })
+  assert.deepEqual(copy(readTrip(copy({ ...change(good, { extra: 1 } as object), extra: 1 }))), copy(good))
   const hotel = { name: 'Hotel', at: [55.6, 12.5] as [number, number] }
-  const stay = trip('a', { people: { adults: 2, children: 0 }, pace: 'calm', hotel, arrive: 0, depart: 1020 })
-  assert.deepEqual(readTrip(JSON.parse(JSON.stringify({ ...stay, hotel: { ...hotel, extra: 1 } }))), stay)
-  for (const bad of [{ hotel: {} }, { hotel: { ...hotel, at: ['x', 1] } }, { hotel: { ...hotel, at: [95, 1] } }, { arrive: 1440 }, { depart: '17:00' }, { pace: 'fast' }, { pace: 'toString' }, { people: {} }, { people: { adults: 0, children: 1 } }, { people: { adults: 1, children: 99 } }])
+  const way = { from: 'o', by: 'train' as const, leaves: 850, arrives: 965, note: 'IC 311' }
+  const stay = trip('a', { hotel, way, arrive: 0, depart: 1020 }, { people: { adults: 2, children: 0 }, pace: 'calm' })
+  assert.deepEqual(readTrip(copy(change(stay, { hotel: { ...hotel, extra: 1 } as Part['hotel'] }))), stay)
+  for (const bad of [{ hotel: {} }, { hotel: { ...hotel, at: ['x', 1] } }, { hotel: { ...hotel, at: [95, 1] } }, { arrive: 1440 }, { depart: '17:00' }, { way: { ...way, by: 'balloon' } }, { way: { ...way, leaves: -1 } }, { kept: [1] }, { dates: { start: 'x', end: 'y' } }, { plan: {} }])
+    assert.equal(readTrip(change(good, bad as object)), undefined)
+  for (const bad of [{ pace: 'fast' }, { pace: 'toString' }, { people: {} }, { people: { adults: 0, children: 1 } }, { people: { adults: 1, children: 99 } }, { id: 'A b' }, { updated: '1' }, { parts: [] }, { parts: [part(), part()] }, { parts: [part(), null] }])
     assert.equal(readTrip({ ...good, ...bad }), undefined)
-  const shared = trip('a', { ...dirty, base: trip('a'), group: { people: [{ id: 'X1', name: 'Anna' }], travel: { start: 9, stops: 3, walk: 15 }, invite: 'abc' } })
-  assert.deepEqual(readTrip(JSON.parse(JSON.stringify(shared))), shared)
-  assert.deepEqual(readTrip({ ...shared, base: { id: 5 }, group: { people: [{ id: 'X1' }] } }), trip('a', dirty))
-  for (const bad of [null, {}, { ...good, id: 'A b' }, { ...good, kept: [1] }, { ...good, dates: { start: 'x', end: 'y' } }, { ...good, updated: '1' }, { ...good, plan: {} }])
-    assert.equal(readTrip(bad), undefined)
+  const shared = trip('a', {}, { ...dirty, base: trip('a'), group: { people: [{ id: 'X1', name: 'Anna' }], travel: { start: 9, stops: 3, walk: 15 }, invite: 'abc' } })
+  assert.deepEqual(readTrip(copy(shared)), shared)
+  assert.deepEqual(readTrip({ ...shared, base: { id: 5 }, group: { people: [{ id: 'X1' }] } }), trip('a', {}, dirty))
+  for (const bad of [null, {}]) assert.equal(readTrip(bad), undefined)
+})
+
+test('a trip from before there could be several cities still opens, the same way everywhere', () => {
+  const old = { id: 'a', city: 'copenhagen', dates: part().dates, kept: ['hart'], people: { adults: 2, children: 1 }, plan: null, progress: null, dismissed: [], updated: 4 }
+  const read = trip('a', { id: 'a', kept: ['hart'] }, { people: { adults: 2, children: 1 }, updated: 4 })
+  assert.deepEqual(readTrip({ ...old, dirty: true, base: old }), { ...read, dirty: true, base: read })
+})
+
+test('two people change the cities of a trip', () => {
+  const [a, b, c, d] = ['2027-05-14', '2027-05-16', '2027-05-18', '2027-05-20'].map((start, i) => part({ id: 'abcd'[i], dates: { start, end: start } }))
+  const of = (...parts: Part[]): Trip => ({ id: 't', parts, updated: 1 })
+  const ids = (trip: Trip) => trip.parts.map(({ id }) => id).join('')
+  assert.equal(ids(mergeTrip(of(a, b), of(a, b, d), of(a, b, c))), 'abcd', 'both added one')
+  assert.equal(ids(mergeTrip(of(a, b, c), of(a, c), of(a, b))), 'a', 'each took one out')
+  assert.equal(ids(mergeTrip(of(a, b), of(a), of(b))), 'b', 'but never all of them')
+  const merged = mergeTrip(of(a, b), of({ ...a, kept: ['hart'] }, b), of(a, { ...b, kept: ['glyptotek'] }))
+  assert.deepEqual(merged.parts.map(({ kept }) => kept), [['hart'], ['glyptotek']])
+  // New dates can change which one comes first
+  assert.equal(ids(mergeTrip(of(a, b), of({ ...a, dates: c.dates }, b), of(a, b))), 'ba')
 })
 
 test('days arranged by hand survive new dates, but not a different length', () => {
   const dates = { start: '2100-01-01', end: '2100-01-02' }
-  const planned = trip('a', { dates, kept: ['hart'], plan: { for: madeFor(dates, ['hart']), days: [[], ['hart']] } })
+  const planned = part({ dates, kept: ['hart'], plan: { for: madeFor(dates, ['hart']), days: [[], ['hart']] } })
   const moved = { ...planned, ...moveDates(planned, { start: '2027-05-14', end: '2027-05-15' }) }
   assert.deepEqual(moved.plan, { for: madeFor(moved.dates, ['hart']), days: [[], ['hart']] })
   assert.equal(moveDates(planned, { start: '2027-05-14', end: '2027-05-16' }).plan, undefined)
@@ -81,12 +105,12 @@ test('a trip keeps its city and the places that aren’t in a guide', () => {
   const town = { name: 'Trieste', country: 'Italy', at: [45.65, 13.777] as [number, number], zone: 'Europe/Rome' }
   const place = (id: string) => ({ id, name: 'Canal Grande', kind: 'See' as const, at: town.at, why: '', stay: 20, outdoor: true as const })
   const base = trip('a', { city: 'g1', town, kept: ['g1-a'], added: [place('g1-a')] })
-  assert.deepEqual(readTrip(JSON.parse(JSON.stringify({ ...base, added: [{ ...place('g1-a'), extra: 1 }] }))), base)
-  assert.equal(readTrip({ ...base, added: [place('g1-a'), { ...place('g1-b'), stay: 'long' }, null] })!.added!.length, 1)
-  for (const bad of [{ ...town, zone: 'Nowhere/At all' }, { ...town, at: [1] }, { ...town, name: '' }, 'Trieste']) assert.equal(readTrip({ ...base, town: bad }), undefined)
+  assert.deepEqual(readTrip(copy(change(base, { added: [{ ...place('g1-a'), extra: 1 } as never] }))), base)
+  assert.equal(readTrip(change(base, { added: [place('g1-a'), { ...place('g1-b'), stay: 'long' }, null] as never }))!.parts[0].added!.length, 1)
+  for (const bad of [{ ...town, zone: 'Nowhere/At all' }, { ...town, at: [1] }, { ...town, name: '' }, 'Trieste']) assert.equal(readTrip(change(base, { town: bad as never })), undefined)
   // Both keep something new
-  const [mine, theirs] = ['g1-b', 'g1-c'].map((id) => ({ ...base, kept: ['g1-a', id], added: [place('g1-a'), place(id)] }))
-  const merged = mergeTrip(base, mine, theirs)
+  const [mine, theirs] = ['g1-b', 'g1-c'].map((id) => change(base, { kept: ['g1-a', id], added: [place('g1-a'), place(id)] }))
+  const [merged] = mergeTrip(base, mine, theirs).parts
   assert.deepEqual([merged.kept, merged.added!.map(({ id }) => id)], [['g1-a', 'g1-c', 'g1-b'], ['g1-a', 'g1-c', 'g1-b']])
   const many = Array.from({ length: 160 }, (_, i) => place(`g1-${i}`))
   const left = withoutUnused(many, ['g1-3'])

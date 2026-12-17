@@ -6,7 +6,7 @@ import { invite, join, leave, loadTrips, readInvite, saveTrips, stopInviting } f
 
 // The app and the marketing page are static files. Only /api/* runs this code.
 
-const MAX_BODY = 1_000_000
+const MAX_BODY = 4_000_000
 const MAX_PHOTO = 60_000
 
 const auths = new Map<string, ReturnType<typeof createAuth>>()

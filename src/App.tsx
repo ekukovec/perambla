@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
-import { activeTrips, changeTrip, currentTrip, isMine, openCity, startSyncing, useAccount } from './account.ts'
+import { activeTrips, changePart, currentPart, currentTrip, isMine, openCity, startSyncing, useAccount } from './account.ts'
 import { cities, cityOf, cityWith, placeOf } from './cities/index.ts'
 import { cityNow } from './dates.ts'
 import { Discover, Home } from './Home.tsx'
@@ -7,11 +7,12 @@ import type { Guide, Photo, Place } from './places.ts'
 import { Login } from './Login.tsx'
 import { AccountForm, NameForm, Profile, TravelForm } from './Profile.tsx'
 import { Join, Together } from './Together.tsx'
-import type { Trip } from './trips.ts'
+import { datesOf, type Part, type Trip } from './trips.ts'
 import { CityPlans, Review } from './Plans.tsx'
 import { NewTrip } from './NewTrip.tsx'
 import { Tabs, type Tab } from './Tabs.tsx'
 import { Trips } from './Trips.tsx'
+import { partNow } from './way.ts'
 
 // Loaded on demand, because it brings the whole street map with it
 const Plan = lazy(() => import('./Plan.tsx'))
@@ -22,6 +23,7 @@ const Today = lazy(() => import('./Today.tsx'))
 const Stay = lazy(() => import('./Stay.tsx'))
 const PublishedPlan = lazy(() => import('./Published.tsx'))
 const Publish = lazy(() => import('./Publish.tsx'))
+const WayForm = lazy(() => import('./WayForm.tsx'))
 
 startSyncing()
 
@@ -30,11 +32,12 @@ export default function App() {
   const { user, trips } = account
   const [view, setView] = useState(location.hash)
   const { date } = cityNow()
-  const during = activeTrips(trips).find(({ city, kept, dates }) => {
-    const there = cityNow(cityOf(city).zone).date
-    return kept.length > 0 && dates.start <= there && there <= dates.end
+  const [during] = activeTrips(trips).flatMap((trip) => {
+    const part = partNow(trip)
+    return part ? [{ trip, part }] : []
   })
   const trip = currentTrip(account, date)
+  const here = currentPart(account, trip, date)
 
   useEffect(() => {
     const onHashChange = () => {
@@ -50,31 +53,31 @@ export default function App() {
   const [page, part = ''] = view.split('/')
   const isCity = cityOf(part).id === part
   const wanted = page === '#keep' ? placeOf(part) : undefined
-  const city = wanted ? cityWith(wanted.id) : cityOf(trip.city)
+  const city = wanted ? cityWith(wanted.id) : cityOf(here.city)
   useEffect(() => {
     if (page === '#places' && part) {
       if (isCity) openCity(part, date)
       location.replace('#places')
-    } else if (trip.city !== city.id) openCity(city.id, date) // then this runs again, with the right trip
-  }, [page, part, isCity, city.id, trip.city, date])
+    } else if (here.city !== city.id) openCity(city.id, date) // then this runs again, with the right trip
+  }, [page, part, isCity, city.id, here.city, date])
   useEffect(() => {
-    if (!user || trip.city !== city.id) return
+    if (!user || here.city !== city.id) return
     // Logging in with Google leaves the app, so Login.tsx noted which view to come back to
     const back = sessionStorage.getItem('view')
     sessionStorage.removeItem('view')
     if (wanted) {
-      if (!trip.kept.includes(wanted.id)) changeTrip(trip, { kept: [...trip.kept, wanted.id] })
+      if (!here.kept.includes(wanted.id)) changePart(trip, here, { kept: [...here.kept, wanted.id] })
       location.replace('#places')
     } else if (page === '#login') location.replace('#home')
     else if (back) location.replace(back)
-  }, [user, wanted, page, trip, city.id])
+  }, [user, wanted, page, trip, here, city.id])
 
   const guide = cities.find(({ id }) => id === (isCity ? part : city.id))
 
   // Each city has its own colour
   const isHome = ['', '#home'].includes(page)
   const isToday = page === '#today' || (user && during && isHome)
-  const onScreen = isToday && during ? during.city : page === '#city' && isCity ? part : city.id
+  const onScreen = isToday && during ? during.part.city : page === '#city' && isCity ? part : city.id
   useEffect(() => void (document.documentElement.dataset.city = onScreen), [onScreen])
 
   const inTab = (tab: Tab, screen: ReactNode, isInside = false) => (
@@ -93,15 +96,16 @@ export default function App() {
   // Asked once, right after registering
   if (user && !user.travel) return <TravelForm user={user} isFirst />
 
-  if (isToday) return inTab('Home', <Today trip={during ?? trip} />, page === '#today')
+  if (isToday) return inTab('Home', <Today key={(during?.part ?? here).id} {...(during ?? { trip, part: here })} />, page === '#today')
   if (page === '#trip') return inTab('Trips', <Overview key={trip.id} trip={trip} />, true)
-  if (page === '#plan') return <Suspense fallback={<p className="note">Planning your days</p>}>{planOf(trip, Number(part))}</Suspense>
-  if (page === '#stay') return inTab('Trips', <Stay key={trip.id} trip={trip} />, true)
-  if (page === '#publish' && isMine(trip)) return inTab('Trips', <Publish key={trip.id} trip={trip} />, true)
-  if (page === '#places') return inTab('Trips', <Places key={trip.id} trip={trip} isVisitor={!user} />, true)
-  if (page === '#add') return inTab('Trips', <AddPlace key={trip.id} trip={trip} />, true)
+  if (page === '#plan') return <Suspense fallback={<p className="note">Planning your days</p>}>{planOf(trip, here, Number(part))}</Suspense>
+  if (page === '#stay') return inTab('Trips', <Stay key={here.id} trip={trip} part={here} />, true)
+  if (page === '#publish' && isMine(trip)) return inTab('Trips', <Publish key={here.id} trip={trip} part={here} />, true)
+  if (page === '#way' && trip.parts[0] !== here) return inTab('Trips', <WayForm key={here.id} trip={trip} part={here} />, true)
+  if (page === '#places') return inTab('Trips', <Places key={here.id} trip={trip} part={here} isVisitor={!user} />, true)
+  if (page === '#add') return inTab('Trips', <AddPlace key={here.id} trip={trip} part={here} />, true)
   if (page === '#new') return inTab('Trips', <NewTrip key={part} user={user} start={isCity ? cityOf(part) : undefined} />, true)
-  if (page === '#change') return inTab('Trips', <NewTrip key={trip.id} user={user} trip={trip} />, true)
+  if (page === '#change') return inTab('Trips', <NewTrip key={trip.id + part} user={user} trip={trip} isAdding={part === 'add'} />, true)
   if (page === '#discover') return inTab('Discover', <Discover />)
   if (page === '#city') return inTab('Discover', <GuidePage city={guide ?? cities[0]} />, true)
   if (user && ['#together', '#coming'].includes(page))
@@ -112,13 +116,13 @@ export default function App() {
   if (user && page === '#name') return inTab('Profile', <NameForm user={user} />, true)
   if (user && page === '#travel') return inTab('Profile', <TravelForm user={user} />, true)
   if (user && page === '#account') return inTab('Profile', <AccountForm user={user} providers={account.providers} />, true)
-  const next = activeTrips(trips).find(({ dates }) => dates.end >= date)
+  const next = activeTrips(trips).find((trip) => datesOf(trip).end >= date)
   return inTab('Home', <Home next={next} today={date} />)
 }
 
-const planOf = (trip: Trip, day: number) => <Plan key={`${trip.id} ${day}`} trip={trip} startDay={Math.max(0, (day || 1) - 1)} />
+const planOf = (trip: Trip, part: Part, day: number) => <Plan key={`${part.id} ${day}`} trip={trip} part={part} startDay={Math.max(0, (day || 1) - 1)} />
 
-const NEEDS_LOGIN = ['#login', '#trips', '#plan', '#today', '#stay', '#together', '#coming', '#publish', '#add', '#review', '#profile', '#name', '#travel', '#account']
+const NEEDS_LOGIN = ['#login', '#trips', '#plan', '#today', '#stay', '#way', '#together', '#coming', '#publish', '#add', '#review', '#profile', '#name', '#travel', '#account']
 
 /** The first page of a city's guide */
 function GuidePage({ city }: { city: Guide }) {

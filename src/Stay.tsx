@@ -1,15 +1,17 @@
 import { useState, type FormEvent } from 'react'
-import { changeTrip, problem } from './account.ts'
+import { changePart, openPart, problem, titleOfTrip } from './account.ts'
 import { cityOf } from './cities/index.ts'
-import { countDays, dayName } from './dates.ts'
+import { countDays, dayName, clock } from './dates.ts'
 import { findHotel, type Found } from './hotel.ts'
-import { clock } from './plan.ts'
-import type { Trip } from './trips.ts'
+import type { Part, Trip } from './trips.ts'
+import { describeJourney, journeyTo } from './way.ts'
 
 /** Where each day starts and ends, and when the first and the last one do. */
-export default function Stay({ trip }: { trip: Trip }) {
-  const { dates, hotel, arrive, depart } = trip
-  const city = cityOf(trip.city)
+export default function Stay({ trip, part }: { trip: Trip; part: Part }) {
+  const { dates, hotel, arrive, depart, kept } = part
+  const city = cityOf(part.city)
+  const index = trip.parts.indexOf(part)
+  const [there, on] = [journeyTo(trip, index), journeyTo(trip, index + 1)]
   const [found, setFound] = useState<Found[]>()
   const [error, setError] = useState('')
   const [isBusy, setBusy] = useState(false)
@@ -26,7 +28,7 @@ export default function Stay({ trip }: { trip: Trip }) {
     if (text) void attempt(async () => setFound(await findHotel(city, text)), 'The search didn’t work. Try again in a moment.')
   }
   const choose = ({ name, at }: Found) => {
-    changeTrip(trip, { hotel: { name, at } })
+    changePart(trip, part, { hotel: { name, at } })
     setFound(undefined)
   }
 
@@ -36,14 +38,14 @@ export default function Stay({ trip }: { trip: Trip }) {
   return (
     <main className="settings stay">
       <a className="back" href="#trip">
-        {city.name}
+        {titleOfTrip(trip)}
       </a>
-      <h1>Where you stay</h1>
+      <h1>{trip.parts.length > 1 ? `Where you stay in ${city.name}` : 'Where you stay'}</h1>
       <p className="prose">Each day starts and ends at your hotel, so the walks add up.</p>
       {hotel && (
         <div className="chosen">
           <p>{hotel.name}</p>
-          <button className="quiet" onClick={() => changeTrip(trip, { hotel: undefined })}>
+          <button className="quiet" onClick={() => changePart(trip, part, { hotel: undefined })}>
             Remove
           </button>
         </div>
@@ -82,19 +84,39 @@ export default function Stay({ trip }: { trip: Trip }) {
       </p>
 
       <h2>When you’re there</h2>
-      <p className="prose">Count from the city, not the airport. Leave these empty if you don’t know yet.</p>
-      <div className="date-fields">
-        <label>
-          {dayName(dates, 0)}, in the city from
-          <input type="time" defaultValue={toTime(arrive)} onChange={(e) => changeTrip(trip, { arrive: toMinutes(e.target.value) })} />
-        </label>
-        <label>
-          {dayName(dates, countDays(dates) - 1)}, leave the city at
-          <input type="time" defaultValue={toTime(depart)} onChange={(e) => changeTrip(trip, { depart: toMinutes(e.target.value) })} />
-        </label>
-      </div>
-      <a className="button" href={trip.kept.length ? '#plan' : '#places'}>
-        {trip.kept.length ? 'See your plan' : 'Choose places'}
+      {(!there || !on) && (
+        <>
+          <p className="prose">Count from the city, not the airport. Leave these empty if you don’t know yet.</p>
+          <div className="date-fields">
+            {!there && (
+              <label>
+                {dayName(dates, 0)}, in the city from
+                <input type="time" defaultValue={toTime(arrive)} onChange={(e) => changePart(trip, part, { arrive: toMinutes(e.target.value) })} />
+              </label>
+            )}
+            {!on && (
+              <label>
+                {dayName(dates, countDays(dates) - 1)}, leave the city at
+                <input type="time" defaultValue={toTime(depart)} onChange={(e) => changePart(trip, part, { depart: toMinutes(e.target.value) })} />
+              </label>
+            )}
+          </div>
+        </>
+      )}
+      <ul className="rows">
+        {[there, on].map(
+          (journey) =>
+            journey && (
+              <li key={journey.to.id}>
+                <a href="#way" onClick={() => openPart(journey.to.id)}>
+                  {describeJourney(journey)}
+                </a>
+              </li>
+            ),
+        )}
+      </ul>
+      <a className="button" href={kept.length ? '#plan' : '#places'}>
+        {kept.length ? 'See your plan' : 'Choose places'}
       </a>
     </main>
   )

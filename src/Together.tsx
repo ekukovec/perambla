@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { describeGroup, invitation, isMine, joinTrip, leaveTrip, openTrip, problem, readInvite, saveMe, setInvite, type Invited, type User } from './account.ts'
+import { describeGroup, invitation, isMine, joinTrip, leaveTrip, openTrip, problem, readInvite, saveMe, setInvite, titleOfTrip, type Invited, type User } from './account.ts'
 import { CityPhoto } from './CityPhoto.tsx'
 import { cityOf } from './cities/index.ts'
 import { formatRange } from './dates.ts'
 import { Login } from './Login.tsx'
 import { NameField } from './Profile.tsx'
-import type { Trip } from './trips.ts'
+import { datesOf, type Trip } from './trips.ts'
 
 /** Runs something that needs the server, one at a time, and keeps what went wrong. */
 function useAttempt() {
@@ -33,7 +33,7 @@ export function Together({ user, trip, isNew }: { user: User; trip: Trip; isNew?
   const { people = [], invite } = trip.group ?? {}
   const isOwner = isMine(trip)
   const link = `${location.origin}/app#join/${invite}`
-  const city = cityOf(trip.city)
+  const title = titleOfTrip(trip)
   const copy = () =>
     navigator.clipboard.writeText(link).then(
       () => setNote('Copied'),
@@ -43,7 +43,7 @@ export function Together({ user, trip, isNew }: { user: User; trip: Trip; isNew?
   return (
     <main className="settings together">
       <a className="back" href="#trip">
-        {city.name}
+        {title}
       </a>
       <h1>{describeGroup(trip) ?? (isNew ? 'Plan it with the others' : 'Plan together')}</h1>
       <p className="prose">
@@ -94,7 +94,7 @@ export function Together({ user, trip, isNew }: { user: User; trip: Trip; isNew?
               className="button ink"
               onClick={() =>
                 // Closing the share sheet counts as an error too, and then there's nothing to say
-                navigator.share({ title: `Plan ${city.name} with me`, url: link }).catch(() => {})
+                navigator.share({ title: `Plan ${title} with me`, url: link }).catch(() => {})
               }
             >
               Send the link
@@ -179,15 +179,16 @@ export function Join({ invite, user, trips }: { invite: string; user: User | nul
         )}
       </main>
     )
-  const city = cityOf(invited.city)
+  const city = cityOf(invited.parts[0].city)
   if (!user) return <Login city={city} invited={invited} />
-  const { dates, kept } = invited
+  const { kept } = invited
+  const dates = datesOf(invited)
   return (
     <main className="settings join">
       <CityPhoto city={city} />
       <h1>{invitation(invited)}</h1>
       <p>
-        {formatRange(dates)}, {dates.start.slice(0, 4)}
+        {formatRange(dates)}
         {kept > 0 && `. ${kept} ${kept === 1 ? 'place' : 'places'} kept so far`}
       </p>
       <p className="prose">Everyone on the trip sees the same plan, and can change it. They see your name too.</p>

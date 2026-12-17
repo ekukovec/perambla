@@ -28,12 +28,15 @@ const toY = (lat: number) => ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) /
 const toLon = (x: number) => (x / SIZE) * 360 - 180
 const toLat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / SIZE))) * 180) / Math.PI
 
-/** The tiles that cover a map, from this device or else from the internet. Throws when one can't be had. */
-export async function fetchTiles({ origin: [north, west, perLat, perLon], size }: Bounds): Promise<Tile[]> {
+/** The tiles that cover a map of a city */
+export const fetchTiles = ({ origin: [north, west, perLat, perLon], size }: Bounds) =>
+  fetchArea(Z, [toX(west), toY(north)], [toX(west + size[0] / perLon), toY(north - size[1] / perLat)])
+
+/** The tiles between two corners, from this device or else from the internet. Throws when one can't be had. */
+async function fetchArea(zoom: number, [left, top]: Point, [right, bottom]: Point): Promise<Tile[]> {
   const saved = await globalThis.caches?.open('streets').catch(() => undefined)
-  const wanted: [number, number][] = []
-  for (let x = Math.floor(toX(west)); x <= toX(west + size[0] / perLon); x++)
-    for (let y = Math.floor(toY(north)); y <= toY(north - size[1] / perLat); y++) wanted.push([x, y])
+  const wanted: Point[] = []
+  for (let x = Math.floor(left); x <= right; x++) for (let y = Math.floor(top); y <= bottom; y++) if (Math.min(x, y) >= 0 && Math.max(x, y) < 2 ** zoom) wanted.push([x, y])
   let source: Promise<string> | undefined
   const findSource = async () => {
     const { tiles } = await (await fetch(SOURCE, { signal: AbortSignal.timeout(15_000) })).json()
@@ -43,10 +46,10 @@ export async function fetchTiles({ origin: [north, west, perLat, perLon], size }
   const work = async () => {
     for (let next = wanted.pop(); next; next = wanted.pop()) {
       const [x, y] = next
-      const key = `/streets/${Z}/${x}/${y}`
+      const key = `/streets/${zoom}/${x}/${y}`
       let response = await saved?.match(key)
       if (!response) {
-        const url = (await (source ??= findSource())).replace('{z}', `${Z}`).replace('{x}', `${x}`).replace('{y}', `${y}`)
+        const url = (await (source ??= findSource())).replace('{z}', `${zoom}`).replace('{x}', `${x}`).replace('{y}', `${y}`)
         response = await fetch(url, { signal: AbortSignal.timeout(15_000) })
         if (!response.ok) throw response.status
         // Without room to save it, the map still works until the tab closes
@@ -57,6 +60,34 @@ export async function fetchTiles({ origin: [north, west, perLat, perLon], size }
   }
   await Promise.all([work(), work(), work(), work()])
   return tiles.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+}
+
+/** Where a city is on a map of the world that is 1 wide and 1 high (Mercator) */
+export const onWorld = ([lat, lon]: [lat: number, lon: number]): Point => [toX(lon) / SIZE, toY(lat) / SIZE]
+
+/** The tiles of a region are drawn in this many units each */
+export const UNITS = 1024
+
+/** The sea, lakes, borders and main roads around a few cities. The corners are in tiles. */
+export async function drawRegion(zoom: number, from: Point, to: Point) {
+  const [water, lines]: string[][] = [[], []]
+  for (const [tx, ty, data] of await fetchArea(zoom, from, to)) {
+    const { layers } = new VectorTile(new PbfReader(data))
+    for (const name of ['water', 'boundary', 'transportation'])
+      for (let i = 0; i < (layers[name]?.length ?? 0); i++) {
+        const feature = layers[name].feature(i)
+        const { class: type, admin_level: level, maritime } = feature.properties
+        const isLine = name === 'boundary' ? level === 2 && !maritime : /^(motorway|trunk)$/.test(`${type}`)
+        if (feature.type !== (name === 'water' ? 3 : 2) || (name !== 'water' && !isLine)) continue
+        for (const line of feature.loadGeometry()) {
+          const path = thin(line.map(({ x, y }): Point => [(tx + x / feature.extent) * UNITS, (ty + y / feature.extent) * UNITS]), 1)
+          const drawn = `M${path.map((point) => point.map(Math.round).join(' ')).join('L')}`
+          if (name === 'water') water.push(`${drawn}Z`)
+          else lines.push(drawn)
+        }
+      }
+  }
+  return { water: water.join(''), lines: lines.join('') }
 }
 
 const MAIN = /^(motorway|trunk|primary|secondary|tertiary)/

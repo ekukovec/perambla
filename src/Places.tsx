@@ -1,23 +1,23 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { changeTrip, problem } from './account.ts'
+import { changePart, problem, titleOfTrip } from './account.ts'
 import { cityOf, cityWith, isPlace, learn, placeOf } from './cities/index.ts'
 import { findHotel, type Found } from './hotel.ts'
 import { areaAt, isOnMap, loadStreets, mapOf, namesIn, pointOf, toPoint } from './maps.ts'
 import { kinds, type City, type Kind, type Place } from './places.ts'
 import { findPictures, guessVisit, suggestPlaces, type Picture, type Suggestion } from './suggestions.ts'
 import { simple } from './towns.ts'
-import { MAX_KEPT, type Trip } from './trips.ts'
+import { MAX_KEPT, type Part, type Trip } from './trips.ts'
 
-type Props = { trip: Trip; isVisitor: boolean }
+type Props = { trip: Trip; part: Part; isVisitor: boolean }
 type Filter = Kind | 'All'
 
 const areaOf = (place: Place) => place.area || areaAt(cityWith(place.id).id, pointOf(place.id))
 const describe = (place: Place) => [place.kind, areaOf(place)].filter(Boolean).join(' · ')
 
 /** What's in a city, as a list and on the map: our guide if there is one, then what others wrote about and whatever was added. */
-export default function Places({ trip, isVisitor }: Props) {
-  const city = cityOf(trip.city)
-  const kept = trip.kept.filter(isPlace)
+export default function Places({ trip, part, isVisitor }: Props) {
+  const city = cityOf(part.city)
+  const kept = part.kept.filter(isPlace)
   const [filter, setFilter] = useState<Filter>('All')
   const [text, setText] = useState('')
   const [selected, setSelected] = useState<string>()
@@ -41,14 +41,14 @@ export default function Places({ trip, isVisitor }: Props) {
 
   const onToggle = (id: string) => {
     if (isVisitor) location.hash = `#keep/${id}`
-    else changeTrip(trip, { kept: kept.includes(id) ? kept.filter((other) => other !== id) : [...kept, id] })
+    else changePart(trip, part, { kept: kept.includes(id) ? kept.filter((other) => other !== id) : [...kept, id] })
   }
   const keepButton = (place: Place) => <Keep place={place} isKept={kept.includes(place.id)} isFull={kept.length >= MAX_KEPT} onToggle={onToggle} />
 
   const wanted = simple(text)
   const isShown = (place: Place) => (filter === 'All' || place.kind === filter) && (!wanted || simple(place.name).includes(wanted))
   const ours = city.town ? [] : city.places
-  const added = (trip.added ?? []).map(({ id }) => id).filter((id) => !suggestions?.some((other) => other.id === id))
+  const added = (part.added ?? []).map(({ id }) => id).filter((id) => !suggestions?.some((other) => other.id === id))
   const others = [...added, ...(suggestions ?? []).map(({ id }) => id)].flatMap((id) => placeOf(id) ?? [])
   const onMap = wanted.length > 1 ? findNames(city, wanted, [...ours, ...others]) : []
   const guide = ours.filter(isShown)
@@ -61,7 +61,7 @@ export default function Places({ trip, isVisitor }: Props) {
       <main className="places" data-city={city.id} data-view={isMap ? 'map' : 'list'}>
         <div className="list">
           <a className="back" href={isOurTrip ? '#trip' : `#city/${city.id}`}>
-            {city.name}
+            {isOurTrip ? titleOfTrip(trip) : city.name}
           </a>
           <h1>
             Places in <span>{city.name}</span>
@@ -296,8 +296,8 @@ function Credits({ city, isSuggesting, pictures }: { city: City; isSuggesting: b
 }
 
 /** A place nobody suggested: found by its address, then named by whoever adds it. */
-export function AddPlace({ trip }: { trip: Trip }) {
-  const city = cityOf(trip.city)
+export function AddPlace({ trip, part }: { trip: Trip; part: Part }) {
+  const city = cityOf(part.city)
   const [found, setFound] = useState<Found[]>()
   const [chosen, setChosen] = useState<Found>()
   const [error, setError] = useState('')
@@ -318,7 +318,7 @@ export function AddPlace({ trip }: { trip: Trip }) {
     if (!name) return
     const id = `${city.id}-${crypto.randomUUID().slice(0, 13)}`
     learn(city.id, undefined, [{ id, name, kind, at: chosen!.at, why, ...guessVisit(kind, name) }])
-    changeTrip(trip, { kept: [...trip.kept, id] })
+    changePart(trip, part, { kept: [...part.kept, id] })
     location.hash = '#places'
   }
   return (
@@ -346,7 +346,7 @@ export function AddPlace({ trip }: { trip: Trip }) {
             Why do you want to go? (optional)
             <textarea name="why" rows={2} maxLength={300} />
           </label>
-          <button className="button" disabled={trip.kept.length >= MAX_KEPT}>
+          <button className="button" disabled={part.kept.length >= MAX_KEPT}>
             Keep it
           </button>
           <button type="button" className="quiet" onClick={() => setChosen(undefined)}>

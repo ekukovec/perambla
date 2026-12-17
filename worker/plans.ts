@@ -1,6 +1,6 @@
 import { cityOf } from '../src/cities/index.ts'
 import { MAX_DAYS } from '../src/dates.ts'
-import { MAX_INTRO, isIds, type Published, type Trip } from '../src/trips.ts'
+import { MAX_INTRO, isIds, readTrip, type Published } from '../src/trips.ts'
 
 // Plans that people put online. A person checks each new text first; the places can only be ones from our own guides.
 
@@ -14,7 +14,7 @@ export async function readPlans(db: D1Database, reader: { id: string; isReviewer
     db.prepare(`SELECT ${COLUMNS} FROM published WHERE ${where} LIMIT 20`).bind(...values).all<Row>()
   const me = reader?.id ?? ''
   const isReviewer = reader?.isReviewer ? 1 : 0
-  const [id, city, trip, isNew] = [by.get('id'), by.get('city'), by.get('trip'), by.has('new')]
+  const [id, city, trip, part, isNew] = [by.get('id'), by.get('city'), by.get('trip'), by.get('part') ?? '', by.has('new')]
   // ponytail: the newest 20 in a city. Add pages, or sort by how often a plan is used, once there are more
   const { results } = id
     ? await get(`id = ?1 AND (status = 'live' OR owner = ?2 OR ?3)`, id, me, isReviewer)
@@ -23,7 +23,7 @@ export async function readPlans(db: D1Database, reader: { id: string; isReviewer
       : isNew
         ? await get(`status = 'live' ORDER BY updated DESC`)
         : trip
-          ? await get('owner = ?1 AND trip = ?2', me, trip)
+          ? await get('owner = ?1 AND trip = ?2 AND part = ?3', me, trip, part)
           : await get(`status = 'waiting' AND ?1 ORDER BY updated`, isReviewer)
   return results.map(readRow)
 }
@@ -34,9 +34,9 @@ export const plansOf = async (db: D1Database, user: string) =>
 
 /** Puts a plan up to be checked, or updates it. A live one stays online if only its places changed. */
 export async function publish(db: D1Database, user: { id: string; name: string }, value: unknown): Promise<Published | number> {
-  const { trip, intro, days } = (value ?? {}) as Record<string, unknown>
+  const { trip, part, intro, days } = (value ?? {}) as Record<string, unknown>
   const name = user.name.trim().split(/\s+/)[0]
-  if (typeof trip !== 'string' || typeof intro !== 'string' || !Array.isArray(days) || days.length > MAX_DAYS) return 400
+  if (typeof trip !== 'string' || typeof part !== 'string' || typeof intro !== 'string' || !Array.isArray(days) || days.length > MAX_DAYS) return 400
   const text = intro.trim()
   if (!name || !text || text.length > MAX_INTRO || !days.every((day) => isIds(day) && day.length > 0)) return 400
   const row = await db
@@ -44,27 +44,28 @@ export async function publish(db: D1Database, user: { id: string; name: string }
     .bind(user.id, trip)
     .first<{ data: string }>()
   if (!row) return 404
-  const { city }: Trip = JSON.parse(row.data)
+  const city = readTrip(JSON.parse(row.data))?.parts.find(({ id }) => id === part)?.city
+  if (!city) return 404
   const ids: string[] = days.flat()
   const inCity = new Set(cityOf(city).places.map((place) => place.id))
   if (!ids.length || new Set(ids).size < ids.length || !ids.every((id) => inCity.has(id))) return 400
   const saved = await db
     .prepare(
-      `INSERT INTO published (id, owner, trip, city, name, intro, days, updated) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-       ON CONFLICT (owner, trip) DO UPDATE SET
+      `INSERT INTO published (id, owner, trip, city, name, intro, days, updated, part) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+       ON CONFLICT (owner, trip, part) DO UPDATE SET
          status = CASE WHEN status = 'live' AND name = excluded.name AND intro = excluded.intro THEN 'live' ELSE 'waiting' END,
          city = excluded.city, name = excluded.name, intro = excluded.intro, days = excluded.days, updated = excluded.updated
        RETURNING ${COLUMNS}`,
     )
-    .bind(crypto.randomUUID(), user.id, trip, city, name, text, JSON.stringify(days), Date.now())
+    .bind(crypto.randomUUID(), user.id, trip, city, name, text, JSON.stringify(days), Date.now(), part)
     .first<Row>()
   return readRow(saved!)
 }
 
 export async function unpublish(db: D1Database, user: string, value: unknown) {
-  const { trip } = (value ?? {}) as Record<string, unknown>
-  if (typeof trip !== 'string') return 400
-  await db.prepare('DELETE FROM published WHERE owner = ? AND trip = ?').bind(user, trip).run()
+  const { trip, part } = (value ?? {}) as Record<string, unknown>
+  if (typeof trip !== 'string' || typeof part !== 'string') return 400
+  await db.prepare('DELETE FROM published WHERE owner = ? AND trip = ? AND part = ?').bind(user, trip, part).run()
   return {}
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { changeTrip } from './account.ts'
+import { changePart } from './account.ts'
 import { cityOf, isPlace, placeOf } from './cities/index.ts'
-import { cityNow, formatDay, weekday } from './dates.ts'
+import { cityNow, formatDay, weekday, clock } from './dates.ts'
 import {
   assumeProgress,
   describeRain,
@@ -13,18 +13,19 @@ import {
 } from './live.ts'
 import { Map } from './Map.tsx'
 import { mapOf, pointOf, roughMinutes, toPoint } from './maps.ts'
-import { HOTEL, clock, describeLeg, legBetween, schedule } from './plan.ts'
-import type { Leg, Point, Progress, Trip } from './trips.ts'
+import { HOTEL, describeLeg, legBetween, schedule } from './plan.ts'
+import { datesOf, type Leg, type Part, type Point, type Progress, type Trip } from './trips.ts'
 import { useOffline, usePlan } from './usePlan.ts'
+import { journeyTo, notesFor } from './way.ts'
 import { refreshForecast, savedForecast } from './weather.ts'
 
 const nameOf = (id: string) => placeOf(id)!.name
 
 /** During the trip: where to go now, readable at a glance outdoors. */
-export default function Today({ trip }: { trip: Trip }) {
-  const { dates, dismissed, hotel } = trip
-  const city = cityOf(trip.city)
-  const { days, dayDates, calendar, setDays } = usePlan(trip)
+export default function Today({ trip, part }: { trip: Trip; part: Part }) {
+  const { dates, dismissed, hotel } = part
+  const city = cityOf(part.city)
+  const { days, dayDates, calendar, setDays } = usePlan(trip, part)
   const map = mapOf(city.id)
   const offline = useOffline()
   const [{ date, minutes: now }, setNow] = useState(() => cityNow(city.zone))
@@ -35,6 +36,7 @@ export default function Today({ trip }: { trip: Trip }) {
 
   const today = dayDates.indexOf(date)
   const isTripDay = today >= 0
+  const index = trip.parts.indexOf(part)
   useEffect(() => {
     const refresh = () => {
       setNow(cityNow(city.zone))
@@ -49,24 +51,26 @@ export default function Today({ trip }: { trip: Trip }) {
     }
   }, [isTripDay, city])
 
-  if (!isTripDay)
+  if (!isTripDay) {
+    const { end } = datesOf(trip)
     return (
       <main className="today-off">
-        <h1>{date < dates.start ? `Your trip starts on ${formatDay(dates.start)}` : 'Your trip is over'}</h1>
+        <h1>{date < dates.start ? `${index ? city.name : 'Your trip'} starts on ${formatDay(dates.start)}` : date <= end ? 'Nothing planned today' : 'Your trip is over'}</h1>
         <p className="prose">
-          {date < dates.start ? 'On the day, this page shows where to go next.' : `It ended on ${formatDay(dates.end)}.`}
+          {date < dates.start ? 'On the day, this page shows where to go next.' : date <= end ? 'You’re between two cities.' : `It ended on ${formatDay(end)}.`}
         </p>
         <a className="quiet" href="#plan">
           See the plan
         </a>
       </main>
     )
+  }
 
   const ids = days[today]
-  const { progress: last } = trip
+  const { progress: last } = part
   const saved = last && [...last.done, last.from ?? ids[0]].every((id) => !id || isPlace(id)) ? last : null
-  const setSaved = (progress: Progress | null) => changeTrip(trip, { progress })
-  const setDismissed = (dismissed: string[]) => changeTrip(trip, { dismissed })
+  const setSaved = (progress: Progress | null) => changePart(trip, part, { progress })
+  const setDismissed = (dismissed: string[]) => changePart(trip, part, { dismissed })
   const progress = saved?.date === date ? saved : assumeProgress(date, ids, calendar[today], now)
   const wet = (day: string) => new Set(forecast?.wet[day])
   const situation = { days, dates: dayDates, calendar, today, now, progress, wet }
@@ -87,6 +91,9 @@ export default function Today({ trip }: { trip: Trip }) {
   const back = hotel && lastStop && !following ? legBetween(lastStop, HOTEL, hotel) : undefined
   const goingHome = current ? undefined : back
   const { end } = calendar[today]
+  // How they leave the city, until they have
+  const leaves = journeyTo(trip, index + 1)?.way?.leaves ?? end
+  const leaving = end !== undefined && now < leaves! ? notesFor(trip, part, date).at(-1)?.text : undefined
   const food = here ? nearbyFood(city, here, calendar[today].weekday!, now, ids) : []
   const tomorrow = days[today + 1]?.length ? schedule(days[today + 1], calendar[today + 1])[0] : undefined
 
@@ -192,7 +199,7 @@ export default function Today({ trip }: { trip: Trip }) {
       </section>
       <Map city={city.id} stops={onMap} walkTo={goingHome ? onMap.length : walkTo} here={position} hotel={hotel} back={goingHome} />
       <div className="day">
-        {end !== undefined && now < end && <p className="rain prose">You leave the city at {clock(end)}.</p>}
+        {leaving && <p className="rain prose">{leaving}</p>}
         <div role="status">
           {changed && (
             <section className="suggestion changed">

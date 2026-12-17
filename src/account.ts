@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { cityOf, isPlace, learn, placeOf } from './cities/index.ts'
-import { cityNow, daysInWords, someday, preview } from './dates.ts'
+import { cityNow, daysInWords, preview, someday, type Dates } from './dates.ts'
 import { load, save } from './storage.ts'
 import { isTravel, travel, usual, type Travel } from './travel.ts'
-import { MAX_SENT, withoutUnused, madeFor, mergeTrips, plain, readTrip, type Published, type Trip } from './trips.ts'
+import { MAX_SENT, datesOf, madeFor, mergeTrips, plain, readTrip, withoutUnused, type Part, type Published, type Trip } from './trips.ts'
 
 // Who is logged in and their trips. It all works from this device's copy, and syncs whenever there's a connection.
 
@@ -16,29 +16,31 @@ type Account = {
   trips: Trip[]
   /** The trip on screen */
   current?: string
+  /** The city of that trip on screen */
+  part?: string
   /** A trip nobody has changed yet, so it isn't saved */
   draft: Trip
   /** Other ways to log in than a code by email */
   providers: string[]
 }
 
-export const newTrip = (id: string): Trip => ({
+export const newPart = (id: string, dates: Dates = someday(3)): Part => ({
   id: crypto.randomUUID(),
   city: cityOf(id).id,
   ...(cityOf(id).town && { town: cityOf(id).town }),
-  dates: someday(3),
+  dates,
   kept: [],
   plan: null,
   progress: null,
   dismissed: [],
-  updated: 0,
 })
+export const newTrip = (id: string): Trip => ({ id: crypto.randomUUID(), parts: [newPart(id)], updated: 0 })
 
 const isObject = (value: unknown): value is Partial<Account> & { city?: string } => typeof value === 'object' && value !== null
 
 function readTrips(value: unknown) {
   const trips = Array.isArray(value) ? value.flatMap((trip) => readTrip(trip) ?? []) : []
-  for (const { city, town, added } of trips) learn(city, town, added)
+  for (const { city, town, added } of trips.flatMap(({ parts }) => parts)) learn(city, town, added)
   return trips
 }
 
@@ -49,15 +51,15 @@ function readUser(value: unknown): User | null {
 }
 
 function read(): Account {
-  const { user, owner, trips, current, city } = load('account', {}, isObject)
-  return { user: readUser(user), owner, trips: trips ? readTrips(trips) : oldTrip(), current, draft: newTrip(cityOf(city ?? '').id), providers: [] }
+  const { user, owner, trips, current, part, city } = load('account', {}, isObject)
+  return { user: readUser(user), owner, trips: trips ? readTrips(trips) : oldTrip(), current, part, draft: newTrip(cityOf(city ?? '').id), providers: [] }
 }
 
 /** Before there were accounts, a device held one trip in a few separate pieces. */
 function oldTrip(): Trip[] {
   const any = (value: unknown): value is never => value !== null
   const kept = load('kept', [], Array.isArray)
-  const old = { ...newTrip('copenhagen'), kept, plan: load('plan', null, any), updated: Date.now(), dirty: true }
+  const old = { ...newPart('copenhagen'), kept, plan: load('plan', null, any), updated: Date.now(), dirty: true }
   const trip = readTrip({ ...old, dates: load('dates', old.dates, any) }) ?? readTrip(old)
   return trip && kept.length ? [trip] : []
 }
@@ -69,8 +71,8 @@ const listeners = new Set<() => void>()
 function set(changes: Partial<Account>) {
   account = { ...account, ...changes }
   Object.assign(travel, account.user?.travel ?? usual)
-  const { user, owner, trips, current, draft } = account
-  save('account', { user, owner, trips, current, city: draft.city })
+  const { user, owner, trips, current, part, draft } = account
+  save('account', { user, owner, trips, current, part, city: draft.parts[0].city })
   for (const listener of listeners) listener()
 }
 
@@ -85,27 +87,34 @@ export const useAccount = () =>
 
 /** Trips that aren't deleted, the soonest first. */
 export const activeTrips = (trips: Trip[]) =>
-  trips.filter((trip) => !trip.deleted).sort((a, b) => a.dates.start.localeCompare(b.dates.start))
+  trips.filter((trip) => !trip.deleted).sort((a, b) => datesOf(a).start.localeCompare(datesOf(b).start))
 
 /** The trip on screen: the one that was opened, or else the next one. */
 export function currentTrip({ trips, current, draft }: Account, today: string): Trip {
   if (current === draft.id) return trips.find((trip) => trip.id === current) ?? draft
   const active = activeTrips(trips)
-  return active.find((trip) => trip.id === current) ?? active.find((trip) => trip.dates.end >= today) ?? draft
+  return active.find((trip) => trip.id === current) ?? active.find((trip) => datesOf(trip).end >= today) ?? draft
 }
 
-export const openTrip = (id: string) => set({ current: id })
+/** The city on screen: the one that was opened, or else the one they're in or go to next. */
+export const currentPart = ({ part }: Account, { parts }: Trip, today: string) =>
+  parts.find(({ id }) => id === part) ?? parts.find(({ dates }) => dates.end >= today) ?? parts[0]
+
+export const openTrip = (id: string) => set({ current: id, part: undefined })
+export const openPart = (id: string) => set({ part: id })
 
 export function startTrip(city: string) {
   const draft = newTrip(city)
-  set({ draft, current: draft.id })
+  set({ draft, current: draft.id, part: undefined })
 }
 
 /** Opens the next trip to a city, or a new one. */
 export function openCity(city: string, today: string) {
-  const next = activeTrips(account.trips).find((trip) => trip.city === city && trip.dates.end >= today)
-  if (next) openTrip(next.id)
-  else startTrip(city)
+  for (const { id, parts } of activeTrips(account.trips)) {
+    const part = parts.find((part) => part.city === city && part.dates.end >= today)
+    if (part) return set({ current: id, part: part.id })
+  }
+  startTrip(city)
 }
 
 export function changeTrip(trip: Trip, changes: Partial<Trip>) {
@@ -114,16 +123,25 @@ export function changeTrip(trip: Trip, changes: Partial<Trip>) {
   // What the server has, to tell our changes from someone else's later on
   const base = now.dirty || !now.updated ? now.base : plain(now)
   const next = { ...now, ...changes, updated: Date.now(), dirty: true, base }
-  // A copy of every place that isn't in a guide, so that the trip has it on other devices and without a connection
+  set({ trips: [...account.trips.filter((other) => other.id !== trip.id), next], current: trip.id })
+  syncSoon()
+}
+
+/** Changes something about one city of a trip. */
+export function changePart(trip: Trip, { id }: Part, changes: Partial<Part>) {
+  const { parts } = account.trips.find((other) => other.id === trip.id) ?? trip
+  changeTrip(trip, { parts: parts.map((part) => (part.id === id ? withCopies({ ...part, ...changes }) : part)) })
+}
+
+/** With a copy of every place that isn't in a guide, so that the trip has it on other devices and without a connection */
+function withCopies(next: Part): Part {
   const missing = next.kept.flatMap((id) => {
     const place = placeOf(id)
     if (!place || place.layout || next.added?.some((other) => other.id === id)) return []
     const { name, kind, at, why, stay, outdoor, meal, open } = place
     return [{ id, name, kind, at, why, stay, ...(outdoor && { outdoor }), ...(meal && { meal }), ...(open && { open }) }]
   })
-  if (missing.length) next.added = withoutUnused([...(next.added ?? []), ...missing], next.kept)
-  set({ trips: [...account.trips.filter((other) => other.id !== trip.id), next], current: trip.id })
-  syncSoon()
+  return missing.length ? { ...next, added: withoutUnused([...(next.added ?? []), ...missing], next.kept) } : next
 }
 
 // Server
@@ -152,7 +170,7 @@ const syncSoon = () => {
   timer = setTimeout(sync, 1000)
 }
 
-const ABOUT_A_TRIP = ['#trip', '#change', '#places', '#plan', '#today', '#stay', '#together', '#coming', '#publish', '#add']
+const ABOUT_A_TRIP = ['#trip', '#change', '#way', '#places', '#plan', '#today', '#stay', '#together', '#coming', '#publish', '#add']
 
 let running: Promise<void> | undefined
 /** Sends what changed here and brings in what changed elsewhere. Without a connection it waits for the next time. */
@@ -161,7 +179,10 @@ export const sync = (): Promise<void> => (running ??= exchange().finally(() => (
 async function exchange() {
   if (preview) return
   const { user, trips } = account
-  const sent = user ? trips.filter((trip) => trip.dirty).slice(0, MAX_SENT) : []
+  // Not more at once than the server takes. The rest goes right after
+  let size = 0
+  const fits = (trip: Trip, i: number) => (size += JSON.stringify(trip).length) < 1_000_000 || !i
+  const sent = user ? trips.filter((trip) => trip.dirty).slice(0, MAX_SENT).filter(fits) : []
   const reply = await send<Pick<Account, 'user' | 'trips' | 'providers'> & { saved?: string[] }>('/api/sync', { user: user?.id, trips: sent }).catch(() => null)
   const { providers } = reply ?? account
   if (!reply || account.user?.id !== user?.id) return
@@ -208,11 +229,17 @@ export async function setInvite(trip: Trip, isOn: boolean) {
   await syncNow()
 }
 
-export type Invited = Pick<Trip, 'id' | 'city' | 'town' | 'dates'> & { name: string; kept: number }
-export const invitation = ({ name, city }: Invited) => `Plan ${cityOf(city).name} with ${name || 'a friend'}`
+/** Its cities: 'Ljubljana and Trieste' */
+export function titleOfTrip({ parts }: { parts: Pick<Part, 'city'>[] }) {
+  const names = [...new Set(parts.map(({ city }) => cityOf(city).name))]
+  return new Intl.ListFormat('en-GB').format(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names)
+}
+
+export type Invited = { id: string; parts: Pick<Part, 'city' | 'town' | 'dates'>[]; name: string; kept: number }
+export const invitation = (invited: Invited) => `Plan ${titleOfTrip(invited)} with ${invited.name || 'a friend'}`
 export async function readInvite(invite: string) {
   const invited = await send<Invited>('/api/invited', { invite })
-  learn(invited.city, invited.town)
+  for (const { city, town } of invited.parts) learn(city, town)
   return invited
 }
 
@@ -232,8 +259,8 @@ export async function leaveTrip(trip: Trip, user?: string) {
 
 // Published plans. They aren't kept on the device, so all of this needs a connection.
 
-/** The plans online in a city, the newest ones anywhere, one plan, your own plan of a trip, or the ones waiting to be checked. */
-export const readPlans = (by: { city: string } | { new: string } | { id: string } | { trip: string } | { waiting: string }) =>
+/** The plans online in a city, the newest ones anywhere, one plan, your own plan of a city on a trip, or the ones waiting to be checked. */
+export const readPlans = (by: { city: string } | { new: string } | { id: string } | { trip: string; part: string } | { waiting: string }) =>
   send<{ plans: Published[] }>(`/api/plans?${new URLSearchParams(by)}`, undefined, 'GET').then(({ plans }) =>
     // A place can have left our guide since
     plans.map((plan) => ({ ...plan, days: plan.days.map((ids) => ids.filter(isPlace)).filter((ids) => ids.length > 0) })),
@@ -241,22 +268,24 @@ export const readPlans = (by: { city: string } | { new: string } | { id: string 
 
 export const titleOf = ({ city, days }: Published) => `${daysInWords(days.length)} in ${cityOf(city).name}`
 
-export async function publish(trip: Trip, intro: string, days: string[][]) {
+export async function publish(trip: Trip, part: Part, intro: string, days: string[][]) {
   await syncNow()
-  return send<Published>('/api/plans', { trip: trip.id, intro, days })
+  return send<Published>('/api/plans', { trip: trip.id, part: part.id, intro, days })
 }
-export const unpublish = (trip: Trip) => send('/api/plans', { trip: trip.id }, 'DELETE')
+export const unpublish = (trip: Trip, part: Part) => send('/api/plans', { trip: trip.id, part: part.id }, 'DELETE')
 export const review = ({ id, updated }: Published, isLive: boolean) => send('/api/review', { id, updated, isLive })
 
 /** A new trip with the same days as a published plan. */
 export function copyPlan({ city, days }: Published, dates = someday(days.length)) {
   const kept = days.flat()
-  changeTrip(newTrip(city), { dates, kept, plan: { for: madeFor(dates, kept), days } })
+  const trip = newTrip(city)
+  openTrip(trip.id)
+  changePart(trip, trip.parts[0], { dates, kept, plan: { for: madeFor(dates, kept), days } })
 }
 
 /** Leaves nothing behind on this device. */
 export function forget() {
-  set({ user: null, owner: undefined, trips: [], current: undefined, draft: newTrip('') })
+  set({ user: null, owner: undefined, trips: [], current: undefined, part: undefined, draft: newTrip('') })
   // The maps and suggestions tell which cities someone looked at
   void globalThis.caches?.delete('streets').catch(() => {})
 }
@@ -274,13 +303,13 @@ export function startSyncing() {
   void sync()
   addEventListener('online', sync)
   // ponytail: others see a change within 20 seconds. Use a Durable Object with websockets if that's ever too slow
-  const isShared = ({ group, dates }: Trip) => group && dates.end >= cityNow().date
+  const isShared = (trip: Trip) => trip.group && datesOf(trip).end >= cityNow().date
   setInterval(() => !document.hidden && account.trips.some(isShared) && sync(), 20_000)
   document.addEventListener('visibilitychange', sync)
   // Another tab changed something
   addEventListener('storage', (event) => {
     if (event.key !== 'account') return
-    account = { ...read(), draft: account.draft, current: account.current, providers: account.providers }
+    account = { ...read(), draft: account.draft, current: account.current, part: account.part, providers: account.providers }
     Object.assign(travel, account.user?.travel ?? usual)
     for (const listener of listeners) listener()
   })

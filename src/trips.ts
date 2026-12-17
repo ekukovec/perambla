@@ -15,13 +15,13 @@ export type Edited = { for: string; days: string[][] }
 /** What a plan is made `for` */
 export const madeFor = (dates: Dates, kept: string[]) => [dates.start, countDays(dates), ...[...kept].sort()].join(' ')
 
-/** New dates for a trip. Days arranged by hand stay as they are, as long as there are as many. */
-export function moveDates({ dates: old, kept, plan }: Trip, dates: Dates): Partial<Trip> {
+/** New dates for a city. Days arranged by hand stay as they are, as long as there are as many. */
+export function moveDates({ dates: old, kept, plan }: Part, dates: Dates): Partial<Part> {
   const stays = plan?.for === madeFor(old, kept) && countDays(old) === countDays(dates)
   return { dates, ...(stays && { plan: { ...plan, for: madeFor(dates, kept) } }) }
 }
 
-/** A plan that its maker put online. It's a copy, so later changes to the trip don't show until it's published again. */
+/** A plan for one city that its maker put online. It's a copy, so later changes to the trip don't show until it's published again. */
 export type Published = {
   id: string
   city: string
@@ -46,7 +46,24 @@ export type Progress = { date: string; done: string[]; at: number; from?: string
  */
 export type Group = { people: { id: string; name: string }[]; travel?: Travel; invite?: string }
 
-export type Trip = {
+export const ways = ['train', 'bus', 'flight', 'car'] as const
+export type By = (typeof ways)[number]
+/**
+ * How someone gets to a city from the one before it. It only counts while that is still the part it came `from`.
+ * Times are on each city's own clock, in minutes after midnight.
+ */
+export type Way = {
+  from: string
+  by: By
+  leaves?: number
+  arrives?: number
+  /** On the last day in the city before, instead of on the first day in this one */
+  early?: true
+  note?: string
+}
+
+/** One city of a trip, with everything that belongs there */
+export type Part = {
   id: string
   city: string
   /** What the city is, when there's no guide for it */
@@ -55,16 +72,26 @@ export type Trip = {
   kept: string[]
   /** The places on this trip that aren't in a guide */
   added?: Added[]
-  people?: People
-  /** Without one, it's as many stops a day as the maker usually likes */
-  pace?: Pace
   hotel?: Hotel
-  /** When they reach the city on the first day and leave it on the last, in minutes after midnight */
+  way?: Way
+  /**
+   * When they reach the first city on its first day, and leave the last one on its last, in minutes after midnight.
+   * In between, `way` says that.
+   */
   arrive?: number
   depart?: number
   plan: Edited | null
   progress: Progress | null
   dismissed: string[]
+}
+
+export type Trip = {
+  id: string
+  /** Its cities, the soonest first. There's always at least one */
+  parts: Part[]
+  people?: People
+  /** Without one, it's as many stops a day as the maker usually likes */
+  pace?: Pace
   /** When it last changed, in milliseconds. 0 for a trip nobody has changed yet. */
   updated: number
   deleted?: boolean
@@ -75,7 +102,14 @@ export type Trip = {
   group?: Group
 }
 
+/** From the first day in the first city to the last day in the last one */
+export const datesOf = ({ parts }: { parts: Pick<Part, 'dates'>[] }): Dates => ({
+  start: parts[0].dates.start,
+  end: parts.reduce((end, { dates }) => (dates.end > end ? dates.end : end), ''),
+})
+
 export const MAX_TRIPS = 200
+export const MAX_PARTS = 20
 export const MAX_PEOPLE = 20
 /** Places a trip remembers. More than anyone can keep, so there's always one to drop. */
 const MAX_ADDED = 150
@@ -138,15 +172,26 @@ function readGroup({ people, travel, invite }: Group): Group | undefined {
   }
 }
 
-/** A clean copy of a trip from storage or from the network, or undefined if it isn't one. */
-export function readTrip(value: unknown): Trip | undefined {
-  const trip = (value ?? {}) as Trip
-  const { id, city, dates, kept, people, pace, arrive, depart, plan, progress, dismissed, updated, deleted, dirty } = trip
-  const hotel = trip.hotel && readHotel(trip.hotel)
-  const town = trip.town && readTown(trip.town)
-  const added = trip.added && Array.isArray(trip.added) ? trip.added.slice(0, MAX_ADDED).flatMap((place) => readAdded(place) ?? []) : []
-  const base = trip.base && readTrip(plain(trip.base))
-  const group = trip.group && readGroup(trip.group)
+export function readWay({ from, by, leaves, arrives, early, note }: Way): Way | undefined {
+  const isValid = isId(from) && ways.includes(by) && isTime(leaves) && isTime(arrives) && (note === undefined || isShort(note))
+  if (!isValid) return
+  return {
+    from,
+    by,
+    ...(leaves !== undefined && { leaves }),
+    ...(arrives !== undefined && { arrives }),
+    ...(early === true && { early }),
+    ...(note && { note }),
+  }
+}
+
+function readPart(value: unknown): Part | undefined {
+  const part = (value ?? {}) as Part
+  const { id, city, dates, kept, arrive, depart, plan, progress, dismissed } = part
+  const hotel = part.hotel && readHotel(part.hotel)
+  const way = part.way && readWay(part.way)
+  const town = part.town && readTown(part.town)
+  const added = Array.isArray(part.added) ? part.added.slice(0, MAX_ADDED).flatMap((place) => readAdded(place) ?? []) : []
   const isValid =
     isId(id) &&
     isId(city) &&
@@ -154,10 +199,9 @@ export function readTrip(value: unknown): Trip | undefined {
     isDate(dates.end) &&
     isDates(dates) &&
     isIds(kept) &&
-    !trip.hotel === !hotel &&
-    !trip.town === !town &&
-    (people === undefined || (isCount(people?.adults, 1) && isCount(people.children, 0))) &&
-    (pace === undefined || Object.hasOwn(paces, pace)) &&
+    !part.hotel === !hotel &&
+    !part.way === !way &&
+    !part.town === !town &&
     isTime(arrive) &&
     isTime(depart) &&
     (plan === null || (isText(plan?.for) && isList(plan.days, isIds, MAX_DAYS))) &&
@@ -166,8 +210,7 @@ export function readTrip(value: unknown): Trip | undefined {
         isIds(progress.done) &&
         Number.isFinite(progress.at) &&
         (progress.from === undefined || isId(progress.from)))) &&
-    isList(dismissed, isText, 100) &&
-    Number.isFinite(updated)
+    isList(dismissed, isText, 100)
   if (!isValid) return
   return {
     id,
@@ -176,14 +219,39 @@ export function readTrip(value: unknown): Trip | undefined {
     dates: { start: dates.start, end: dates.end },
     kept,
     ...(added.length > 0 && { added }),
-    ...(people && { people: { adults: people.adults, children: people.children } }),
-    ...(pace && { pace }),
     ...(hotel && { hotel }),
+    ...(way && { way }),
     ...(arrive !== undefined && { arrive }),
     ...(depart !== undefined && { depart }),
     plan: plan && { for: plan.for, days: plan.days },
     progress: progress && { date: progress.date, done: progress.done, at: progress.at, from: progress.from },
     dismissed,
+  }
+}
+
+/** A clean copy of a trip from storage or from the network, or undefined if it isn't one. */
+export function readTrip(value: unknown): Trip | undefined {
+  const trip = (value ?? {}) as Trip
+  const { id, people, pace, updated, deleted, dirty } = trip
+  // Trips used to have one city, without `parts`
+  const parts = (Array.isArray(trip.parts) ? trip.parts : [trip]).map(readPart).filter((part) => !!part)
+  const base = trip.base && readTrip(plain(trip.base))
+  const group = trip.group && readGroup(trip.group)
+  const isValid =
+    isId(id) &&
+    parts.length > 0 &&
+    parts.length <= MAX_PARTS &&
+    (!Array.isArray(trip.parts) || parts.length === trip.parts.length) &&
+    new Set(parts.map((part) => part.id)).size === parts.length &&
+    (people === undefined || (isCount(people?.adults, 1) && isCount(people.children, 0))) &&
+    (pace === undefined || Object.hasOwn(paces, pace)) &&
+    Number.isFinite(updated)
+  if (!isValid) return
+  return {
+    id,
+    parts,
+    ...(people && { people: { adults: people.adults, children: people.children } }),
+    ...(pace && { pace }),
     updated,
     ...(deleted === true && { deleted }),
     ...(dirty === true && { dirty }),
@@ -215,18 +283,14 @@ function mergeList(base: string[], mine: string[], theirs: string[]) {
   return [...theirs.filter((item) => mine.includes(item) || !base.includes(item)), ...added].slice(-MAX_KEPT)
 }
 
-/**
- * Two versions of a trip, both made from `base`. Places are merged one by one. For the rest, what changed here wins
- * over what changed there, and what didn't change here gives way.
- */
-export function mergeTrip(base: Trip | undefined, mine: Trip, theirs: Trip): Trip {
-  if (theirs.deleted) return plain(theirs)
-  if (mine.deleted || !base) return plain(mine)
-  const merged = { ...plain(theirs), updated: Math.max(mine.updated, theirs.updated) }
-  const take = <K extends keyof Trip>(key: K) => {
-    if (!same(mine[key], base[key])) merged[key] = mine[key]
-  }
-  for (const key of ['dates', 'people', 'pace', 'hotel', 'arrive', 'depart', 'plan', 'progress'] as const) take(key)
+/** Copies what changed here over what changed there */
+function take<T>(merged: T, base: T, mine: T, keys: readonly (keyof T)[]) {
+  for (const key of keys) if (!same(mine[key], base[key])) merged[key] = mine[key]
+}
+
+function mergePart(base: Part, mine: Part, theirs: Part): Part {
+  const merged = { ...theirs }
+  take(merged, base, mine, ['dates', 'hotel', 'way', 'arrive', 'depart', 'plan', 'progress'])
   merged.kept = mergeList(base.kept, mine.kept, theirs.kept)
   // Nothing is ever taken out here, so that a place someone keeps always has its name
   const added = [...(theirs.added ?? []), ...(mine.added ?? []).filter(({ id }) => !theirs.added?.some((other) => other.id === id))]
@@ -235,9 +299,41 @@ export function mergeTrip(base: Trip | undefined, mine: Trip, theirs: Trip): Tri
   return merged
 }
 
+export const inOrder = (parts: Part[]) => parts.toSorted((a, b) => a.dates.start.localeCompare(b.dates.start) || a.dates.end.localeCompare(b.dates.end))
+
+/** A city that either of them took out is gone, and what either of them added is there. */
+function mergeParts(base: Part[], mine: Part[], theirs: Part[]) {
+  const find = (parts: Part[], { id }: Part) => parts.find((part) => part.id === id)
+  const merged = theirs.flatMap((part) => {
+    const [before, here] = [find(base, part), find(mine, part)]
+    if (!here) return before ? [] : [part]
+    return [before ? mergePart(before, here, part) : here]
+  })
+  merged.push(...mine.filter((part) => !find(base, part) && !find(theirs, part)))
+  // Each took out another one, and nothing would be left
+  return merged.length ? inOrder(merged).slice(0, MAX_PARTS) : theirs
+}
+
+/**
+ * Two versions of a trip, both made from `base`. Cities and places are merged one by one. For the rest, what changed
+ * here wins over what changed there, and what didn't change here gives way.
+ */
+export function mergeTrip(base: Trip | undefined, mine: Trip, theirs: Trip): Trip {
+  if (theirs.deleted) return plain(theirs)
+  if (mine.deleted || !base) return plain(mine)
+  const merged = { ...plain(theirs), updated: Math.max(mine.updated, theirs.updated) }
+  take(merged, base, mine, ['people', 'pace'])
+  merged.parts = mergeParts(base.parts, mine.parts, theirs.parts)
+  return merged
+}
+
 /** `next`, with the parts that didn't change taken from `old`, so that the days aren't planned again for nothing. */
-const reuse = (old: Trip, next: Trip) =>
-  Object.fromEntries(Object.entries(next).map(([key, value]) => [key, same(old[key as keyof Trip], value) ? old[key as keyof Trip] : value])) as Trip
+const reuseIn = <T extends object>(old: T, next: T) =>
+  Object.fromEntries(Object.entries(next).map(([key, value]) => [key, same(old[key as keyof T], value) ? old[key as keyof T] : value])) as T
+const reuse = (old: Trip, next: Trip) => {
+  const parts = next.parts.map((part) => reuseIn(old.parts.find(({ id }) => id === part.id) ?? part, part))
+  return reuseIn(old, { ...next, parts })
+}
 
 /**
  * After a sync: the server's trips, plus what isn't saved there yet. `saved` are the trips as they were sent, as far

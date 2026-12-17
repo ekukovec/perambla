@@ -5,7 +5,8 @@ import { copenhagen } from './cities/copenhagen.ts'
 import { cities, cityOf, learn } from './cities/index.ts'
 import { styleOf, usual } from './travel.ts'
 import { mapOf, toPoint } from './maps.ts'
-import { HOTEL, clock, improveStepByStep, legBetween, planDays, schedule, swapsFor, walkingMinutes, wayBack, type Day } from './plan.ts'
+import { HOTEL, improveStepByStep, legBetween, planDays, schedule, swapsFor, walkingMinutes, wayBack, type Day } from './plan.ts'
+import { clock } from './dates.ts'
 
 const all = copenhagen.places.map((place) => place.id)
 const [MON, , , THU, FRI, SAT, SUN] = [0, 1, 2, 3, 4, 5, 6].map((weekday): Day => ({ weekday, start: 600, stops: 4, walk: 30 }))

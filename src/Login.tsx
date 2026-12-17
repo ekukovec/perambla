@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { invitation, problem, send, syncNow, useAccount, type Invited } from './account.ts'
+import { invitation, problem, send, syncNow, titleOfTrip, useAccount, type Invited } from './account.ts'
 import { CityPhoto } from './CityPhoto.tsx'
 import { formatRange } from './dates.ts'
 import type { City, Place } from './places.ts'
+import { datesOf } from './trips.ts'
 
 /** Registering and logging in are the same thing: whoever can read the email gets in. */
 export function Login({ city, place, invited, back }: { city: City; place?: Place; invited?: Invited; back?: string }) {
@@ -46,7 +47,7 @@ export function Login({ city, place, invited, back }: { city: City; place?: Plac
         <div className="wanted" data-city={city.id}>
           <CityPhoto city={city} isSmall />
           <p>
-            {city.name} <span>{formatRange(invited.dates)}</span>
+            {titleOfTrip(invited)} <span>{formatRange(datesOf(invited))}</span>
           </p>
         </div>
       )}

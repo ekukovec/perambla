@@ -1,38 +1,40 @@
 import { use, useEffect, useMemo, useState } from 'react'
-import { changeTrip } from './account.ts'
+import { changePart } from './account.ts'
 import { isGuide, isPlace, placeOf } from './cities/index.ts'
 import { addDays, countDays, hasDates, weekdayIndex } from './dates.ts'
 import { loadStreets } from './maps.ts'
 import { planDays, type Day } from './plan.ts'
 import { styleOf, travel } from './travel.ts'
-import { madeFor, type Trip } from './trips.ts'
+import { madeFor, type Part, type Trip } from './trips.ts'
+import { limitsOf, type Limit } from './way.ts'
 
-/** The plan for the trip, once the streets for its walks are there: made from the kept places, until it is changed by hand. */
-export function usePlan(trip: Trip) {
-  const { dates, plan, hotel, arrive, depart } = trip
+/** The plan for one city of a trip, once the streets for its walks are there: made from the kept places, until it is changed by hand. */
+export function usePlan(trip: Trip, part: Part) {
+  const { dates, plan, hotel } = part
   const { start, stops, walk } = styleOf(trip, trip.group?.travel ?? travel)
-  const kept = useMemo(() => trip.kept.filter(isPlace), [trip.kept])
+  const kept = useMemo(() => part.kept.filter(isPlace), [part.kept])
   // Our guides already know the walks between their own places
-  if (!isGuide(trip.city) || hotel || kept.some((id) => !placeOf(id)!.layout)) use(loadStreets(trip.city))
+  if (!isGuide(part.city) || hotel || kept.some((id) => !placeOf(id)!.layout)) use(loadStreets(part.city))
   const length = countDays(dates)
   const isDated = hasDates(dates)
   const dayDates = useMemo(() => Array.from({ length }, (_, i) => addDays(dates.start, i)), [dates.start, length])
-  const calendar = useMemo(
-    () =>
-      dayDates.map((date, i): Day => ({
-        weekday: isDated ? weekdayIndex(date) : undefined,
-        start: Math.max(start * 60, (i === 0 && arrive) || 0),
-        end: i === length - 1 ? depart : undefined,
-        hotel,
-        stops,
-        walk,
-      })),
-    [dayDates, length, isDated, start, stops, walk, arrive, depart, hotel],
-  )
+  // As text, so that a change in another city doesn't plan this one again for nothing
+  const limits = JSON.stringify(limitsOf(trip, part))
+  const calendar = useMemo(() => {
+    const ofDay: Limit[] = JSON.parse(limits)
+    return dayDates.map((date, i): Day => ({
+      weekday: isDated ? weekdayIndex(date) : undefined,
+      start: Math.max(start * 60, ofDay[i].start ?? 0),
+      end: ofDay[i].end,
+      hotel,
+      stops: ofDay[i].away ? 0 : stops,
+      walk,
+    }))
+  }, [dayDates, limits, isDated, start, stops, walk, hotel])
   const automatic = useMemo(() => planDays(kept, calendar), [kept, calendar])
   const isEdited = plan?.for === madeFor(dates, kept) && plan.days.length === length && plan.days.flat().every(isPlace)
   const setDays = (days: string[][], keptNow = kept) =>
-    changeTrip(trip, { kept: keptNow, plan: { for: madeFor(dates, keptNow), days } })
+    changePart(trip, part, { kept: keptNow, plan: { for: madeFor(dates, keptNow), days } })
   return { kept, days: isEdited ? plan.days : automatic, dayDates, calendar, setDays }
 }
 
