@@ -48,10 +48,21 @@ h3 {
   text-underline-offset: 4px;
 }
 
-.name {
+.name,
+.masthead .name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
   font-size: 19px;
   font-weight: 500;
   letter-spacing: -0.2px;
+}
+
+.name img {
+  width: auto;
+  height: 26px;
+  background: none;
 }
 
 .masthead {
@@ -297,6 +308,7 @@ main > section:not(.lead) {
 
 .links {
   display: flex;
+  flex-wrap: wrap;
   gap: 24px;
 }
 

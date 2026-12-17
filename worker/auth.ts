@@ -68,6 +68,7 @@ export const createAuth = (env: Env, origin: string) =>
           const message = {
             from: { name: 'Perambla', email: 'login@perambla.com' },
             to: email,
+            replyTo: 'support@perambla.com',
             subject: `${otp} is your Perambla code`,
             text: `Your code is ${otp}. It works for ${CODE_MINUTES} minutes.\n\nIf you didn’t ask for it, you can ignore this email.`,
           }

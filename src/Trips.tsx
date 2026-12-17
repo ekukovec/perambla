@@ -81,7 +81,10 @@ export function ChooseCity({ user, isFirst }: { user: User | null; isFirst: bool
 function Masthead({ user }: { user: User | null }) {
   return (
     <header className="masthead">
-      <a href={user ? '#trips' : '/'}>Perambla</a>
+      <a href={user ? '#trips' : '/'}>
+        <img src="/logo.svg" alt="" />
+        Perambla
+      </a>
       <a className="quiet" href={user ? '#profile' : '#login'}>
         {user ? user.name || 'Profile' : 'Log in'}
       </a>

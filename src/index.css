@@ -770,10 +770,19 @@ button.back {
 }
 
 .masthead > a:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-size: 19px;
   font-weight: 500;
   line-height: 44px;
   text-decoration: none;
+}
+
+.masthead img {
+  width: auto;
+  height: 24px;
+  background: none;
 }
 
 /* Your trips, and choosing a city */

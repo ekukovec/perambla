@@ -36,6 +36,7 @@ Every push to `main` goes live through Cloudflare, using `wrangler.jsonc`.
 - `app.html` and the rest of `src/`: the app. `src/account.ts` holds the login and trips on the device and syncs them
 - `worker/`: the server for `/api`, with accounts by [Better Auth](https://better-auth.com). `migrations/` has its tables
 - `privacy.html` and `terms.html`: keep these true when the app starts storing something new
+- `public/logo.svg` and `public/favicon.svg`: the logo, and a simpler one for browser tabs
 - `src/base.css`: type and colours they share
 
 Places, opening hours and photo credits are in `src/places.ts`. After adding or moving a place, run

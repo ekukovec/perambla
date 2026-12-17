@@ -72,6 +72,9 @@ export function Profile({ user, trips }: { user: User; trips: Trip[] }) {
       <p className="error" role="alert">
         {error}
       </p>
+      <p className="small">
+        Questions, or something that doesn’t work? Write to <a href="mailto:support@perambla.com">support@perambla.com</a>.
+      </p>
     </main>
   )
 }
