@@ -134,6 +134,11 @@ export function changePart(trip: Trip, { id }: Part, changes: Partial<Part>) {
   changeTrip(trip, { parts: parts.map((part) => (part.id === id ? withCopies({ ...part, ...changes }) : part)) })
 }
 
+/** Before a visitor logs in to keep a place: the page can load again in the meantime, and then only the trip still knows it. */
+export function remember(trip: Trip, part: Part, id: string) {
+  if (!placeOf(id)?.layout) changePart(trip, part, withCopies(part, [id]))
+}
+
 /** Adds a note, a line of a list, a booking or a cost to a trip, or changes it. */
 export function put<K extends keyof Things>(trip: Trip, key: K, thing: Things[K][number]) {
   const list: { id: string }[] = account.trips.find((other) => other.id === trip.id)?.[key] ?? []
@@ -146,8 +151,8 @@ export function takeOut(trip: Trip, key: keyof Things, id: string) {
 }
 
 /** With a copy of every place that isn't in a guide, so that the trip has it on other devices and without a connection */
-function withCopies(next: Part): Part {
-  const missing = next.kept.flatMap((id) => {
+function withCopies(next: Part, ids = next.kept): Part {
+  const missing = ids.flatMap((id) => {
     const place = placeOf(id)
     if (!place || place.layout || next.added?.some((other) => other.id === id)) return []
     const { name, kind, at, why, stay, outdoor, meal, open, own, anywhere } = place

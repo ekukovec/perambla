@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { changePart, problem, titleOfTrip } from './account.ts'
+import { changePart, problem, remember, titleOfTrip } from './account.ts'
 import { cityOf, cityWith, isPlace, learn, placeOf } from './cities/index.ts'
 import { findHotel, type Found } from './hotel.ts'
 import { areaAt, isOnMap, loadStreets, mapOf, namesIn, pointOf, toPoint } from './maps.ts'
@@ -40,8 +40,10 @@ export default function Places({ trip, part, isVisitor }: Props) {
   }, [city])
 
   const onToggle = (id: string) => {
-    if (isVisitor) location.hash = `#keep/${id}`
-    else changePart(trip, part, { kept: kept.includes(id) ? kept.filter((other) => other !== id) : [...kept, id] })
+    if (isVisitor) {
+      remember(trip, part, id)
+      location.hash = `#keep/${id}`
+    } else changePart(trip, part, { kept: kept.includes(id) ? kept.filter((other) => other !== id) : [...kept, id] })
   }
   const keepButton = (place: Place) => <Keep place={place} isKept={kept.includes(place.id)} isFull={kept.length >= MAX_KEPT} onToggle={onToggle} />
 
