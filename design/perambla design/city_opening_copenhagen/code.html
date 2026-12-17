@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>City Opening — Copenhagen</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#FFFFFF',
+        'on-surface': '#15191A',
+        'on-surface-secondary': '#5C6466',
+        'hairline': '#DDE1E1',
+        'map-water': '#ECEFEF',
+        'surface-subtle': '#F7F8F8',
+        'copper-green': '#1F6F63',
+        'on-copper-green': '#FFFFFF',
+        'copper-green-hover': '#17594F',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'gutter': '12px',
+        'md': '16px',
+        'page-margin': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'section': '48px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-hero': ['56px', { lineHeight: '54px', letterSpacing: '-1.5px', fontWeight: '500' }],
+        'display-hero-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'display-lg': ['44px', { lineHeight: '46px', letterSpacing: '-1.2px', fontWeight: '500' }],
+        'display-lg-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'headline-sm': ['19px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'body-editorial': ['17px', { lineHeight: '25px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-ui': ['15px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz@0,6..72;1,6..72&amp;display=swap" rel="stylesheet">
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="w-full max-w-[390px] mx-auto min-h-[884px] bg-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <main class="flex-1 flex flex-col">
+      <!-- Tall hero photograph (~2/3 of 844px screen = ~540px) -->
+      <section aria-label="Copenhagen introduction" class="relative">
+        <div class="w-full h-[520px] overflow-hidden bg-map-water">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrD_6GQg1VbCQGqY5lbw3JOR2YTSZaU_1LER5TspSI2oMXMzmsXKcppcy4P02KydIkWu4OW5r6-f68cixYLooAe6fdl29wZq6DQ0GCDK6HbeOhXqc7btzmbEuVMUONsovVzPAmJ3emhtGcXoKcmJBZjds7KinzMn-DnCmvl75wQ9N0RpM_1b-6R3zqg1Or1qvzhycLa1pd0t-jFt8v0FlgTB0vAO752XHoxTgV0KX2oYKMg-FhuomP6g2sM" alt="Wet cobblestones, brick facades, a black bicycle against a wall, and a copper-green spire in overcast Copenhagen light" class="w-full h-full object-cover rounded-none">
+        </div>
+
+        <!-- Oversized title anchored across the lower edge of the photo -->
+        <div class="px-page-margin -mt-xl relative z-10">
+          <div class="inline-block bg-surface pt-sm pr-md">
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-hero" class="font-display text-display-hero text-on-surface text-left">Copenhagen</h1>
+          </div>
+        </div>
+      </section>
+
+      <!-- Editorial summary, editable dates, and primary action -->
+      <section class="px-page-margin pt-md pb-xl grid grid-cols-4 gap-x-gutter gap-y-md">
+        <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-editorial" class="col-span-4 font-body text-body-editorial text-on-surface text-left text-pretty">Three days, mostly on foot.</p>
+
+        <div class="col-span-4 flex items-center gap-sm border-b border-hairline pb-xs">
+          <label for="trip-dates" class="sr-only">Trip dates</label>
+          <input id="trip-dates" type="text" value="14-16 May" aria-label="Editable trip dates" class="w-full min-h-[44px] bg-surface border-0 p-0 font-label text-label-lg text-on-surface tabular-nums focus:ring-0 focus:outline-none">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary shrink-0">Edit</span>
+        </div>
+
+        <div class="col-span-4 pt-xs">
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center min-h-[44px] px-lg bg-copper-green text-on-copper-green rounded-none font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-copper-green-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-surface">
+            <span data-design-text-token="label-lg">Choose places</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- First place entry peeking at the bottom, inviting a scroll -->
+      <section aria-label="First place preview" class="border-t border-hairline px-page-margin pt-lg pb-lg">
+        <div class="grid grid-cols-4 gap-gutter items-start">
+          <div class="col-span-2 flex flex-col gap-xs">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface text-left">Designmuseum Danmark</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary text-left">Frederiksstaden</span>
+            <p data-design-text-token="body-editorial" class="font-body text-body-editorial text-on-surface text-left pt-xs text-pretty">Go for the chairs, stay for the courtyard.</p>
+          </div>
+          <div class="col-span-2">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAYrUqEOKJUywzm6zfVGAVZWVZ8q7KCN_DUs3cEysOZtRfb_q9Vt3ppIhptmtQsv1q5VVbHLumv9cEeWA3zHViCM1SuzTVZ4G7HYwqaxIt8Zi2Pd2rEYI0i2kzZgR9U2AO6n8JDN1OHo5aLp6gnhFGw_2lZs8jvshaQtAmbXwuFe0HqvEwyZyHp9nwDJuQlBop_gXQ3VS3b82H_6BML9tJT0KbKWRtiW845T0xjbpMuYHAcY2224Kx3RJqCeyoHvMHg" alt="Courtyard and tall mullioned windows at Designmuseum Danmark in overcast daylight" class="w-full h-28 object-cover rounded-none">
+          </div>
+        </div>
+      </section>
+    </main>
+
+  </div>
+
+
+</body></html>

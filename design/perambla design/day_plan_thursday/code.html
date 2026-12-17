@@ -1,0 +1,248 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day Plan — Thursday</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#FFFFFF',
+        'on-surface': '#15191A',
+        'on-surface-secondary': '#5C6466',
+        'hairline': '#DDE1E1',
+        'map-water': '#ECEFEF',
+        'surface-subtle': '#F7F8F8',
+        'copper-green': '#1F6F63',
+        'on-copper-green': '#FFFFFF',
+        'copper-green-hover': '#17594F',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'gutter': '12px',
+        'md': '16px',
+        'page-margin': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'section': '48px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-hero': ['56px', { lineHeight: '54px', letterSpacing: '-1.5px', fontWeight: '500' }],
+        'display-hero-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'display-lg': ['44px', { lineHeight: '46px', letterSpacing: '-1.2px', fontWeight: '500' }],
+        'display-lg-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'headline-sm': ['19px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'body-editorial': ['17px', { lineHeight: '25px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-ui': ['15px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz@0,6..72;1,6..72&amp;display=swap" rel="stylesheet">
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="w-full max-w-[390px] mx-auto min-h-[884px] bg-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Printed City Plan Map (top 40% = ~340px) -->
+    <section aria-label="Walkable route map for Thursday" class="w-full h-[340px] border-b border-hairline bg-surface relative overflow-hidden">
+      <svg viewBox="0 0 390 340" width="390" height="340" class="w-full h-full block" role="img" aria-label="Printed city plan showing stops 1 to 4 connected by a walkable route">
+        <!-- White land -->
+        <rect x="0" y="0" width="390" height="340" fill="#FFFFFF"></rect>
+
+        <!-- Pale grey water: Copenhagen harbour on right & Sortedams / Peblinge lakes top-left -->
+        <polygon points="340,0 390,0 390,340 315,340 328,255 348,185 330,115" fill="#ECEFEF"></polygon>
+        <polygon points="0,38 58,12 72,28 0,62" fill="#ECEFEF"></polygon>
+        <polygon points="305,220 335,210 342,226 308,238" fill="#ECEFEF"></polygon>
+
+        <!-- Thin street lines (#DDE1E1) -->
+        <g stroke="#DDE1E1" stroke-width="1" fill="none">
+          <!-- Horizontal / diagonal avenues -->
+          <path d="M 0 95 L 332 82"></path>
+          <path d="M 0 145 L 344 132"></path>
+          <path d="M 20 198 L 346 184"></path>
+          <path d="M 0 250 L 328 242"></path>
+          <path d="M 0 296 L 320 288"></path>
+          <path d="M 70 40 L 185 170 L 210 340"></path>
+          <path d="M 145 0 L 138 340"></path>
+          <path d="M 218 0 L 228 340"></path>
+          <path d="M 278 0 L 292 340"></path>
+          <!-- King's Garden (Kongens Have) perimeter lines -->
+          <rect x="172" y="102" width="76" height="68" stroke="#DDE1E1" stroke-width="1" fill="none"></rect>
+          <path d="M 172 136 L 248 136"></path>
+          <path d="M 210 102 L 210 170"></path>
+        </g>
+
+        <!-- Quiet printed neighbourhood labels -->
+        <text x="20" y="318" font-family="Schibsted Grotesk, sans-serif" font-size="11" fill="#5C6466">Indre By</text>
+        <text x="256" y="36" font-family="Schibsted Grotesk, sans-serif" font-size="11" fill="#5C6466">Frederiksstaden</text>
+
+        <!-- Solid accent route line (#1F6F63) -->
+        <polyline points="158,258 102,192 204,136 286,92" fill="none" stroke="#1F6F63" stroke-width="2.5" stroke-linejoin="miter"></polyline>
+
+        <!-- Stop 1: Round Tower -->
+        <g transform="translate(158, 258)">
+          <rect x="-10" y="-10" width="20" height="20" fill="#1F6F63"></rect>
+          <text x="0" y="4" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="11" font-weight="500" fill="#FFFFFF">1</text>
+        </g>
+
+        <!-- Stop 2: Torvehallerne -->
+        <g transform="translate(102, 192)">
+          <rect x="-10" y="-10" width="20" height="20" fill="#1F6F63"></rect>
+          <text x="0" y="4" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="11" font-weight="500" fill="#FFFFFF">2</text>
+        </g>
+
+        <!-- Stop 3: King's Garden -->
+        <g transform="translate(204, 136)">
+          <rect x="-10" y="-10" width="20" height="20" fill="#1F6F63"></rect>
+          <text x="0" y="4" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="11" font-weight="500" fill="#FFFFFF">3</text>
+        </g>
+
+        <!-- Stop 4: Designmuseum Danmark -->
+        <g transform="translate(286, 92)">
+          <rect x="-10" y="-10" width="20" height="20" fill="#1F6F63"></rect>
+          <text x="0" y="4" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="11" font-weight="500" fill="#FFFFFF">4</text>
+        </g>
+      </svg>
+    </section>
+
+    <!-- Day Heading -->
+    <header class="px-page-margin pt-lg pb-md border-b border-hairline">
+      <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg text-on-surface text-left mb-xs">Thursday</h1>
+      <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary text-left tabular-nums">4 stops, 28 minutes of walking</p>
+    </header>
+
+    <!-- Timeline -->
+    <main class="flex-1 px-page-margin pb-xl">
+      <ol class="divide-y divide-hairline">
+
+        <!-- Stop 1 -->
+        <li class="py-md grid grid-cols-4 gap-x-gutter gap-y-xs items-baseline">
+          <div class="col-span-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums">10:00</span>
+          </div>
+          <div class="col-span-2 flex flex-col gap-xs">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface text-left">Round Tower</h2>
+            <p data-design-text-token="body-editorial" class="font-body text-body-editorial text-on-surface text-left text-pretty">Climb the wide spiral ramp for a flat view over copper roofs.</p>
+          </div>
+          <div class="col-span-1 flex justify-end">
+            <button type="button" aria-label="Swap Round Tower" class="swap-btn inline-flex items-center justify-end min-h-[44px] pl-sm font-label text-label-md text-on-surface-secondary underline underline-offset-4 decoration-hairline hover:text-on-surface hover:decoration-on-surface">
+              <span data-design-text-token="label-md">Swap</span>
+            </button>
+          </div>
+        </li>
+
+        <!-- Walk 1 -> 2 -->
+        <li class="py-sm grid grid-cols-4 gap-x-gutter">
+          <div class="col-start-2 col-span-3">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary tabular-nums">7 min walk</span>
+          </div>
+        </li>
+
+        <!-- Stop 2 -->
+        <li class="py-md grid grid-cols-4 gap-x-gutter gap-y-xs items-baseline">
+          <div class="col-span-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums">11:15</span>
+          </div>
+          <div class="col-span-2 flex flex-col gap-xs">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface text-left">Torvehallerne for lunch</h2>
+            <p data-design-text-token="body-editorial" class="font-body text-body-editorial text-on-surface text-left text-pretty">Open-faced rye at Hallernes and coffee at the outdoor benches.</p>
+          </div>
+          <div class="col-span-1 flex justify-end">
+            <button type="button" aria-label="Swap Torvehallerne" class="swap-btn inline-flex items-center justify-end min-h-[44px] pl-sm font-label text-label-md text-on-surface-secondary underline underline-offset-4 decoration-hairline hover:text-on-surface hover:decoration-on-surface">
+              <span data-design-text-token="label-md">Swap</span>
+            </button>
+          </div>
+        </li>
+
+        <!-- Walk 2 -> 3 -->
+        <li class="py-sm grid grid-cols-4 gap-x-gutter">
+          <div class="col-start-2 col-span-3">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary tabular-nums">6 min walk</span>
+          </div>
+        </li>
+
+        <!-- Stop 3 -->
+        <li class="py-md grid grid-cols-4 gap-x-gutter gap-y-xs items-baseline">
+          <div class="col-span-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums">13:00</span>
+          </div>
+          <div class="col-span-2 flex flex-col gap-xs">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface text-left">King&#39;s Garden</h2>
+            <p data-design-text-token="body-editorial" class="font-body text-body-editorial text-on-surface text-left text-pretty">Walk the lime-tree avenues past Rosenborg&#39;s moat.</p>
+          </div>
+          <div class="col-span-1 flex justify-end">
+            <button type="button" aria-label="Swap King&#39;s Garden" class="swap-btn inline-flex items-center justify-end min-h-[44px] pl-sm font-label text-label-md text-on-surface-secondary underline underline-offset-4 decoration-hairline hover:text-on-surface hover:decoration-on-surface">
+              <span data-design-text-token="label-md">Swap</span>
+            </button>
+          </div>
+        </li>
+
+        <!-- Walk 3 -> 4 -->
+        <li class="py-sm grid grid-cols-4 gap-x-gutter">
+          <div class="col-start-2 col-span-3">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary tabular-nums">15 min walk</span>
+          </div>
+        </li>
+
+        <!-- Stop 4 -->
+        <li class="py-md grid grid-cols-4 gap-x-gutter gap-y-xs items-baseline">
+          <div class="col-span-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums">14:30</span>
+          </div>
+          <div class="col-span-2 flex flex-col gap-xs">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface text-left">Designmuseum Danmark</h2>
+            <p data-design-text-token="body-editorial" class="font-body text-body-editorial text-on-surface text-left text-pretty">Go for the chairs, stay for the courtyard.</p>
+          </div>
+          <div class="col-span-1 flex justify-end">
+            <button type="button" aria-label="Swap Designmuseum Danmark" class="swap-btn inline-flex items-center justify-end min-h-[44px] pl-sm font-label text-label-md text-on-surface-secondary underline underline-offset-4 decoration-hairline hover:text-on-surface hover:decoration-on-surface">
+              <span data-design-text-token="label-md">Swap</span>
+            </button>
+          </div>
+        </li>
+
+      </ol>
+
+      <!-- Quiet action at the end -->
+      <div class="border-t border-hairline pt-md">
+        <!-- COMPONENT: button-tertiary -->
+        <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="inline-flex items-center justify-start min-h-[44px] py-sm font-label text-label-md text-on-surface underline underline-offset-4 decoration-hairline transition-colors duration-state-change ease-state-change hover:decoration-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-surface">
+          <span data-design-text-token="label-md">Rearrange the day</span>
+        </button>
+      </div>
+    </main>
+
+  </div>
+
+
+</body></html>

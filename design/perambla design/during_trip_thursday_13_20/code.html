@@ -1,0 +1,231 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>During Trip — Thursday 13:20</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#FFFFFF',
+        'on-surface': '#15191A',
+        'on-surface-secondary': '#5C6466',
+        'hairline': '#DDE1E1',
+        'map-water': '#ECEFEF',
+        'surface-subtle': '#F7F8F8',
+        'copper-green': '#1F6F63',
+        'on-copper-green': '#FFFFFF',
+        'copper-green-hover': '#17594F',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'gutter': '12px',
+        'md': '16px',
+        'page-margin': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'section': '48px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-hero': ['56px', { lineHeight: '54px', letterSpacing: '-1.5px', fontWeight: '500' }],
+        'display-hero-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'display-lg': ['44px', { lineHeight: '46px', letterSpacing: '-1.2px', fontWeight: '500' }],
+        'display-lg-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'headline-sm': ['19px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'body-editorial': ['17px', { lineHeight: '25px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-ui': ['15px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz@0,6..72;1,6..72&amp;display=swap" rel="stylesheet">
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="w-full max-w-[390px] mx-auto min-h-[884px] bg-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Status Bar: Time & Saved offline -->
+    <header class="px-page-margin pt-lg pb-md border-b border-hairline flex items-baseline justify-between gap-md">
+      <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">Thursday · 13:20</span>
+      <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">Saved offline</span>
+    </header>
+
+    <main class="flex-1 flex flex-col">
+
+      <!-- Next Stop First: Readable at a glance outdoors -->
+      <section aria-label="Next stop" class="px-page-margin pt-lg pb-md">
+        <div class="flex items-baseline justify-between gap-md mb-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary">Next stop</span>
+          <span id="walk-time" data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">6 min walk</span>
+        </div>
+
+        <h1 id="next-stop-title" data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg text-on-surface text-left mb-sm">King&#39;s Garden</h1>
+
+        <p id="next-stop-directions" data-design-text-token="body-ui" class="font-label text-body-ui text-on-surface text-left text-pretty">East along Gothersgade, turn left onto Kronprinsessegade.</p>
+      </section>
+
+      <!-- Compact Printed City Plan Map -->
+      <section aria-label="Walking directions map" class="w-full h-[184px] border-t border-b border-hairline bg-surface overflow-hidden">
+        <svg viewBox="0 0 390 184" width="390" height="184" class="w-full h-full block" role="img" aria-label="Printed city plan showing walking route from current location to next stop">
+          <!-- White land -->
+          <rect x="0" y="0" width="390" height="184" fill="#FFFFFF"></rect>
+
+          <!-- Pale grey harbour water on right -->
+          <polygon points="342,0 390,0 390,184 328,184 345,104 334,40" fill="#ECEFEF"></polygon>
+
+          <!-- Thin street lines (#DDE1E1) -->
+          <g stroke="#DDE1E1" stroke-width="1" fill="none">
+            <path d="M 0 42 L 336 30"></path>
+            <path d="M 0 92 L 344 80"></path>
+            <path d="M 0 142 L 336 130"></path>
+            <path d="M 76 0 L 68 184"></path>
+            <path d="M 152 0 L 146 184"></path>
+            <path d="M 228 0 L 236 184"></path>
+            <path d="M 294 0 L 306 184"></path>
+            <!-- King's Garden perimeter -->
+            <rect x="166" y="56" width="68" height="58" stroke="#DDE1E1" stroke-width="1" fill="none"></rect>
+          </g>
+
+          <!-- Street & neighbourhood labels -->
+          <text x="20" y="168" font-family="Schibsted Grotesk, sans-serif" font-size="11" fill="#5C6466">Gothersgade</text>
+          <text x="242" y="24" font-family="Schibsted Grotesk, sans-serif" font-size="11" fill="#5C6466">Bredgade</text>
+
+          <!-- Solid accent route line (#1F6F63) -->
+          <polyline id="route-to-garden" points="72,138 148,136 200,88" fill="none" stroke="#1F6F63" stroke-width="2.5" stroke-linejoin="miter"></polyline>
+          <polyline id="route-to-museum" points="72,138 232,132 298,48" fill="none" stroke="#1F6F63" stroke-width="2.5" stroke-linejoin="miter" hidden></polyline>
+
+          <!-- Current position marker -->
+          <rect x="66" y="132" width="12" height="12" fill="#15191A"></rect>
+          <rect x="69" y="135" width="6" height="6" fill="#FFFFFF"></rect>
+
+          <!-- Stop 3: King's Garden -->
+          <g id="pin-garden" transform="translate(200, 88)">
+            <rect x="-10" y="-10" width="20" height="20" fill="#1F6F63"></rect>
+            <text x="0" y="4" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="11" font-weight="500" fill="#FFFFFF">3</text>
+          </g>
+
+          <!-- Stop 4: Designmuseum Danmark -->
+          <g id="pin-museum" transform="translate(298, 48)">
+            <rect x="-10" y="-10" width="20" height="20" fill="#FFFFFF" stroke="#15191A" stroke-width="1.5"></rect>
+            <text x="0" y="4" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="11" font-weight="500" fill="#15191A">4</text>
+          </g>
+        </svg>
+      </section>
+
+      <!-- Calm Rain Suggestion -->
+      <section aria-label="Weather suggestion" class="px-page-margin py-lg border-b border-hairline">
+        <p id="suggestion-copy" data-design-text-token="body-editorial" class="font-body text-body-editorial text-on-surface text-left text-pretty mb-md">Rain until four. Move the garden to Friday and go to the museum now?</p>
+
+        <div id="suggestion-actions" class="grid grid-cols-2 gap-gutter">
+          <!-- COMPONENT: button-primary -->
+          <button id="btn-change-plan" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center min-h-[44px] px-md bg-copper-green text-on-copper-green rounded-none font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-copper-green-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-surface">
+            <span data-design-text-token="label-md">Change the plan</span>
+          </button>
+
+          <!-- COMPONENT: button-secondary -->
+          <button id="btn-keep-it" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center min-h-[44px] px-md bg-surface text-on-surface border border-hairline rounded-none font-label text-label-md transition-colors duration-state-change ease-state-change hover:border-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-surface">
+            <span data-design-text-token="label-md">Keep it</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Nearby Section: Two Places to Eat -->
+      <section aria-label="Nearby places to eat" class="px-page-margin pt-lg pb-xl">
+        <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface text-left mb-sm">Nearby</h2>
+
+        <ul class="divide-y divide-hairline border-t border-b border-hairline">
+          <li class="py-md flex flex-col gap-xs">
+            <div class="flex items-baseline justify-between gap-md">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Atelier September</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary tabular-nums shrink-0">3 min walk</span>
+            </div>
+            <p data-design-text-token="body-editorial" class="font-body text-body-editorial text-on-surface text-left text-pretty">Whipped butter on sourdough and a quiet corner table out of the rain.</p>
+          </li>
+
+          <li class="py-md flex flex-col gap-xs">
+            <div class="flex items-baseline justify-between gap-md">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Apollo Bar</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary tabular-nums shrink-0">7 min walk</span>
+            </div>
+            <p data-design-text-token="body-editorial" class="font-body text-body-editorial text-on-surface text-left text-pretty">Warm broth and tartines inside the Charlottenborg courtyard.</p>
+          </li>
+        </ul>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      var btnChange = document.getElementById('btn-change-plan');
+      var btnKeep = document.getElementById('btn-keep-it');
+      var stopTitle = document.getElementById('next-stop-title');
+      var walkTime = document.getElementById('walk-time');
+      var directions = document.getElementById('next-stop-directions');
+      var suggestionCopy = document.getElementById('suggestion-copy');
+      var suggestionActions = document.getElementById('suggestion-actions');
+      var routeGarden = document.getElementById('route-to-garden');
+      var routeMuseum = document.getElementById('route-to-museum');
+      var pinGarden = document.getElementById('pin-garden');
+      var pinMuseum = document.getElementById('pin-museum');
+
+      btnChange.addEventListener('click', function () {
+        stopTitle.textContent = 'Designmuseum Danmark';
+        walkTime.textContent = '11 min walk';
+        directions.textContent = 'East along Gothersgade, then north up Bredgade to number 68.';
+        suggestionCopy.textContent = 'Moved King\u2019s Garden to Friday. Heading to the museum now.';
+        suggestionActions.setAttribute('hidden', '');
+
+        routeGarden.setAttribute('hidden', '');
+        routeMuseum.removeAttribute('hidden');
+
+        pinGarden.querySelector('rect').setAttribute('fill', '#FFFFFF');
+        pinGarden.querySelector('rect').setAttribute('stroke', '#15191A');
+        pinGarden.querySelector('rect').setAttribute('stroke-width', '1.5');
+        pinGarden.querySelector('text').setAttribute('fill', '#15191A');
+
+        pinMuseum.querySelector('rect').setAttribute('fill', '#1F6F63');
+        pinMuseum.querySelector('rect').removeAttribute('stroke');
+        pinMuseum.querySelector('text').setAttribute('fill', '#FFFFFF');
+      });
+
+      btnKeep.addEventListener('click', function () {
+        suggestionCopy.textContent = 'Keeping Thursday as planned.';
+        suggestionActions.setAttribute('hidden', '');
+      });
+    })();
+  </script>
+
+
+</body></html>

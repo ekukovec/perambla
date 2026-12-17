@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trip Film — Copenhagen</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#FFFFFF',
+        'on-surface': '#15191A',
+        'on-surface-secondary': '#5C6466',
+        'hairline': '#DDE1E1',
+        'map-water': '#ECEFEF',
+        'surface-subtle': '#F7F8F8',
+        'copper-green': '#1F6F63',
+        'on-copper-green': '#FFFFFF',
+        'copper-green-hover': '#17594F',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'gutter': '12px',
+        'md': '16px',
+        'page-margin': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'section': '48px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-hero': ['56px', { lineHeight: '54px', letterSpacing: '-1.5px', fontWeight: '500' }],
+        'display-hero-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'display-lg': ['44px', { lineHeight: '46px', letterSpacing: '-1.2px', fontWeight: '500' }],
+        'display-lg-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'headline-sm': ['19px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'body-editorial': ['17px', { lineHeight: '25px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-ui': ['15px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz@0,6..72;1,6..72&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="w-full max-w-[390px] mx-auto min-h-[884px] bg-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <main class="flex-1 flex flex-col">
+
+      <!-- Closing Spread Hero: Large still from the trip with flat square play control -->
+      <section aria-label="Trip film still" class="relative">
+        <div class="w-full h-[300px] overflow-hidden bg-map-water">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCniEtOBbcon2Cy1SJINBQflRBFZz7EMLbxiLt5TScCA6KT0fJV1Uzusxpl_SID8g9CkLHqgXldi4G1mQVb5vethx1VtBHEfFw6O-4lD_orKc3-xqU_g_e_WK25Sr-9ULr9l7g_oXVHP3h9wuf4bhi_MmeBF0sgRLUce2rTHk9Yfnfi_NocXFSvmg3UqF0jD-MVOBx9okkGelsvqrxNH54fBZDynHgyX87WRC2gO_sXxsjwTeTekQvQnIg" alt="A cyclist in a dark raincoat passing ochre townhouses along a wet cobbled canal street in Copenhagen" class="w-full h-full object-cover rounded-none">
+        </div>
+
+        <div class="px-page-margin -mt-xl relative z-10 flex items-end justify-between">
+          <button id="play-film-btn" type="button" aria-label="Play trip film" class="inline-flex items-center gap-sm min-h-[44px] px-md bg-on-surface text-surface rounded-none font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-on-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-surface">
+            <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+            <span id="play-film-label" data-design-text-token="label-md" class="tabular-nums">Play · 01:42</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Magazine Closing Title & Summary -->
+      <header class="px-page-margin pt-lg pb-lg border-b border-hairline">
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg text-on-surface text-left text-balance mb-md">Copenhagen, three days in May</h1>
+        <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary text-left tabular-nums">
+          14-16 May · 19 km on foot · 8 places
+        </p>
+      </header>
+
+      <!-- Full Route Drawn on the Custom Printed City Plan -->
+      <section aria-label="Full three-day walking route" class="border-b border-hairline bg-surface">
+        <div class="w-full h-[250px] overflow-hidden">
+          <svg viewBox="0 0 390 250" width="390" height="250" class="w-full h-full block" role="img" aria-label="Printed city plan showing the full three-day walking route across Copenhagen">
+            <!-- White land -->
+            <rect x="0" y="0" width="390" height="250" fill="#FFFFFF"></rect>
+
+            <!-- Pale grey water: Harbour & Sortedams / Peblinge lakes -->
+            <polygon points="310,0 390,0 390,250 264,250 288,185 318,120 302,65" fill="#ECEFEF"></polygon>
+            <polygon points="58,52 142,20 152,32 68,66" fill="#ECEFEF"></polygon>
+
+            <!-- Thin street lines (#DDE1E1) -->
+            <g stroke="#DDE1E1" stroke-width="1" fill="none">
+              <path d="M 0 44 L 308 34"></path>
+              <path d="M 0 94 L 314 82"></path>
+              <path d="M 0 144 L 308 134"></path>
+              <path d="M 0 194 L 284 186"></path>
+              <path d="M 62 0 L 58 250"></path>
+              <path d="M 134 0 L 138 250"></path>
+              <path d="M 206 0 L 214 250"></path>
+              <path d="M 268 0 L 258 250"></path>
+              <!-- King's Garden -->
+              <rect x="178" y="88" width="52" height="42" stroke="#DDE1E1" stroke-width="1" fill="none"></rect>
+            </g>
+
+            <!-- Printed neighbourhood labels -->
+            <text x="20" y="34" font-family="Schibsted Grotesk, sans-serif" font-size="11" fill="#5C6466">Nørrebro</text>
+            <text x="20" y="232" font-family="Schibsted Grotesk, sans-serif" font-size="11" fill="#5C6466">Indre By</text>
+            <text x="210" y="232" font-family="Schibsted Grotesk, sans-serif" font-size="11" fill="#5C6466">Islands Brygge</text>
+
+            <!-- Solid copper-green full three-day route -->
+            <polyline points="74,24 98,58 148,118 176,144 204,108 258,86 248,158 242,208" fill="none" stroke="#1F6F63" stroke-width="2.5" stroke-linejoin="miter"></polyline>
+
+            <!-- Small numbered stops across the 3 days -->
+            <g transform="translate(74, 24)">
+              <rect x="-8" y="-8" width="16" height="16" fill="#1F6F63"></rect>
+              <text x="0" y="3.5" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="10" font-weight="500" fill="#FFFFFF">1</text>
+            </g>
+            <g transform="translate(98, 58)">
+              <rect x="-8" y="-8" width="16" height="16" fill="#1F6F63"></rect>
+              <text x="0" y="3.5" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="10" font-weight="500" fill="#FFFFFF">2</text>
+            </g>
+            <g transform="translate(148, 118)">
+              <rect x="-8" y="-8" width="16" height="16" fill="#1F6F63"></rect>
+              <text x="0" y="3.5" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="10" font-weight="500" fill="#FFFFFF">3</text>
+            </g>
+            <g transform="translate(176, 144)">
+              <rect x="-8" y="-8" width="16" height="16" fill="#1F6F63"></rect>
+              <text x="0" y="3.5" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="10" font-weight="500" fill="#FFFFFF">4</text>
+            </g>
+            <g transform="translate(204, 108)">
+              <rect x="-8" y="-8" width="16" height="16" fill="#1F6F63"></rect>
+              <text x="0" y="3.5" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="10" font-weight="500" fill="#FFFFFF">5</text>
+            </g>
+            <g transform="translate(258, 86)">
+              <rect x="-8" y="-8" width="16" height="16" fill="#1F6F63"></rect>
+              <text x="0" y="3.5" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="10" font-weight="500" fill="#FFFFFF">6</text>
+            </g>
+            <g transform="translate(242, 208)">
+              <rect x="-8" y="-8" width="16" height="16" fill="#1F6F63"></rect>
+              <text x="0" y="3.5" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="10" font-weight="500" fill="#FFFFFF">7</text>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Uneven Arrangement of Six Photos Labelled with Place and Time -->
+      <section aria-label="Six photographs from the trip" class="px-page-margin pt-xl pb-xl grid grid-cols-4 gap-x-gutter gap-y-xl">
+
+        <!-- Photo 1: 3 columns, left-aligned -->
+        <figure class="col-span-3 flex flex-col gap-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAYrUqEOKJUywzm6zfVGAVZWVZ8q7KCN_DUs3cEysOZtRfb_q9Vt3ppIhptmtQsv1q5VVbHLumv9cEeWA3zHViCM1SuzTVZ4G7HYwqaxIt8Zi2Pd2rEYI0i2kzZgR9U2AO6n8JDN1OHo5aLp6gnhFGw_2lZs8jvshaQtAmbXwuFe0HqvEwyZyHp9nwDJuQlBop_gXQ3VS3b82H_6BML9tJT0KbKWRtiW845T0xjbpMuYHAcY2224Kx3RJqCeyoHvMHg" alt="Designmuseum Danmark courtyard in overcast light" class="w-full h-44 object-cover rounded-none">
+          <figcaption class="flex items-baseline justify-between gap-sm pt-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Designmuseum Danmark</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary tabular-nums shrink-0">Thu 14:30</span>
+          </figcaption>
+        </figure>
+
+        <!-- Photo 2: 3 columns, offset right -->
+        <figure class="col-start-2 col-span-3 flex flex-col gap-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAuvvVv1a7_NQ85XWTzcZhCqDpKFAvVTss_eLxN-WvgE68q98xaE8UUDnKc4HbqoT3D42HCVMnz-oz_2GJ36A-HGadefihtsl0Z9cqPrB17zES3mdEjd5AR9myQLDv12FvE78L8NAF5oIaUus9jEghjcvJDmr4Gz8qNZLFo3XjbgRO8MC4lnOCRtlJpUAzw_AvEjoDSfqVt4g2_vKqhM6HgIDWErMOiiAo7cot1XFkZgu0pH-vh4E7h6ruDzeGYvA" alt="Bakery counter with rye bread and cardamom buns at Torvehallerne" class="w-full h-56 object-cover rounded-none">
+          <figcaption class="flex items-baseline justify-between gap-sm pt-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Torvehallerne</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary tabular-nums shrink-0">Thu 11:15</span>
+          </figcaption>
+        </figure>
+
+        <!-- Photo 3 & Photo 4: Asymmetric pair (tall 2-col beside shorter 2-col) -->
+        <figure class="col-span-2 flex flex-col gap-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCjOJScHffkpdHEYs9Va53OS4OFXBWHGpVysOfw7Z-Tc1d-p20Pqar-cD7XifKGCzdC9ZuM4Jou0V_aRBhxFSmrXmz8MJgAiOJEq3_gzxHwGf04H8rVIxWiyBoj-Y2o-FwuUD2oDISAcLLBkZVGctEroYOceV7Fo89BhgGi2BUF9RBHSV0U6UNF4KZarWOqt3eRYbYOLpgJ3hPbpI-5J2u6WSeXWhpJCIxdmVbmORAul-nh35IPOhcLX0BwS6c" alt="Lime-tree avenue in King&#39;s Garden" class="w-full h-56 object-cover rounded-none">
+          <figcaption class="flex flex-col pt-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">King&#39;s Garden</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary tabular-nums">Fri 10:15</span>
+          </figcaption>
+        </figure>
+
+        <figure class="col-span-2 flex flex-col gap-xs self-end">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDKQXOxAfhVxAq7MoDsuGRTk796PcM1Waslolzvc8hpgkl8QTBLXra4Hh94PJudWYHOEq3jAsN4rwqB09kCdvHthqjKHysUD03CYP1AS4E5IZwpIEXmri3ObB2S1v892DzSgHgl3D6ZQkUYftBdezGvUbl6m6ZPMcSCaq2uiGcnI2AhknhRX2pEnYSUlDnippEC__RVDMcM7ZDFM0q5ssN5G-mLlLn2RVviXLjal_KH5kuJtNeyYlfEyns" alt="Graphic painted lines at Superkilen in Norrebro" class="w-full h-36 object-cover rounded-none">
+          <figcaption class="flex flex-col pt-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Superkilen</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary tabular-nums">Fri 15:40</span>
+          </figcaption>
+        </figure>
+
+        <!-- Photo 5: Full-width 4 columns -->
+        <figure class="col-span-4 flex flex-col gap-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrApcjmG2yz6spnFDO38AX1P-Z5ARtUTRzmII1IRUbtNAI6BYXEXGrTr7-sUsvkPDsKIIw3lqryDuOmpjV9HzcxhZyKNqIz3JzfEVbIrt7HFvbjpd4Mn_STxwn5JxlbpeL-muoFOGzeLrlTgP1lQYJ_LN_OAlXap6UJzBDihBgv4z2Zxb5DajgQcZX6ONk_Jv34zxZw64coqVbU818iAE6gJdC4QAeoBviN-s_Oi4QUuPHiU9CUMJNwHj9-dAGmTxVnY" alt="Swimmers on the timber deck at Islands Brygge harbour bath" class="w-full h-56 object-cover rounded-none">
+          <figcaption class="flex items-baseline justify-between gap-sm pt-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Islands Brygge</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary tabular-nums shrink-0">Sat 08:30</span>
+          </figcaption>
+        </figure>
+
+        <!-- Photo 6: 2 columns, left-aligned -->
+        <figure class="col-span-2 flex flex-col gap-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrD_6GQg1VbCQGqY5lbw3JOR2YTSZaU_1LER5TspSI2oMXMzmsXKcppcy4P02KydIkWu4OW5r6-f68cixYLooAe6fdl29wZq6DQ0GCDK6HbeOhXqc7btzmbEuVMUONsovVzPAmJ3emhtGcXoKcmJBZjds7KinzMn-DnCmvl75wQ9N0RpM_1b-6R3zqg1Or1qvzhycLa1pd0t-jFt8v0FlgTB0vAO752XHoxTgV0KX2oYKMg-FhuomP6g2sM" alt="Bicycle against brick wall on wet cobblestones in Indre By" class="w-full h-48 object-cover rounded-none">
+          <figcaption class="flex flex-col pt-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Indre By</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary tabular-nums">Sat 17:10</span>
+          </figcaption>
+        </figure>
+
+      </section>
+
+    </main>
+
+    <!-- Main Action Footer -->
+    <footer class="px-page-margin py-md border-t border-hairline bg-surface">
+      <!-- COMPONENT: button-primary -->
+      <button id="share-film-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center min-h-[44px] px-lg bg-copper-green text-on-copper-green rounded-none font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-copper-green-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-surface">
+        <span id="share-film-label" data-design-text-token="label-lg">Share film</span>
+      </button>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var playBtn = document.getElementById('play-film-btn');
+      var playLabel = document.getElementById('play-film-label');
+      var shareBtn = document.getElementById('share-film-btn');
+      var shareLabel = document.getElementById('share-film-label');
+      var playing = false;
+
+      playBtn.addEventListener('click', function () {
+        playing = !playing;
+        playBtn.querySelector('.material-symbols-outlined').textContent = playing ? 'pause' : 'play_arrow';
+        playLabel.textContent = playing ? 'Playing · 00:14' : 'Play · 01:42';
+      });
+
+      shareBtn.addEventListener('click', function () {
+        shareLabel.textContent = 'Link copied';
+        setTimeout(function () {
+          shareLabel.textContent = 'Share film';
+        }, 2000);
+      });
+    })();
+  </script>
+
+
+</body></html>

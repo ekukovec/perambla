@@ -1,0 +1,253 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Choose Places — Copenhagen</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#FFFFFF',
+        'on-surface': '#15191A',
+        'on-surface-secondary': '#5C6466',
+        'hairline': '#DDE1E1',
+        'map-water': '#ECEFEF',
+        'surface-subtle': '#F7F8F8',
+        'copper-green': '#1F6F63',
+        'on-copper-green': '#FFFFFF',
+        'copper-green-hover': '#17594F',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'gutter': '12px',
+        'md': '16px',
+        'page-margin': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'section': '48px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-hero': ['56px', { lineHeight: '54px', letterSpacing: '-1.5px', fontWeight: '500' }],
+        'display-hero-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'display-lg': ['44px', { lineHeight: '46px', letterSpacing: '-1.2px', fontWeight: '500' }],
+        'display-lg-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'headline-sm': ['19px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'body-editorial': ['17px', { lineHeight: '25px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-ui': ['15px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz@0,6..72;1,6..72&amp;display=swap" rel="stylesheet">
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="w-full max-w-[390px] mx-auto min-h-[884px] bg-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Editorial Header & Simple Text Filters -->
+    <header class="px-page-margin pt-xl pb-md border-b border-hairline">
+      <div class="flex items-center justify-between mb-md">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">Copenhagen · 14-16 May</span>
+      </div>
+
+      <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg text-on-surface text-left mb-lg">Choose places</h1>
+
+      <!-- COMPONENT: tabs-horizontal -->
+      <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+        <div role="tablist" aria-label="Filter places" class="flex items-center gap-lg">
+          <button role="tab" id="filter-all" data-filter="all" aria-selected="true" tabindex="0" class="filter-tab min-h-[44px] inline-flex items-center border-b-2 border-on-surface text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">All</span>
+          </button>
+          <button role="tab" id="filter-see" data-filter="see" aria-selected="false" tabindex="-1" class="filter-tab min-h-[44px] inline-flex items-center border-b-2 border-transparent text-on-surface-secondary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:text-on-surface">
+            <span data-design-text-token="label-lg">See</span>
+          </button>
+          <button role="tab" id="filter-eat" data-filter="eat" aria-selected="false" tabindex="-1" class="filter-tab min-h-[44px] inline-flex items-center border-b-2 border-transparent text-on-surface-secondary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:text-on-surface">
+            <span data-design-text-token="label-lg">Eat</span>
+          </button>
+          <button role="tab" id="filter-do" data-filter="do" aria-selected="false" tabindex="-1" class="filter-tab min-h-[44px] inline-flex items-center border-b-2 border-transparent text-on-surface-secondary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:text-on-surface">
+            <span data-design-text-token="label-lg">Do</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Magazine Feature Entries with Varied Rhythm -->
+    <main class="flex-1 divide-y divide-hairline">
+
+      <!-- Entry 1: Full-width photo -->
+      <article class="place-entry px-page-margin py-lg grid grid-cols-4 gap-y-md gap-x-gutter" data-category="see">
+        <div class="col-span-4">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAYrUqEOKJUywzm6zfVGAVZWVZ8q7KCN_DUs3cEysOZtRfb_q9Vt3ppIhptmtQsv1q5VVbHLumv9cEeWA3zHViCM1SuzTVZ4G7HYwqaxIt8Zi2Pd2rEYI0i2kzZgR9U2AO6n8JDN1OHo5aLp6gnhFGw_2lZs8jvshaQtAmbXwuFe0HqvEwyZyHp9nwDJuQlBop_gXQ3VS3b82H_6BML9tJT0KbKWRtiW845T0xjbpMuYHAcY2224Kx3RJqCeyoHvMHg" alt="Courtyard and tall windows of Designmuseum Danmark" class="w-full h-56 object-cover rounded-none">
+        </div>
+        <div class="col-span-3 flex flex-col gap-xs">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface text-left">Designmuseum Danmark</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary text-left">Frederiksstaden</span>
+        </div>
+        <div class="col-span-1 flex justify-end items-start">
+          <button type="button" data-kept="true" aria-pressed="true" class="keep-toggle inline-flex items-center justify-center min-h-[44px] px-md bg-copper-green text-on-copper-green border border-copper-green rounded-none font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-md">Kept</span>
+          </button>
+        </div>
+        <p data-design-text-token="body-editorial" class="col-span-4 font-body text-body-editorial text-on-surface text-left text-pretty">Go for the chairs, stay for the courtyard.</p>
+      </article>
+
+      <!-- Entry 2: Small offset photo beside text -->
+      <article class="place-entry px-page-margin py-lg grid grid-cols-4 gap-y-md gap-x-gutter items-start" data-category="eat">
+        <div class="col-span-2 flex flex-col gap-xs">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface text-left">Torvehallerne</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary text-left">Nørreport</span>
+          <p data-design-text-token="body-editorial" class="font-body text-body-editorial text-on-surface text-left pt-xs text-pretty">Come hungry at eleven for warm rye and cardamom buns.</p>
+          <div class="pt-sm">
+            <button type="button" data-kept="true" aria-pressed="true" class="keep-toggle inline-flex items-center justify-center min-h-[44px] px-md bg-copper-green text-on-copper-green border border-copper-green rounded-none font-label text-label-md transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">Kept</span>
+            </button>
+          </div>
+        </div>
+        <div class="col-span-2">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAuvvVv1a7_NQ85XWTzcZhCqDpKFAvVTss_eLxN-WvgE68q98xaE8UUDnKc4HbqoT3D42HCVMnz-oz_2GJ36A-HGadefihtsl0Z9cqPrB17zES3mdEjd5AR9myQLDv12FvE78L8NAF5oIaUus9jEghjcvJDmr4Gz8qNZLFo3XjbgRO8MC4lnOCRtlJpUAzw_AvEjoDSfqVt4g2_vKqhM6HgIDWErMOiiAo7cot1XFkZgu0pH-vh4E7h6ruDzeGYvA" alt="Bakery counter with dark rye loaves and cardamom buns at Torvehallerne" class="w-full h-56 object-cover rounded-none">
+        </div>
+      </article>
+
+      <!-- Entry 3: Text-only entry -->
+      <article class="place-entry px-page-margin py-xl grid grid-cols-4 gap-y-sm gap-x-gutter" data-category="do">
+        <div class="col-span-3 flex flex-col gap-xs">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface text-left">Superkilen</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary text-left">Nørrebro</span>
+        </div>
+        <div class="col-span-1 flex justify-end items-start">
+          <button type="button" data-kept="false" aria-pressed="false" class="keep-toggle inline-flex items-center justify-center min-h-[44px] px-md bg-surface text-on-surface border border-hairline rounded-none font-label text-label-md transition-colors duration-state-change ease-state-change hover:border-on-surface">
+            <span data-design-text-token="label-md">Keep</span>
+          </button>
+        </div>
+        <p data-design-text-token="body-editorial" class="col-span-4 font-body text-body-editorial text-on-surface text-left text-pretty pt-xs">A half-mile strip of painted asphalt and borrowed street furniture.</p>
+      </article>
+
+      <!-- Entry 4: Offset photo on left, text on right -->
+      <article class="place-entry px-page-margin py-lg grid grid-cols-4 gap-y-md gap-x-gutter items-start" data-category="do">
+        <div class="col-span-2">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrApcjmG2yz6spnFDO38AX1P-Z5ARtUTRzmII1IRUbtNAI6BYXEXGrTr7-sUsvkPDsKIIw3lqryDuOmpjV9HzcxhZyKNqIz3JzfEVbIrt7HFvbjpd4Mn_STxwn5JxlbpeL-muoFOGzeLrlTgP1lQYJ_LN_OAlXap6UJzBDihBgv4z2Zxb5DajgQcZX6ONk_Jv34zxZw64coqVbU818iAE6gJdC4QAeoBviN-s_Oi4QUuPHiU9CUMJNwHj9-dAGmTxVnY" alt="Swimmers climbing onto the timber deck at Islands Brygge harbour bath" class="w-full h-52 object-cover rounded-none">
+        </div>
+        <div class="col-span-2 flex flex-col gap-xs">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface text-left">Islands Brygge harbour bath</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary text-left">Islands Brygge</span>
+          <p data-design-text-token="body-editorial" class="font-body text-body-editorial text-on-surface text-left pt-xs text-pretty">Cold harbour water, cedar decks, and locals swimming before work.</p>
+          <div class="pt-sm">
+            <button type="button" data-kept="true" aria-pressed="true" class="keep-toggle inline-flex items-center justify-center min-h-[44px] px-md bg-copper-green text-on-copper-green border border-copper-green rounded-none font-label text-label-md transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">Kept</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Entry 5: Text-only entry -->
+      <article class="place-entry px-page-margin py-xl grid grid-cols-4 gap-y-sm gap-x-gutter" data-category="see">
+        <div class="col-span-3 flex flex-col gap-xs">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface text-left">Assistens Cemetery</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary text-left">Nørrebro</span>
+        </div>
+        <div class="col-span-1 flex justify-end items-start">
+          <button type="button" data-kept="true" aria-pressed="true" class="keep-toggle inline-flex items-center justify-center min-h-[44px] px-md bg-copper-green text-on-copper-green border border-copper-green rounded-none font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-md">Kept</span>
+          </button>
+        </div>
+        <p data-design-text-token="body-editorial" class="col-span-4 font-body text-body-editorial text-on-surface text-left text-pretty pt-xs">Quiet gravel paths where residents walk dogs and read under copper beeches.</p>
+      </article>
+
+    </main>
+
+    <!-- Slim Bottom Bar -->
+    <footer class="sticky bottom-0 z-20 bg-surface border-t border-hairline px-page-margin py-sm flex items-center justify-between gap-md">
+      <span id="kept-count" data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">4 places kept</span>
+      <!-- COMPONENT: button-primary -->
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center min-h-[44px] px-lg bg-copper-green text-on-copper-green rounded-none font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-copper-green-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-surface">
+        <span data-design-text-token="label-lg">Plan my days</span>
+      </button>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var tabs = document.querySelectorAll('.filter-tab');
+      var entries = document.querySelectorAll('.place-entry');
+      var keepButtons = document.querySelectorAll('.keep-toggle');
+      var countEl = document.getElementById('kept-count');
+
+      function updateCount() {
+        var kept = document.querySelectorAll('.keep-toggle[data-kept="true"]').length;
+        countEl.textContent = kept === 1 ? '1 place kept' : kept + ' places kept';
+      }
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var filter = tab.getAttribute('data-filter');
+          tabs.forEach(function (t) {
+            var active = t === tab;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.setAttribute('tabindex', active ? '0' : '-1');
+            t.classList.toggle('border-on-surface', active);
+            t.classList.toggle('text-on-surface', active);
+            t.classList.toggle('border-transparent', !active);
+            t.classList.toggle('text-on-surface-secondary', !active);
+          });
+          entries.forEach(function (entry) {
+            var cat = entry.getAttribute('data-category');
+            if (filter === 'all' || cat === filter) {
+              entry.removeAttribute('hidden');
+            } else {
+              entry.setAttribute('hidden', '');
+            }
+          });
+        });
+      });
+
+      keepButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var isKept = btn.getAttribute('data-kept') === 'true';
+          var next = !isKept;
+          btn.setAttribute('data-kept', next ? 'true' : 'false');
+          btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+          btn.querySelector('span').textContent = next ? 'Kept' : 'Keep';
+          if (next) {
+            btn.className = 'keep-toggle inline-flex items-center justify-center min-h-[44px] px-md bg-copper-green text-on-copper-green border border-copper-green rounded-none font-label text-label-md transition-colors duration-state-change ease-state-change';
+          } else {
+            btn.className = 'keep-toggle inline-flex items-center justify-center min-h-[44px] px-md bg-surface text-on-surface border border-hairline rounded-none font-label text-label-md transition-colors duration-state-change ease-state-change hover:border-on-surface';
+          }
+          updateCount();
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
