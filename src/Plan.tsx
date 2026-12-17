@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { places } from './cities/index.ts'
 import { cityNow, weekday } from './dates.ts'
 import { Map } from './Map.tsx'
-import { clock, describeLeg, schedule, swapsFor, walkingMinutes, type Stop, type Swap } from './plan.ts'
+import { clock, describeLeg, minutesOf, roundUp, schedule, startOf, swapsFor, walkingMinutes, wayBack, type Stop, type Swap } from './plan.ts'
 import type { Trip } from './trips.ts'
 import { useOffline, usePlan } from './usePlan.ts'
 
@@ -10,12 +10,15 @@ export default function Plan({ trip }: { trip: Trip }) {
   const [day, setDay] = useState(0)
   const [swapping, setSwapping] = useState<string>()
   const [rearranging, setRearranging] = useState(false)
-  const { kept, days, dayDates, weekdays, setDays } = usePlan(trip)
+  const { kept, days, dayDates, calendar, setDays } = usePlan(trip)
   const offline = useOffline()
 
   const ids = days[day]
-  const stops = schedule(ids, weekdays[day])
-  const walking = walkingMinutes(stops)
+  const { hotel } = trip
+  const today = calendar[day]
+  const stops = schedule(ids, today)
+  const walking = walkingMinutes(stops, today)
+  const back = wayBack(stops, today)
   const left = places.filter((place) => kept.includes(place.id) && !days.flat().includes(place.id))
 
   const openDay = (index: number) => {
@@ -38,7 +41,7 @@ export default function Plan({ trip }: { trip: Trip }) {
 
   return (
     <main className="plan">
-      <Map city={trip.city} stops={stops} />
+      <Map city={trip.city} stops={stops} hotel={hotel} back={back} />
       <div className="day">
         <div className="plan-nav">
           <div className="filters" role="group" aria-label="Choose a day">
@@ -56,8 +59,16 @@ export default function Plan({ trip }: { trip: Trip }) {
               ? 'Nothing planned yet.'
               : `${count(stops.length, 'stop')}${walking ? `, ${count(walking, 'minute')} of walking` : ''}`}
           </p>
+          {day === 0 && trip.arrive !== undefined && <p className="note">You’re in the city from {clock(trip.arrive)}.</p>}
+          {today.end !== undefined && <p className="note">You leave the city at {clock(today.end)}.</p>}
         </header>
         <ol className="timeline">
+          {hotel && stops.length > 0 && (
+            <li className="stop home">
+              <span className="time">{clock(startOf(today).leave)}</span>
+              <p>From {hotel.name}</p>
+            </li>
+          )}
           {stops.map((stop, i) => (
             <li key={stop.place.id}>
               {stop.leg && <p className="leg">{describeLeg(stop.leg)}</p>}
@@ -76,7 +87,8 @@ export default function Plan({ trip }: { trip: Trip }) {
                 )}
                 <div className="detail">
                   <p className="prose">{stop.place.why}</p>
-                  {stop.closed && <p className="closed">{describeHours(stop, weekdays[day])}</p>}
+                  {stop.closed && <p className="closed">{describeHours(stop, today.weekday)}</p>}
+                  {stop.late && !stop.closed && <p className="closed">Too late: you leave the city at {clock(today.end!)}.</p>}
                   {rearranging && (
                     <p className="moves">
                       {i > 0 && (
@@ -93,7 +105,7 @@ export default function Plan({ trip }: { trip: Trip }) {
                   )}
                   {swapping === stop.place.id && (
                     <Swaps
-                      swaps={swapsFor(days, day, i, weekdays)}
+                      swaps={swapsFor(days, day, i, calendar)}
                       dayName={(index) => weekday(dayDates[index])}
                       onSwap={(choice) => swap(stop.place.id, choice)}
                     />
@@ -102,6 +114,15 @@ export default function Plan({ trip }: { trip: Trip }) {
               </div>
             </li>
           ))}
+          {hotel && back && (
+            <li>
+              <p className="leg">{describeLeg(back)}</p>
+              <div className="stop home">
+                <span className="time">{clock(roundUp(stops.at(-1)!.leave + minutesOf(back)))}</span>
+                <p>Back at {hotel.name}</p>
+              </div>
+            </li>
+          )}
         </ol>
         <footer className="plan-foot">
           {left.length > 0 && (
@@ -128,6 +149,9 @@ export default function Plan({ trip }: { trip: Trip }) {
           )}
           <a className="quiet" href="#places">
             Change your places
+          </a>
+          <a className="quiet" href="#stay">
+            {hotel ? 'Change your hotel or times' : 'Add your hotel and arrival times'}
           </a>
           <a className="quiet" href="#trips">
             Your trips

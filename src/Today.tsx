@@ -8,14 +8,12 @@ import {
   lastPlace,
   nearbyFood,
   remainingStops,
-  roughMinutes,
   stepBack,
   suggest,
-  toPoint,
 } from './live.ts'
 import { Map } from './Map.tsx'
-import { clock, describeLeg, mapOf, pointOf, schedule, type Leg, type Point } from './plan.ts'
-import type { Progress, Trip } from './trips.ts'
+import { HOTEL, clock, describeLeg, legBetween, mapOf, pointOf, roughMinutes, schedule, toPoint } from './plan.ts'
+import type { Leg, Point, Progress, Trip } from './trips.ts'
 import { useOffline, usePlan } from './usePlan.ts'
 import { refreshForecast, savedForecast } from './weather.ts'
 
@@ -23,10 +21,10 @@ const nameOf = (id: string) => places.find((place) => place.id === id)!.name
 
 /** During the trip: where to go now, readable at a glance outdoors. */
 export default function Today({ trip }: { trip: Trip }) {
-  const { dates, dismissed } = trip
+  const { dates, dismissed, hotel } = trip
   const city = cityOf(trip.city)
   const map = mapOf(city.id)
-  const { days, dayDates, weekdays, setDays } = usePlan(trip)
+  const { days, dayDates, calendar, setDays } = usePlan(trip)
   const offline = useOffline()
   const [{ date, minutes: now }, setNow] = useState(cityNow)
   const [forecast, setForecast] = useState(() => savedForecast(city))
@@ -68,9 +66,9 @@ export default function Today({ trip }: { trip: Trip }) {
   const saved = last && [...last.done, last.from ?? ids[0]].every((id) => !id || isPlace(id)) ? last : null
   const setSaved = (progress: Progress | null) => changeTrip(trip, { progress })
   const setDismissed = (dismissed: string[]) => changeTrip(trip, { dismissed })
-  const progress = saved?.date === date ? saved : assumeProgress(date, ids, weekdays[today], now)
+  const progress = saved?.date === date ? saved : assumeProgress(date, ids, calendar[today], now)
   const wet = (day: string) => new Set(forecast?.wet[day])
-  const situation = { days, dates: dayDates, weekdays, today, now, progress, wet }
+  const situation = { days, dates: dayDates, calendar, today, now, progress, wet }
   const stops = remainingStops(situation)
   const [current, following] = stops
   const isThere = !!current && now >= current.arrive
@@ -79,13 +77,17 @@ export default function Today({ trip }: { trip: Trip }) {
   const rain = describeRain(wet(date), now)
 
   const done = ids.filter((id) => progress.done.includes(id))
-  const onMap = [...schedule(done, weekdays[today]), ...stops]
+  const onMap = [...schedule(done, calendar[today]), ...stops]
   const walkTo = Math.min(done.length + (isThere ? 1 : 0), onMap.length - 1)
   const before = progress.done.at(-1)
-  const standing = isThere ? current.place.id : (lastPlace(progress) ?? current?.place.id)
-  const here = position ?? (standing && pointOf(standing))
-  const food = here ? nearbyFood(city, here, weekdays[today], now, ids) : []
-  const tomorrow = days[today + 1]?.length ? schedule(days[today + 1], weekdays[today + 1])[0] : undefined
+  const standing = isThere ? current.place.id : (lastPlace(progress) ?? (hotel ? HOTEL : current?.place.id))
+  const here = position ?? (hotel && standing === HOTEL ? toPoint(map, hotel.at) : standing && pointOf(standing))
+  const lastStop = isThere ? current.place.id : (before ?? ids.at(-1))
+  const back = hotel && lastStop && !following ? legBetween(lastStop, HOTEL, hotel) : undefined
+  const goingHome = current ? undefined : back
+  const { end } = calendar[today]
+  const food = here ? nearbyFood(city, here, calendar[today].weekday, now, ids) : []
+  const tomorrow = days[today + 1]?.length ? schedule(days[today + 1], calendar[today + 1])[0] : undefined
 
   const locate = () => {
     setPositionNote('Looking for you')
@@ -126,11 +128,18 @@ export default function Today({ trip }: { trip: Trip }) {
             </p>
             <h1>{current.place.name}</h1>
             {current.closed && <p className="closed">It’s closed at this time.</p>}
+            {current.late && !current.closed && <p className="closed">There’s no time for it before you leave.</p>}
             {isThere ? (
-              following?.leg && (
+              following?.leg ? (
                 <p>
                   Then {following.place.name}, {describeLeg(following.leg)}. {describeStreets(following.leg)}
                 </p>
+              ) : (
+                back && (
+                  <p>
+                    Then back to {hotel!.name}, {describeLeg(back)}. {describeStreets(back)}
+                  </p>
+                )
               )
             ) : (
               <p>{current.leg && describeStreets(current.leg)}</p>
@@ -153,7 +162,7 @@ export default function Today({ trip }: { trip: Trip }) {
                 </a>
               )}
               {before && (
-                <button className="quiet" onClick={() => setSaved(stepBack(progress, ids, weekdays[today]))}>
+                <button className="quiet" onClick={() => setSaved(stepBack(progress, ids, calendar[today]))}>
                   Still at {nameOf(before)}
                 </button>
               )}
@@ -162,21 +171,27 @@ export default function Today({ trip }: { trip: Trip }) {
         ) : (
           <>
             <h1>{ids.length ? 'That’s all for today' : 'Nothing planned today'}</h1>
+            {back && (
+              <p>
+                Back to {hotel!.name}: {describeLeg(back)}. {describeStreets(back)}
+              </p>
+            )}
             {tomorrow && (
               <p>
-                Tomorrow starts at {tomorrow.place.name}, at {clock(tomorrow.arrive)}.
+                Tomorrow’s first stop is {tomorrow.place.name}, at {clock(tomorrow.arrive)}.
               </p>
             )}
             {before && (
-              <button className="quiet" onClick={() => setSaved(stepBack(progress, ids, weekdays[today]))}>
+              <button className="quiet" onClick={() => setSaved(stepBack(progress, ids, calendar[today]))}>
                 Still at {nameOf(before)}
               </button>
             )}
           </>
         )}
       </section>
-      <Map city={city.id} stops={onMap} walkTo={walkTo} here={position} />
+      <Map city={city.id} stops={onMap} walkTo={goingHome ? onMap.length : walkTo} here={position} hotel={hotel} back={goingHome} />
       <div className="day">
+        {end !== undefined && now < end && <p className="rain prose">You leave the city at {clock(end)}.</p>}
         <div role="status">
           {changed && (
             <section className="suggestion changed">

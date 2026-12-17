@@ -120,6 +120,16 @@ export async function send<T>(path: string, body: unknown, method = 'POST'): Pro
   return response.json()
 }
 
+/** What to tell someone when send() throws. */
+export const problem = (status: unknown, otherwise: string) =>
+  status === 0
+    ? 'You’re offline. Connect to the internet and try again.'
+    : status === 429
+      ? 'That’s a lot of tries. Wait a while and try again.'
+      : status === 503
+        ? 'We can’t send any more codes today. Try again tomorrow.'
+        : otherwise
+
 let timer: ReturnType<typeof setTimeout>
 const syncSoon = () => {
   clearTimeout(timer)

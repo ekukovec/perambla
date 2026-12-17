@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { mapOf, pointOf, type Point, type Stop } from './plan.ts'
+import { mapOf, pointOf, toPoint, type Stop } from './plan.ts'
+import type { Hotel, Leg, Point } from './trips.ts'
 
 const MARKER = 20 // pixels
 // Where a neighbourhood name may sit, best first, so that the route doesn't run through it
@@ -11,10 +12,13 @@ type Props = {
   /** Show only the walk to this stop, by its place in the list */
   walkTo?: number
   here?: Point
+  hotel?: Hotel
+  /** The walk back to the hotel */
+  back?: Leg
 }
 
 /** A printed city plan of one day: the route is the only colour. */
-export function Map({ city: id, stops, walkTo, here }: Props) {
+export function Map({ city: id, stops, walkTo, here, hotel, back }: Props) {
   const city = mapOf(id)
   const box = useRef<HTMLDivElement>(null)
   const [[width, height], setSize] = useState([390, 340])
@@ -28,6 +32,8 @@ export function Map({ city: id, stops, walkTo, here }: Props) {
 
   const isShown = (i: number) => walkTo === undefined || i === walkTo
   const points = stops.filter((_, i) => isShown(i)).flatMap((stop) => [pointOf(stop.place.id), ...(stop.leg?.path ?? [])])
+  if (hotel && walkTo === undefined) points.push(toPoint(city, hotel.at))
+  if (back) points.push(...back.path)
   if (!points.length) points.push(Object.values(city.places)[0])
   if (here) points.push(here)
   const xs = points.map(([x]) => x)
@@ -41,8 +47,12 @@ export function Map({ city: id, stops, walkTo, here }: Props) {
   const x0 = clamp((left + right - w) / 2, city.size[0] - w)
   const y0 = clamp((top + bottom - h) / 2, city.size[1] - h)
 
-  const markers = spread(stops.map((stop) => pointOf(stop.place.id)), (MARKER + 2) * scale)
+  const spots = stops.map((stop) => pointOf(stop.place.id))
+  const allMarkers = spread(hotel ? [...spots, toPoint(city, hotel.at)] : spots, (MARKER + 2) * scale)
+  const markers = allMarkers.slice(0, stops.length)
+  const home = allMarkers[stops.length]
   const route = stops.filter((_, i) => isShown(i)).flatMap((stop) => dots(stop.leg?.path ?? [], 10 * scale))
+  if (back) route.push(...dots(back.path, 10 * scale))
   const labels: typeof city.labels = []
   for (const [name, cx, cy] of city.labels) {
     const reach = (name.length * 3 + 6) * scale // half the width of the text
@@ -50,7 +60,7 @@ export function Map({ city: id, stops, walkTo, here }: Props) {
       const inside = x - reach > x0 && x + reach < x0 + w && y > y0 + 16 * scale && y < y0 + h - 22 * scale
       const hits = (points: number[][], px: number, py: number) =>
         points.some(([ox, oy]) => Math.abs(ox - x) < reach + px * scale && Math.abs(oy - (y - 4 * scale)) < py * scale)
-      return inside && !hits(markers, 12, 20) && !hits(route, 2, 10) && !hits(labels.map(([, lx, ly]) => [lx, ly]), 40, 24)
+      return inside && !hits(allMarkers, 12, 20) && !hits(route, 2, 10) && !hits(labels.map(([, lx, ly]) => [lx, ly]), 40, 24)
     })
     if (spot) labels.push([name, spot[0], spot[1]])
   }
@@ -60,7 +70,7 @@ export function Map({ city: id, stops, walkTo, here }: Props) {
       <svg
         viewBox={`${x0} ${y0} ${w} ${h}`}
         role="img"
-        aria-label={`Map of the ${walkTo === undefined ? 'route' : 'day'}: ${stops.map((stop, i) => `${i + 1} ${stop.place.name}`).join(', ') || 'no stops yet'}`}
+        aria-label={`Map of the ${walkTo === undefined ? 'route' : 'day'}: ${stops.map((stop, i) => `${i + 1} ${stop.place.name}`).join(', ') || 'no stops yet'}${hotel ? `, and ${hotel.name}` : ''}`}
       >
         <path className="water" d={city.water} />
         <path className="park" d={city.parks} />
@@ -72,6 +82,13 @@ export function Map({ city: id, stops, walkTo, here }: Props) {
           </text>
         ))}
         {stops.map(({ place, leg }, i) => leg && isShown(i) && <polyline key={place.id} className="route" points={leg.path.join(' ')} />)}
+        {back && <polyline className="route" points={back.path.join(' ')} />}
+        {home && (
+          <g transform={`translate(${home[0]} ${home[1]}) scale(${scale})`}>
+            <rect className="home" x={-MARKER / 2} y={-MARKER / 2} width={MARKER} height={MARKER} />
+            <path className="roof" d="M-6 0 0-6 6 0M-4 0V5H4V0" />
+          </g>
+        )}
         {markers.map(([x, y], i) => (
           <g key={stops[i].place.id} className={isShown(i) ? undefined : 'other'} transform={`translate(${x} ${y}) scale(${scale})`}>
             <rect className="marker" x={-MARKER / 2} y={-MARKER / 2} width={MARKER} height={MARKER} />

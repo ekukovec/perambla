@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { assumeProgress, describeRain, nearbyFood, remainingStops, stepBack, suggest, toPoint, type TripNow } from './live.ts'
+import { assumeProgress, describeRain, nearbyFood, remainingStops, stepBack, suggest, type TripNow } from './live.ts'
 import { copenhagen } from './cities/copenhagen.ts'
-import { mapOf, schedule } from './plan.ts'
+import { mapOf, schedule, toPoint, type Day } from './plan.ts'
 import { readForecast } from './weather.ts'
 
 const city = mapOf('copenhagen')
-const [THU, FRI] = [3, 4]
+const [THU, FRI] = [3, 4].map((weekday): Day => ({ weekday, start: 600 }))
 const rain = (...hours: number[]) => (date: string) => new Set(date === '2027-05-13' ? hours : [])
 const ids = ['round-tower', 'torvehallerne', 'kings-garden', 'designmuseum']
 const make = (now: number, change: Partial<TripNow> = {}): TripNow => {
@@ -14,7 +14,7 @@ const make = (now: number, change: Partial<TripNow> = {}): TripNow => {
   return {
     days,
     dates: ['2027-05-13', '2027-05-14'],
-    weekdays: [THU, FRI],
+    calendar: [THU, FRI],
     today: 0,
     now,
     progress: assumeProgress('2027-05-13', days[0], THU, now),
@@ -59,14 +59,14 @@ test('rain in the garden moves it to the dry day', () => {
 
 test('short rain on the last day changes only the order', () => {
   const days = [['kings-garden', 'designmuseum']]
-  const suggestion = suggest(make(at(9, 50), { days, dates: ['2027-05-13'], weekdays: [THU], wet: rain(10) }))!
+  const suggestion = suggest(make(at(9, 50), { days, dates: ['2027-05-13'], calendar: [THU], wet: rain(10) }))!
   assert.deepEqual(suggestion.days, [['designmuseum', 'kings-garden']])
 })
 
 test('nothing is suggested when dry, indoors, or without a better option', () => {
   assert.equal(suggest(make(at(11))), undefined)
   assert.equal(suggest(make(at(10, 10), { days: [['designmuseum'], []], wet: rain(10, 11, 12) })), undefined)
-  const alone = { days: [['kings-garden']], dates: ['2027-05-13'], weekdays: [THU] }
+  const alone = { days: [['kings-garden']], dates: ['2027-05-13'], calendar: [THU] }
   assert.equal(suggest(make(at(10, 5), { ...alone, wet: rain(10, 11, 12, 13, 14, 15, 16, 17) })), undefined)
 })
 
@@ -74,8 +74,17 @@ test('a stop that would be closed is moved or left out', () => {
   const progress = { date: '', done: ['round-tower'], at: at(15, 30) }
   const days = [['round-tower', 'palm-house'], ['superkilen']]
   assert.match(suggest(make(at(15, 30), { days, progress }))!.text, /closes at 15:30\. Move The Palm House to Friday/)
-  const last = { days: [days[0]], dates: ['2027-05-13'], weekdays: [THU] }
+  const last = { days: [days[0]], dates: ['2027-05-13'], calendar: [THU] }
   assert.deepEqual(suggest(make(at(15, 30), { ...last, progress }))!.days, [['round-tower']])
+})
+
+test('running late for the train home leaves something out', () => {
+  const end = at(14)
+  const trip = { days: [['round-tower', 'glyptotek']], dates: ['2027-05-13'], calendar: [{ ...THU, end }] }
+  assert.equal(suggest(make(at(10, 5), trip)), undefined)
+  const late = suggest(make(at(13), { ...trip, progress: { date: '', done: ['round-tower'], at: at(13) } }))!
+  assert.match(late.text, /^You leave the city at 14:00, so there’s no time for Ny Carlsberg Glyptotek\. Leave it out/)
+  assert.deepEqual(late.days, [['round-tower']])
 })
 
 test('rain is described by the clock', () => {
@@ -86,10 +95,10 @@ test('rain is described by the clock', () => {
 
 test('nearby food is open, close and not already planned', () => {
   const near = city.places['round-tower']
-  const found = nearbyFood(copenhagen, near, THU, at(13), ['schonnemann'])
+  const found = nearbyFood(copenhagen, near, THU.weekday, at(13), ['schonnemann'])
   assert.equal(found.length, 2)
   assert.ok(found[0].minutes <= found[1].minutes && found.every(({ place }) => place.id !== 'schonnemann'))
-  assert.deepEqual(nearbyFood(copenhagen, near, THU, at(4), []), [])
+  assert.deepEqual(nearbyFood(copenhagen, near, THU.weekday, at(4), []), [])
 })
 
 test('positions land where the map script put them', () => {

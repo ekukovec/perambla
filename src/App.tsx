@@ -11,6 +11,7 @@ import { ChooseCity, Trips } from './Trips.tsx'
 // Loaded on demand, because it brings the whole street map with it
 const Plan = lazy(() => import('./Plan.tsx'))
 const Today = lazy(() => import('./Today.tsx'))
+const Stay = lazy(() => import('./Stay.tsx'))
 
 startSyncing()
 
@@ -75,6 +76,12 @@ export default function App() {
         <Plan key={trip.id} trip={trip} />
       </Suspense>
     )
+  if (view === '#stay')
+    return (
+      <Suspense fallback={<p className="note">Opening your stay</p>}>
+        <Stay key={trip.id} trip={trip} />
+      </Suspense>
+    )
   if (view === '#places') return <ChoosePlaces trip={trip} isVisitor={!user} />
   if (view === '#city') return <CityOpening trip={trip} isVisitor={!user} />
   if (user && view === '#profile') return <Profile user={user} trips={trips} />
@@ -85,7 +92,7 @@ export default function App() {
   return <ChooseCity user={user} isFirst={!activeTrips(trips).length} />
 }
 
-const NEEDS_LOGIN = ['#login', '#trips', '#plan', '#today', '#profile', '#name', '#travel', '#account']
+const NEEDS_LOGIN = ['#login', '#trips', '#plan', '#today', '#stay', '#profile', '#name', '#travel', '#account']
 
 type TripProps = { trip: Trip; isVisitor: boolean }
 
@@ -131,6 +138,9 @@ function CityOpening({ trip, isVisitor }: TripProps) {
             </label>
           </div>
         </details>
+        <a className="stay-link" href="#stay">
+          {trip.hotel?.name ?? 'Your hotel and arrival times'} <span className="edit">{trip.hotel ? 'Edit' : 'Add'}</span>
+        </a>
         <a className="button" href="#places">
           Choose places
         </a>

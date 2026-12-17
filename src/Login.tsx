@@ -1,15 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { loggedIn, send, useAccount } from './account.ts'
+import { loggedIn, problem, send, useAccount } from './account.ts'
 import type { City, Place } from './places.ts'
-
-const problem = (status: unknown, otherwise: string) =>
-  status === 0
-    ? 'You’re offline. Connect to the internet and try again.'
-    : status === 429
-      ? 'That’s a lot of tries. Wait a while and try again.'
-      : status === 503
-        ? 'We can’t send any more codes today. Try again tomorrow.'
-        : otherwise
 
 /** Registering and logging in are the same thing: whoever can read the email gets in. */
 export function Login({ city, place }: { city: City; place?: Place }) {

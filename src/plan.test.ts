@@ -3,14 +3,13 @@ import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import { copenhagen } from './cities/copenhagen.ts'
 import { cities, places } from './cities/index.ts'
-import { toPoint } from './live.ts'
-import { clock, legBetween, mapOf, planDays, schedule, swapsFor } from './plan.ts'
+import { HOTEL, clock, legBetween, mapOf, planDays, schedule, swapsFor, toPoint, wayBack, type Day } from './plan.ts'
 import { travel, usual } from './travel.ts'
 
 const all = copenhagen.places.map((place) => place.id)
-const [MON, , , THU, FRI, SAT, SUN] = [0, 1, 2, 3, 4, 5, 6]
-const isOpen = (days: string[][], weekdays: number[]) =>
-  days.every((ids, d) => schedule(ids, weekdays[d]).every((stop) => !stop.closed))
+const [MON, , , THU, FRI, SAT, SUN] = [0, 1, 2, 3, 4, 5, 6].map((weekday): Day => ({ weekday, start: 600 }))
+const isOpen = (days: string[][], calendar: Day[]) =>
+  days.every((ids, d) => schedule(ids, calendar[d]).every((stop) => !stop.closed && !stop.late))
 
 test('every pair of places in a city has a walk, the same both ways', () => {
   for (const { places } of cities)
@@ -73,12 +72,31 @@ test('swaps keep every stop open and trade between days', () => {
 })
 
 test('the plan follows how someone likes to travel', () => {
-  Object.assign(travel, { start: 9, stops: 3, walk: 15 })
-  const days = planDays(all, [FRI, SAT])
+  Object.assign(travel, { stops: 3, walk: 15 })
+  const days = planDays(all, [{ ...FRI, start: 540 }, SAT])
   assert.ok(days.every((ids) => ids.length === 3))
-  assert.equal(clock(schedule(days[0], FRI)[0].arrive), '9:00')
+  assert.equal(clock(schedule(days[0], { ...FRI, start: 540 })[0].arrive), '9:00')
   const longest = (ids: string[]) => Math.max(...schedule(ids, FRI).map((stop) => stop.leg?.walk ?? 0))
   const short = longest(days[0])
   Object.assign(travel, usual)
   assert.ok(short <= longest(['kings-garden', 'grundtvig']))
+})
+
+test('days start and end at the hotel, and fit between arriving and leaving', () => {
+  // By the Lakes, with a known walk to one place and the rest estimated
+  const path: [number, number][] = [[4000, 5000], [4400, 5400]]
+  const hotel = { name: 'Hotel', at: [55.6816, 12.5595] as [number, number], walks: { 'round-tower': { walk: 14, ferry: 0, streets: ['Nørregade'], path } } }
+  const calendar: Day[] = [{ ...FRI, start: 14 * 60 + 10, hotel }, { ...SAT, hotel }, { ...SUN, end: 13 * 60, hotel }]
+  const days = planDays(all, calendar)
+  assert.ok(isOpen(days, calendar))
+  assert.ok(days[1].length >= days[0].length && days[2].length > 0)
+  days.forEach((ids, d) => {
+    const stops = schedule(ids, calendar[d])
+    assert.ok(stops[0].arrive >= calendar[d].start + stops[0].leg!.walk)
+    assert.ok(d < 2 || stops.at(-1)!.leave + wayBack(stops, calendar[d])!.walk <= 13 * 60)
+  })
+  assert.equal(schedule(['round-tower'], { ...SAT, hotel })[0].arrive, 10 * 60 + 15)
+  assert.deepEqual(legBetween('round-tower', HOTEL, hotel).path, [...path].reverse())
+  assert.ok(schedule(['glyptotek'], { ...SUN, end: 11 * 60 })[0].late)
+  assert.deepEqual(planDays(['glyptotek'], [{ ...SUN, end: 11 * 60 }]), [[]])
 })

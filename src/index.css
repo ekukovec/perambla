@@ -78,6 +78,43 @@
   font: 400 16px var(--sans);
 }
 
+.stay-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  margin: -20px 0 20px;
+  border-bottom: 1px solid var(--hairline);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+/* Where you stay */
+
+.stay h2 {
+  margin: 40px 0 4px;
+  font-size: 24px;
+  line-height: 30px;
+}
+
+.stay .chosen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+  padding: 8px 0;
+  border-block: 1px solid var(--hairline);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.stay .date-fields {
+  align-items: end;
+  margin-top: 20px;
+}
+
 /* Choose places */
 
 .page-head {
@@ -315,6 +352,15 @@
   fill: var(--accent);
 }
 
+.map .home {
+  fill: var(--ink);
+}
+
+.map .roof {
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
 .map text {
   font-family: var(--sans);
   text-anchor: middle;
@@ -373,6 +419,10 @@
   align-items: baseline;
   padding: 12px var(--margin) 20px;
   border-top: 1px solid var(--hairline);
+}
+
+.stop.home {
+  padding-block: 12px;
 }
 
 .stop h2 {
