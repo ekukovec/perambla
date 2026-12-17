@@ -35,6 +35,8 @@ export type Place = {
   hours: Hours[]
   /** Minutes a visit takes */
   stay: number
+  /** Not somewhere to be in the rain */
+  outdoor?: true
   meal?: 'breakfast' | 'lunch' | 'drinks'
   photo?: Photo
 }
@@ -104,6 +106,7 @@ export const places: Place[] = [
     why: 'Hans Christian Andersen and Kierkegaard are buried here. The living come to read in the shade.',
     hours: week([7, 19]),
     stay: 45,
+    outdoor: true,
   },
   {
     id: 'islands-brygge',
@@ -115,6 +118,7 @@ export const places: Place[] = [
     why: 'Swim in the middle of the city, for free. Lifeguards are there from June to September.',
     hours: week([7, 21]),
     stay: 60,
+    outdoor: true,
     photo: {
       file: 'islands-brygge.webp',
       alt: 'Swimmers on top of the wooden diving tower under a grey sky',
@@ -136,6 +140,7 @@ export const places: Place[] = [
     why: 'A 750-metre park furnished with benches and signs from around sixty countries.',
     hours: week([0, 24]),
     stay: 40,
+    outdoor: true,
     photo: {
       file: 'superkilen.webp',
       alt: 'White lines curving over wet black asphalt at Superkilen',
@@ -190,6 +195,7 @@ export const places: Place[] = [
     why: 'Walk the lime avenue, then find a patch of grass facing Rosenborg Castle.',
     hours: week([7, 17]),
     stay: 40,
+    outdoor: true,
     photo: {
       file: 'kings-garden.webp',
       alt: 'A long avenue of clipped lime trees in King’s Garden',
@@ -265,6 +271,7 @@ export const places: Place[] = [
     why: 'A tiny waterside wine bar with a jetty to swim from.',
     hours: week([8, 18], { thu: [8, 20], fri: [8, 20], sat: [8, 20] }),
     stay: 60,
+    outdoor: true,
     meal: 'drinks',
   },
   {
@@ -287,5 +294,74 @@ export const places: Place[] = [
       licenceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
       source: 'https://commons.wikimedia.org/wiki/File:Grundtvigs_Kirke,_right_nave.jpg',
     },
+  },
+]
+
+/** Somewhere to eat or sit down during the day. Only suggested nearby, never planned. */
+export type Cafe = Pick<Place, 'id' | 'name' | 'at' | 'why' | 'hours'>
+
+export const cafes: Cafe[] = [
+  {
+    id: 'sankt-peders',
+    name: 'Sankt Peders Bageri',
+    at: [55.67913, 12.56914],
+    why: 'The city’s oldest bakery. On Wednesdays, get the cinnamon bun.',
+    hours: week([7.5, 17], { sat: [8, 16], sun: null }),
+  },
+  {
+    id: 'sonny',
+    name: 'Sonny',
+    at: [55.67693, 12.57427],
+    why: 'A small café on a backstreet in the old town.',
+    hours: week([7.5, 16], { sat: [9, 16], sun: [9, 16] }),
+  },
+  {
+    id: 'original-coffee',
+    name: 'Original Coffee',
+    at: [55.68375, 12.58998],
+    why: 'Coffee on Bredgade, down the road from Designmuseum.',
+    hours: week([7, 17], { sat: [8.5, 16], sun: [8.5, 16] }),
+  },
+  {
+    id: 'atelier-september',
+    name: 'Atelier September',
+    at: [55.68741, 12.58498],
+    why: 'Breakfast plates and good coffee behind King’s Garden.',
+    hours: week([7.5, 18], { sat: [9, 17], sun: [9, 17] }),
+  },
+  {
+    id: 'andersen-bakery',
+    name: 'Andersen Bakery',
+    at: [55.66723, 12.57848],
+    why: 'Japanese-Danish baking, a short walk from the harbour bath.',
+    hours: week([6.5, 19]),
+  },
+  {
+    id: 'cafe-alma',
+    name: 'Café Alma',
+    at: [55.66548, 12.57863],
+    why: 'A neighbourhood café, good for a late brunch.',
+    hours: week([10, 24]),
+  },
+  {
+    id: 'collective-bakery',
+    name: 'Collective Bakery',
+    at: [55.69671, 12.54561],
+    why: 'Sourdough and pastries on Nørrebrogade.',
+    hours: week([7, 17], { sat: [7, 16], sun: [7, 16] }),
+  },
+  {
+    id: 'coffee-collective',
+    name: 'Coffee Collective',
+    at: [55.69372, 12.54228],
+    why: 'A local roaster on Jægersborggade, a good street to wander.',
+    hours: week([7, 19], { sat: [8, 19], sun: [8, 19] }),
+  },
+  {
+    id: 'lille-bakery',
+    name: 'Lille Bakery',
+    at: [55.69009, 12.61309],
+    why: 'Bread and pastries in the old shipyard, steps from La Banchina.',
+    hours: [null, null, [8, 17], [8, 17], [8, 17], [8, 17], [8, 17]],
   },
 ]

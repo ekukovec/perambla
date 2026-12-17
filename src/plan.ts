@@ -1,9 +1,10 @@
 import data from './map.json' with { type: 'json' }
 import { places, type Place } from './places.ts'
 
-type Point = [x: number, y: number]
-export type Leg = { walk: number; ferry: number; path: Point[] }
+export type Point = [x: number, y: number]
+export type Leg = { walk: number; ferry: number; streets: string[]; path: Point[] }
 export const city = data as unknown as {
+  origin: [north: number, west: number, perLat: number, perLon: number]
   size: Point
   water: string
   parks: string
@@ -18,7 +19,7 @@ export const city = data as unknown as {
 export type Stop = { place: Place; arrive: number; leave: number; closed: boolean; leg?: Leg; cost: number }
 
 export const MAX_STOPS = 5
-const DAY_START = 10 * 60
+export const DAY_START = 10 * 60
 const DAY_END = 19 * 60
 const FERRY_WAIT = 10
 // A good time to arrive for each kind of meal
@@ -28,18 +29,23 @@ const byId = new Map(places.map((place) => [place.id, place]))
 export const isPlace = (id: unknown) => byId.has(id as string)
 
 export function legBetween(from: string, to: string): Leg {
+  if (from === to) return { walk: 0, ferry: 0, streets: [], path: [] }
   const there = city.walks[`${from}|${to}`]
   if (there) return there
   const back = city.walks[`${to}|${from}`]
   if (!back) throw new Error(`No walk between ${from} and ${to}: run scripts/build_map.py`)
-  return { ...back, path: [...back.path].reverse() }
+  return { ...back, streets: [...back.streets].reverse(), path: [...back.path].reverse() }
 }
 
+/** Where and when a day continues from. Without one it starts at 10:00, at the first stop. */
+export type Origin = { id?: string; leave: number }
+
 /** `weekday` is 0 for Monday. Cost is in "minutes of annoyance": walking, waiting and badly timed meals. */
-function nextStop(before: Stop[], id: string, weekday: number): Stop {
+function nextStop(before: Stop[], id: string, weekday: number, origin?: Origin): Stop {
   const place = byId.get(id)!
-  const last = before.at(-1)
-  const leg = last && legBetween(last.place.id, id)
+  const previous = before.at(-1)
+  const last = previous ? { id: previous.place.id, leave: previous.leave } : origin
+  const leg = last?.id && last.id !== id ? legBetween(last.id, id) : undefined
   const travel = leg ? leg.walk + (leg.ferry && leg.ferry + FERRY_WAIT) : 0
   const ready = last ? Math.ceil((last.leave + travel) / 5) * 5 : DAY_START
   const hours = place.hours[weekday]
@@ -54,16 +60,16 @@ function nextStop(before: Stop[], id: string, weekday: number): Stop {
   return { place, arrive, leave, closed: !hours || leave > hours[1] * 60, leg, cost }
 }
 
-export function schedule(ids: string[], weekday: number): Stop[] {
+export function schedule(ids: string[], weekday: number, origin?: Origin): Stop[] {
   const stops: Stop[] = []
-  for (const id of ids) stops.push(nextStop(stops, id, weekday))
+  for (const id of ids) stops.push(nextStop(stops, id, weekday, origin))
   return stops
 }
 
 export const walkingMinutes = (stops: Stop[]) => stops.reduce((sum, stop) => sum + (stop.leg?.walk ?? 0), 0)
 
 /** The cheapest order for one day in which everything is open, or undefined if there is none. */
-function bestOrder(ids: string[], weekday: number) {
+export function bestOrder(ids: string[], weekday: number) {
   let best: { ids: string[]; cost: number } | undefined
   const visit = (stops: Stop[], rest: string[], cost: number) => {
     if (best && cost >= best.cost) return
@@ -161,3 +167,8 @@ export function swapsFor(days: string[][], day: number, stop: number, weekdays: 
 
 export const clock = (minutes: number) =>
   `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
+
+export function describeLeg({ walk, ferry }: Leg) {
+  if (ferry) return `${walk} min walk and ${ferry} min on the harbour bus`
+  return walk > 40 ? `${walk} min walk, or take a bus` : `${walk} min walk`
+}

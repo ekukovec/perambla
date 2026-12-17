@@ -1,10 +1,11 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
-import { MAX_DAYS, addDays, formatRange, isDates, lengthInWords, moveStart, today, type Dates } from './dates.ts'
+import { MAX_DAYS, addDays, cityNow, formatRange, isDates, lengthInWords, moveStart, today, type Dates } from './dates.ts'
 import { hero, kinds, places, type Kind, type Photo, type Place } from './places.ts'
 import { load, save } from './storage.ts'
 
 // Loaded on demand, because it brings the whole street map with it
 const Plan = lazy(() => import('./Plan.tsx'))
+const Today = lazy(() => import('./Today.tsx'))
 
 const isIds = (value: unknown): value is string[] => Array.isArray(value)
 
@@ -30,6 +31,15 @@ export default function App() {
     setKept((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))
 
   if (view === '#places') return <ChoosePlaces dates={dates} kept={kept} onToggle={toggle} />
+  // During the trip the app opens on today
+  const { date } = cityNow()
+  const isDuring = kept.length > 0 && dates.start <= date && date <= dates.end
+  if (view === '#today' || (isDuring && !['#city', '#plan'].includes(view)))
+    return (
+      <Suspense fallback={<p className="note">Opening today</p>}>
+        <Today dates={dates} kept={kept} />
+      </Suspense>
+    )
   if (view === '#plan')
     return (
       <Suspense fallback={<p className="note">Planning your days</p>}>
@@ -97,7 +107,7 @@ function ChoosePlaces({ dates, kept, onToggle }: { dates: Dates; kept: string[];
     <>
       <main className="places">
         <header className="page-head">
-          <a className="back" href="#">
+          <a className="back" href="#city">
             Copenhagen, {formatRange(dates)}
           </a>
           <h1>Choose places</h1>

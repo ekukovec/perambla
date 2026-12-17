@@ -108,7 +108,8 @@ def path(shape, tolerance, closed=False):
 
 
 def read_places():
-    source = (SRC / "places.ts").read_text()
+    # The cafés further down are only ever "nearby", so they need no routes
+    source = (SRC / "places.ts").read_text().split("export const cafes")[0]
     found = re.findall(r"id: '([^']+)'.*?at: \[([\d.]+), ([\d.]+)\]", source, re.S)
     return {name: (float(lat), float(lon)) for name, lat, lon in found}
 
@@ -146,6 +147,8 @@ def build_map():
     merged = {k: linemerge(unary_union(v).intersection(FRAME)) for k, v in streets.items()}
     print(len(data["elements"]), "elements, water km²:", round(all_water.area / 1e6, 2))
     return {
+        # To place a phone's position: north edge, west edge, metres per degree north and east
+        "origin": [*ORIGIN, M_PER_LAT, round(M_PER_LON, 1)],
         "size": [round(FRAME.bounds[2]), round(FRAME.bounds[3])],
         "water": path(all_water, 3),
         "parks": path(big_parks, 4),
@@ -155,8 +158,18 @@ def build_map():
     }
 
 
+def main_streets(steps):
+    """The streets that make up most of a walk, in order, for a short description."""
+    streets = {}
+    for step in steps:
+        if step["name"] and step["mode"] != "ferry":
+            streets[step["name"]] = streets.get(step["name"], 0) + step["distance"]
+    longest = sorted(streets, key=streets.get, reverse=True)[:3]
+    return [name for name in streets if name in longest and streets[name] >= 60]
+
+
 def build_walks(places):
-    """Walking minutes, harbour bus minutes and path for each pair, keyed 'from|to' in the order of places.ts."""
+    """Walking minutes, harbour bus minutes, streets and path for each pair, keyed 'from|to' in the order of places.ts."""
     walks = {}
     for a, b in combinations(places, 2):
         ends = ";".join(f"{lon},{lat}" for lat, lon in (places[a], places[b]))
@@ -167,6 +180,7 @@ def build_walks(places):
         walks[f"{a}|{b}"] = {
             "walk": max(1, round((route["duration"] - ferry) / 60)),
             "ferry": round(ferry / 60),
+            "streets": main_streets([s for leg in route["legs"] for s in leg["steps"]]),
             "path": [[round(x), round(y)] for x, y in shape.simplify(3).coords],
         }
         time.sleep(1.1)  # the router is a free public service

@@ -1,0 +1,433 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Perambla — See the city on foot</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#FFFFFF',
+        'on-surface': '#15191A',
+        'on-surface-secondary': '#5C6466',
+        'hairline': '#DDE1E1',
+        'map-water': '#ECEFEF',
+        'surface-subtle': '#F7F8F8',
+        'copper-green': '#1F6F63',
+        'on-copper-green': '#FFFFFF',
+        'copper-green-hover': '#17594F',
+        'lisbon-blue': '#2B5C8A',
+        'vienna-red': '#B3312C',
+        'ink-hover': '#2B3133',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'gutter': '12px',
+        'md': '16px',
+        'page-margin': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'section': '48px',
+        'desktop-margin': '64px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-marketing': ['180px', { lineHeight: '162px', letterSpacing: '-5.4px', fontWeight: '500' }],
+        'display-marketing-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'display-hero': ['56px', { lineHeight: '54px', letterSpacing: '-1.5px', fontWeight: '500' }],
+        'display-hero-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'display-lg': ['44px', { lineHeight: '46px', letterSpacing: '-1.2px', fontWeight: '500' }],
+        'display-lg-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'headline-sm': ['19px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'body-marketing': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-editorial': ['17px', { lineHeight: '25px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-ui': ['15px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz@0,6..72;1,6..72&amp;display=swap" rel="stylesheet">
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="w-full max-w-[1440px] mx-auto min-h-[1024px] bg-surface flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- SECTION 1: OPENING -->
+    <header class="px-desktop-margin py-lg border-b border-hairline flex items-center justify-between">
+      <a href="#" class="font-headline text-headline-sm text-on-surface min-h-[44px] inline-flex items-center">
+        <span data-design-text-token="headline-sm">Perambla</span>
+      </a>
+      <nav aria-label="Primary navigation" class="flex items-center gap-xl">
+        <a href="#cities" class="font-label text-label-md text-on-surface-secondary hover:text-on-surface min-h-[44px] inline-flex items-center transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-md">Cities</span>
+        </a>
+        <a href="#how-it-works" class="font-label text-label-md text-on-surface-secondary hover:text-on-surface min-h-[44px] inline-flex items-center transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-md">How it works</span>
+        </a>
+        <a href="#cities" class="font-label text-label-md text-on-surface underline underline-offset-4 decoration-hairline hover:decoration-on-surface min-h-[44px] inline-flex items-center transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-md">Open the app</span>
+        </a>
+      </nav>
+    </header>
+
+    <main class="flex-1">
+
+      <!-- Opening Hero Spread -->
+      <section aria-label="Introduction" class="pt-section">
+        <div class="px-desktop-margin grid grid-cols-12 gap-gutter">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-marketing" class="col-span-11 font-display text-display-marketing text-on-surface text-left mb-xl">See the city on foot.</h1>
+
+          <div class="col-start-7 col-span-4 flex flex-col items-start gap-lg pb-xl">
+            <p data-design-text-token="body-marketing" class="font-body text-body-marketing text-on-surface text-left text-pretty">Keep the places you like. Perambla turns them into days you can walk.</p>
+
+            <a href="#cities" class="inline-flex items-center justify-center min-h-[44px] px-lg bg-on-surface text-surface rounded-none font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-ink-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-surface">
+              <span data-design-text-token="label-lg">Choose a city</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Full-width documentary street photograph peeking at the bottom of the first screen -->
+        <div class="w-full h-[560px] overflow-hidden bg-map-water">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBoGYX46rsECLPY4yQqxyOyYiUwpOROtenlRSXaE0TSLiin1g8-TST9tVx-hgP8p3enDOxMkwFobnENRb91Ql3Lp83Qghy0D5DU-DIYCEz5Hp2ZcsYxw11lrxBGcf32XnewuGvdbeooF39oThRbHtD6gHnexA4yEdNTtdeCCkZEVFVvKRUx3YrnE10bD65HPbgxGNVZwJpASV4SxC-coXeOKHngMwC3zG0QWumsYINW2Go3MK3FVIER5UuNbyf95CA" alt="A person in a dark coat walking away down a quiet European cobbled street in overcast light" class="w-full h-full object-cover rounded-none">
+        </div>
+      </section>
+
+      <!-- SECTION 2: CITIES -->
+      <section id="cities" aria-label="Cities" class="px-desktop-margin py-section border-b border-hairline">
+        <div class="grid grid-cols-12 gap-gutter mb-section">
+          <h2 data-design-text-token="display-hero" class="col-span-8 font-display text-display-hero text-on-surface text-left">Start with a city</h2>
+        </div>
+
+        <!-- Uneven Magazine Index of Three Cities -->
+        <div class="grid grid-cols-12 gap-x-gutter gap-y-section items-start">
+
+          <!-- Copenhagen: Wide left block -->
+          <article class="col-span-7 flex flex-col gap-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBGMo3EiFVBjwCESNIaCvz1tRtPXWKYVQI3IQOJXMzHALVnBZIL9Le6wI4SNWEQtSNDrlx3pDjgq6eqi7ahbEP5XH5HqSPpkmm7tlKqi7529yaKTYWkfcSgBiYJ5izhS6ICx8bawuX5N6jR5sDMHT6m1k4yECVrdE2hlqF3n5bjDK2zuOqBys0NDn2V1zujs_HAu29rxuaaHkM4x-kpkpJYRUTR-ERjPG77YLL6OhHGaOlRIdDo5Lqn5tM" alt="Wet cobblestones, bicycle against a brick wall, and copper-green spire in Copenhagen" class="w-full h-[460px] object-cover rounded-none">
+            <h3 data-design-text-token="display-lg" class="font-display text-display-lg text-copper-green text-left pt-xs">Copenhagen</h3>
+            <p data-design-text-token="body-marketing" class="font-body text-body-marketing text-on-surface text-left max-w-md text-pretty">Bakeries, harbour swims and a tower with no stairs.</p>
+            <div>
+              <a href="../city-opening/CityOpening.html" class="inline-flex items-center min-h-[44px] font-label text-label-lg text-on-surface underline underline-offset-4 decoration-hairline hover:decoration-on-surface">
+                <span data-design-text-token="label-lg">Plan Copenhagen</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- Ljubljana: Tall portrait far to the right -->
+          <article class="col-start-9 col-span-4 flex flex-col gap-md pt-section">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBcns0qiv8gXMM3v1C15OVlr7d5GscX3Tj5qo8UlvoNSSwzvjfRrUpQbAs7w1ou-5DfwK7cVlZ9641OFOG-bkS9ei9-gSo9XNv66keD6lfkV8z1mA575vUQe3Z_bMKBIC57EFIhdGeXWMiIeSZYQi6BtLMKkHZLjbRVPL1oeNZ4756b6ifY-TY912NP58-yilQRWFdcvcPBhAxJstF1Rsbcp04VX3e5JdgJ1jHKDxxqzug5WLY2wPjodWc" alt="Wet cobblestones along a quiet street in light rain" class="w-full h-[500px] object-cover rounded-none">
+            <h3 data-design-text-token="display-lg" class="font-display text-display-lg text-ljubljana-teal text-left pt-xs">Ljubljana</h3>
+            <p data-design-text-token="body-marketing" class="font-body text-body-marketing text-on-surface text-left text-pretty">Riverside bridges, morning markets and quiet stone lanes.</p>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">Coming next</span>
+          </article>
+
+          <!-- Slovenian coast: Offset medium landscape -->
+          <article class="col-start-2 col-span-5 flex flex-col gap-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBhFnVPqSaEij-1yVxdipaeTdsgu3AnIb8GABBHNfL-mTGTlmg7vvzOe2nV2Rnki04U5_SWdQiCEGjSFmJode04ac3nChbe9HFgLjg62dl-Eh-YdMhxp7d3ZSOM__NOYCDuR0LjDy7Hl8vMTS8gWdUs7Q4gtSdlqwqslaMQRYmFPsnnqUPLnz9Wg7c14JsGokckXdHqs52FdnPN06aCzb5sL94j0uwH5mlT1yZdZ2p_Hp_v511bSGj5Y3r8L6IW8Wc" alt="Steep narrow coastal lane with laundry over balconies in afternoon light" class="w-full h-[340px] object-cover rounded-none">
+            <h3 data-design-text-token="display-lg" class="font-display text-display-lg text-shutter-red text-left pt-xs">Slovenian coast</h3>
+            <p data-design-text-token="body-marketing" class="font-body text-body-marketing text-on-surface text-left text-pretty">Koper, Izola and Piran — salt air, limestone alleys and faded shutters.</p>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">Coming next</span>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- SECTION 3: KEEP -->
+      <section id="how-it-works" aria-label="Keep places" class="px-desktop-margin py-section border-b border-hairline">
+        <div class="grid grid-cols-12 gap-gutter mb-section">
+          <h2 data-design-text-token="display-hero" class="col-span-6 font-display text-display-hero text-on-surface text-left text-balance">A short list, not a thousand pins</h2>
+          <p data-design-text-token="body-marketing" class="col-start-8 col-span-4 font-body text-body-marketing text-on-surface text-left text-pretty self-end">Every place comes with one good reason to go. Keep the ones that appeal and scroll past the rest.</p>
+        </div>
+
+        <div class="grid grid-cols-12 gap-x-gutter items-start">
+          <!-- Place 1: Designmuseum Danmark (Keep) -->
+          <article class="col-span-5 grid grid-cols-5 gap-gutter items-start border-t border-hairline pt-lg">
+            <div class="col-span-5">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBuhngaHM952oZ1GIDpQFeIqTiLIy7eLKI2SYAuoijJQzMt2kwFKqRgfTRUwHyNQdFpUjstbO4QCj7CVF3PK2aPcJ5JcL2CuuDIC_-H3vr9L1x3SBRT6mxClVMsoq40pDiykVKncSKmurDWskLOSE3Y4xITWYgbGzXs0cO7oGxMFc7d8U-s84WbGd4h8VeOlFCYoDPO6jKHKFqfn58z8pllAWrwwbfrH21MTyuLLyqfSWnJvvW9DEnFKD7ZCwoNa5kz" alt="Courtyard of Designmuseum Danmark in overcast daylight" class="w-full h-[280px] object-cover rounded-none mb-md">
+            </div>
+            <div class="col-span-4 flex flex-col gap-xs">
+              <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Designmuseum Danmark</h3>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">Frederiksstaden</span>
+              <p data-design-text-token="body-editorial" class="font-body text-body-editorial text-on-surface pt-xs text-pretty">Go for the chairs, stay for the courtyard.</p>
+            </div>
+            <div class="col-span-1 flex justify-end">
+              <button type="button" data-kept="false" class="keep-demo-btn inline-flex items-center justify-center min-h-[44px] px-md bg-surface text-on-surface border border-hairline rounded-none font-label text-label-md hover:border-on-surface transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Keep</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Place 2: Atelier September (Kept in Copenhagen's accent) -->
+          <article class="col-start-8 col-span-5 grid grid-cols-5 gap-gutter items-start border-t border-hairline pt-lg mt-section">
+            <div class="col-span-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDBcFE1k9tGyEDy4YE_N-NZ1G0wq_49nZNrc1AyYd63g87l4lrDF7q_Jhkh9EvCos5obS0fMqB-jzBJhUxG8O_HomiKY6TJR_gyIR3O7tLAaL_-w_c5CIi2HroF2d3tRLhfAOUVWrn2LnQwVmTrvLETmhPke8YVabPXlZH_L8ILv4bOHj_emzPi2GjslIXvT5-ahnRdHj04f83TkaphC1IzrU7ZAET9PeFLEXUR85vrGEe8WYUFHLg8TysGC_QMDwk" alt="Café table being wiped with a linen cloth in soft window light" class="w-full h-[260px] object-cover rounded-none">
+            </div>
+            <div class="col-span-3 flex flex-col gap-xs">
+              <div class="flex items-start justify-between gap-sm">
+                <div class="flex flex-col gap-xs">
+                  <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Atelier September</h3>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">Indre By</span>
+                </div>
+                <button type="button" data-kept="true" class="keep-demo-btn inline-flex items-center justify-center min-h-[44px] px-md bg-copper-green text-on-copper-green border border-copper-green rounded-none font-label text-label-md transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-md">Kept</span>
+                </button>
+              </div>
+              <p data-design-text-token="body-editorial" class="font-body text-body-editorial text-on-surface pt-sm text-pretty">Whipped butter on sourdough at a quiet window table.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- SECTION 4: PLAN -->
+      <section aria-label="Walkable day plan" class="py-section border-b border-hairline overflow-hidden">
+        <div class="px-desktop-margin mb-xl">
+          <h2 data-design-text-token="display-hero" class="font-display text-display-hero text-on-surface text-left">Days that fit together</h2>
+        </div>
+
+        <div class="grid grid-cols-12 gap-gutter items-start">
+          <!-- Very large printed city plan map running off the left edge of the page -->
+          <div class="col-span-7 border-t border-b border-r border-hairline bg-surface">
+            <svg viewBox="0 0 820 560" class="w-full h-[560px] block" role="img" aria-label="Printed city plan map showing a street-following route with five numbered stops">
+              <!-- White land -->
+              <rect x="0" y="0" width="820" height="560" fill="#FFFFFF"></rect>
+
+              <!-- Pale grey water: Copenhagen harbour & lakes -->
+              <polygon points="620,0 820,0 820,560 540,560 585,410 645,270 605,140" fill="#ECEFEF"></polygon>
+              <polygon points="0,88 150,24 176,54 0,132" fill="#ECEFEF"></polygon>
+              <polygon points="635,335 760,315 775,355 615,380" fill="#ECEFEF"></polygon>
+
+              <!-- Thin irregular street grid (#DDE1E1) -->
+              <g stroke="#DDE1E1" stroke-width="1.25" fill="none">
+                <!-- East-west / angled streets -->
+                <path d="M 0 140 L 310 124 L 605 112"></path>
+                <path d="M 0 215 L 280 202 L 480 190 L 620 182"></path>
+                <path d="M 40 296 L 280 284 L 460 274 L 640 264"></path>
+                <path d="M 0 375 L 280 362 L 440 352 L 595 344"></path>
+                <path d="M 0 462 L 320 448 L 570 436"></path>
+                <!-- North-south / angled streets -->
+                <path d="M 110 0 L 128 560"></path>
+                <path d="M 215 0 L 204 205 L 210 365 L 195 560"></path>
+                <path d="M 288 0 L 280 284 L 274 560"></path>
+                <path d="M 380 0 L 372 200 L 368 560"></path>
+                <path d="M 480 0 L 480 190 L 460 274 L 452 560"></path>
+                <path d="M 556 0 L 548 186 L 535 440"></path>
+                <!-- King's Garden perimeter -->
+                <rect x="292" y="136" width="124" height="94" stroke="#DDE1E1" stroke-width="1.25" fill="none"></rect>
+                <!-- Bridge across harbour to La Banchina -->
+                <path d="M 595 344 L 690 326"></path>
+                <path d="M 690 220 L 690 420"></path>
+              </g>
+
+              <!-- Quiet street & neighbourhood labels -->
+              <text x="64" y="492" font-family="Schibsted Grotesk, sans-serif" font-size="13" fill="#5C6466">Indre By</text>
+              <text x="415" y="72" font-family="Schibsted Grotesk, sans-serif" font-size="13" fill="#5C6466">Frederiksstaden</text>
+              <text x="698" y="182" font-family="Schibsted Grotesk, sans-serif" font-size="13" fill="#5C6466">Refshaleøen</text>
+
+              <!-- Route following streets around corners (never cutting through blocks) -->
+              <polyline points="344,182 292,182 280,202 280,284 208,288 210,365 278,362 280,284 460,274 480,190 548,186 535,347 595,344 690,326 690,256" fill="none" stroke="#1F6F63" stroke-width="3" stroke-linejoin="miter"></polyline>
+
+              <!-- Stop 1: King's Garden -->
+              <g transform="translate(344, 182)">
+                <rect x="-11" y="-11" width="22" height="22" fill="#1F6F63"></rect>
+                <text x="0" y="4.5" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="12" font-weight="500" fill="#FFFFFF">1</text>
+              </g>
+
+              <!-- Stop 2: Round Tower -->
+              <g transform="translate(210, 365)">
+                <rect x="-11" y="-11" width="22" height="22" fill="#1F6F63"></rect>
+                <text x="0" y="4.5" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="12" font-weight="500" fill="#FFFFFF">2</text>
+              </g>
+
+              <!-- Stop 3: Schønnemann for lunch -->
+              <g transform="translate(280, 284)">
+                <rect x="-11" y="-11" width="22" height="22" fill="#1F6F63"></rect>
+                <text x="0" y="4.5" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="12" font-weight="500" fill="#FFFFFF">3</text>
+              </g>
+
+              <!-- Stop 4: Designmuseum Danmark -->
+              <g transform="translate(548, 186)">
+                <rect x="-11" y="-11" width="22" height="22" fill="#1F6F63"></rect>
+                <text x="0" y="4.5" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="12" font-weight="500" fill="#FFFFFF">4</text>
+              </g>
+
+              <!-- Stop 5: La Banchina -->
+              <g transform="translate(690, 256)">
+                <rect x="-11" y="-11" width="22" height="22" fill="#1F6F63"></rect>
+                <text x="0" y="4.5" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-size="12" font-weight="500" fill="#FFFFFF">5</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Timeline beside the map -->
+          <div class="col-start-9 col-span-4 pr-desktop-margin flex flex-col gap-xl">
+            <ol class="divide-y divide-hairline border-t border-b border-hairline">
+              <li class="py-sm flex items-baseline gap-md">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary w-12 shrink-0">10:00</span>
+                <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">King&#39;s Garden</span>
+              </li>
+              <li class="py-xs pl-16">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">8 min walk</span>
+              </li>
+              <li class="py-sm flex items-baseline gap-md">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary w-12 shrink-0">10:50</span>
+                <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Round Tower</span>
+              </li>
+              <li class="py-xs pl-16">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">6 min walk</span>
+              </li>
+              <li class="py-sm flex items-baseline gap-md">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary w-12 shrink-0">11:40</span>
+                <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Schønnemann for lunch</span>
+              </li>
+              <li class="py-xs pl-16">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">14 min walk</span>
+              </li>
+              <li class="py-sm flex items-baseline gap-md">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary w-12 shrink-0">13:20</span>
+                <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Designmuseum Danmark</span>
+              </li>
+              <li class="py-xs pl-16">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">18 min walk</span>
+              </li>
+              <li class="py-sm flex items-baseline gap-md">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary w-12 shrink-0">15:20</span>
+                <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">La Banchina</span>
+              </li>
+            </ol>
+
+            <p data-design-text-token="body-marketing" class="font-body text-body-marketing text-on-surface text-left text-pretty">
+              Places near each other share a day. Opening hours are respected, and lunch lands at lunchtime.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: ON THE DAY (Text Only) -->
+      <section aria-label="On the day" class="px-desktop-margin py-section border-b border-hairline">
+        <div class="grid grid-cols-12 gap-gutter">
+          <p data-design-text-token="display-lg" class="col-span-9 font-display text-display-lg text-on-surface text-left text-pretty mb-section">It rains. You sleep in. The museum is fuller than you hoped. Swap a stop or move it later, and the rest of the day follows.</p>
+
+          <div class="col-span-12 grid grid-cols-3 divide-x divide-hairline border-t border-b border-hairline">
+            <div class="py-lg pr-lg">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">No signal needed</span>
+            </div>
+            <div class="py-lg px-lg">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">No account</span>
+            </div>
+            <div class="py-lg pl-lg">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Your plans stay on your device</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 6: AFTERWARDS -->
+      <section aria-label="Trip film" class="px-desktop-margin py-section border-b border-hairline">
+        <div class="grid grid-cols-12 gap-gutter items-baseline mb-xl">
+          <h2 data-design-text-token="display-hero" class="col-span-7 font-display text-display-hero text-on-surface text-left">Then, a film of the trip</h2>
+          <span data-design-text-token="label-md" class="col-span-2 font-label text-label-md text-on-surface-secondary">In the works</span>
+        </div>
+
+        <div class="relative w-full h-[540px] overflow-hidden bg-on-surface mb-lg">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBy0TeTngmdZUgEqAr-xAbClxsDk0ffMIWrbCK5tgK6f9F57zOQ25oduFwnqy-GWn8jfPSBb3QuryRIBpG4W8RxEEXYpszHJG9wESNu6GNgjNLbafPzsyt_Ct13Uz60lvdo8FN6VMqtpoc6TUMvr6qsq9cBs3ewE4R743pmEpE3wKQ6oRaALYuDtJGDvC6ChVSDE86LpmgM4qqcCTuxn7RTXB6NAwG0rmAD54sr4a-jzkpm7gA-uOxz-Ajm1V8KjCtjv8M" alt="Dark blue-hour documentary still along a quiet European harbourfront quay" class="w-full h-full object-cover rounded-none">
+          <!-- Thin route line drawn across the still -->
+          <svg viewBox="0 0 1312 540" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+            <polyline points="180,380 340,380 340,260 610,260 610,310 880,310 880,190 1120,190" fill="none" stroke="#FFFFFF" stroke-width="2"></polyline>
+            <rect x="176" y="376" width="8" height="8" fill="#FFFFFF"></rect>
+            <rect x="336" y="256" width="8" height="8" fill="#FFFFFF"></rect>
+            <rect x="606" y="306" width="8" height="8" fill="#FFFFFF"></rect>
+            <rect x="876" y="186" width="8" height="8" fill="#FFFFFF"></rect>
+            <rect x="1116" y="186" width="8" height="8" fill="#FFFFFF"></rect>
+          </svg>
+        </div>
+
+        <div class="grid grid-cols-12 gap-gutter">
+          <p data-design-text-token="body-marketing" class="col-span-5 font-body text-body-marketing text-on-surface text-left text-pretty">Your photos, placed where you took them, along the route you walked.</p>
+        </div>
+      </section>
+
+      <!-- SECTION 7: CLOSE -->
+      <section aria-label="Choose a city" class="px-desktop-margin py-section">
+        <div class="grid grid-cols-12 gap-gutter items-end">
+          <div class="col-span-8 flex flex-col items-start gap-lg">
+            <h2 data-design-text-token="display-hero" class="font-display text-display-hero text-on-surface text-left">Where to first?</h2>
+            <a href="#cities" class="inline-flex items-center justify-center min-h-[44px] px-lg bg-on-surface text-surface rounded-none font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-ink-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-surface">
+              <span data-design-text-token="label-lg">Choose a city</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Simple Footer -->
+    <footer class="px-desktop-margin py-lg border-t border-hairline flex items-center justify-between">
+      <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Perambla</span>
+      <nav aria-label="Footer navigation" class="flex items-center gap-xl">
+        <a href="#cities" class="font-label text-label-sm text-on-surface-secondary hover:text-on-surface min-h-[44px] inline-flex items-center">
+          <span data-design-text-token="label-sm">Cities</span>
+        </a>
+        <a href="#how-it-works" class="font-label text-label-sm text-on-surface-secondary hover:text-on-surface min-h-[44px] inline-flex items-center">
+          <span data-design-text-token="label-sm">How it works</span>
+        </a>
+        <a href="#" class="font-label text-label-sm text-on-surface-secondary hover:text-on-surface min-h-[44px] inline-flex items-center">
+          <span data-design-text-token="label-sm">Photo credits</span>
+        </a>
+        <a href="#" class="font-label text-label-sm text-on-surface-secondary hover:text-on-surface min-h-[44px] inline-flex items-center">
+          <span data-design-text-token="label-sm">Privacy</span>
+        </a>
+      </nav>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var btns = document.querySelectorAll('.keep-demo-btn');
+      btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var isKept = btn.getAttribute('data-kept') === 'true';
+          var next = !isKept;
+          btn.setAttribute('data-kept', next ? 'true' : 'false');
+          btn.querySelector('span').textContent = next ? 'Kept' : 'Keep';
+          if (next) {
+            btn.className = 'keep-demo-btn inline-flex items-center justify-center min-h-[44px] px-md bg-copper-green text-on-copper-green border border-copper-green rounded-none font-label text-label-md transition-colors duration-state-change ease-state-change';
+          } else {
+            btn.className = 'keep-demo-btn inline-flex items-center justify-center min-h-[44px] px-md bg-surface text-on-surface border border-hairline rounded-none font-label text-label-md hover:border-on-surface transition-colors duration-state-change ease-state-change';
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

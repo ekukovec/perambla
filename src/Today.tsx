@@ -1,0 +1,279 @@
+import { useEffect, useState } from 'react'
+import { cityNow, formatDay, weekday, type Dates } from './dates.ts'
+import {
+  assumeProgress,
+  describeRain,
+  isProgress,
+  lastPlace,
+  nearbyFood,
+  remainingStops,
+  roughMinutes,
+  stepBack,
+  suggest,
+  toPoint,
+  type Progress,
+} from './live.ts'
+import { Map } from './Map.tsx'
+import { city, clock, describeLeg, schedule, type Leg, type Point } from './plan.ts'
+import { places } from './places.ts'
+import { load, save } from './storage.ts'
+import { useOffline, usePlan } from './usePlan.ts'
+import { refreshForecast, savedForecast } from './weather.ts'
+
+const isKeys = (value: unknown): value is string[] => Array.isArray(value)
+const nameOf = (id: string) => places.find((place) => place.id === id)!.name
+
+/** During the trip: where to go now, readable at a glance outdoors. */
+export default function Today({ dates, kept }: { dates: Dates; kept: string[] }) {
+  const { days, dayDates, weekdays, setDays } = usePlan(dates, kept)
+  const offline = useOffline()
+  const [{ date, minutes: now }, setNow] = useState(cityNow)
+  const [forecast, setForecast] = useState(savedForecast)
+  const [saved, setSaved] = useState(() => load<Progress | null>('progress', null, (v): v is Progress | null => isProgress(v)))
+  const [dismissed, setDismissed] = useState(() => load('dismissed', [], isKeys))
+  const [changed, setChanged] = useState<{ text: string; days: string[][]; progress: Progress | null }>()
+  const [position, setPosition] = useState<Point>()
+  const [positionNote, setPositionNote] = useState('')
+
+  const today = dayDates.indexOf(date)
+  const isTripDay = today >= 0
+  useEffect(() => {
+    const refresh = () => {
+      setNow(cityNow())
+      if (isTripDay && !document.hidden) void refreshForecast().then(setForecast)
+    }
+    refresh()
+    const timer = setInterval(refresh, 30_000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [isTripDay])
+  useEffect(() => save('progress', saved), [saved])
+  useEffect(() => save('dismissed', dismissed), [dismissed])
+
+  if (!isTripDay)
+    return (
+      <main className="today-off">
+        <h1>{date < dates.start ? `Your trip starts on ${formatDay(dates.start)}` : 'Your trip is over'}</h1>
+        <p className="prose">
+          {date < dates.start ? 'On the day, this page shows where to go next.' : `It ended on ${formatDay(dates.end)}.`}
+        </p>
+        <a className="quiet" href="#plan">
+          See the plan
+        </a>
+      </main>
+    )
+
+  const ids = days[today]
+  const progress = saved?.date === date ? saved : assumeProgress(date, ids, weekdays[today], now)
+  const wet = (day: string) => new Set(forecast?.wet[day])
+  const trip = { days, dates: dayDates, weekdays, today, now, progress, wet }
+  const stops = remainingStops(trip)
+  const [current, following] = stops
+  const isThere = !!current && now >= current.arrive
+  const suggestion = suggest(trip)
+  const question = suggestion && !dismissed.includes(suggestion.key) ? suggestion : undefined
+  const rain = describeRain(wet(date), now)
+
+  const done = ids.filter((id) => progress.done.includes(id))
+  const onMap = [...schedule(done, weekdays[today]), ...stops]
+  const walkTo = Math.min(done.length + (isThere ? 1 : 0), onMap.length - 1)
+  const before = progress.done.at(-1)
+  const standing = isThere ? current.place.id : (lastPlace(progress) ?? current?.place.id)
+  const here = position ?? (standing && city.places[standing])
+  const food = here ? nearbyFood(here, weekdays[today], now, ids) : []
+  const tomorrow = days[today + 1]?.length ? schedule(days[today + 1], weekdays[today + 1])[0] : undefined
+
+  const locate = () => {
+    setPositionNote('Looking for you')
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const point = toPoint([coords.latitude, coords.longitude])
+        const isInCity = point.every((value, axis) => value >= 0 && value <= city.size[axis])
+        setPosition(isInCity ? point : undefined)
+        setPositionNote(isInCity ? '' : 'You’re outside the area of this map.')
+      },
+      () => setPositionNote('Your phone didn’t share its position.'),
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
+    )
+  }
+
+  return (
+    <main className="plan today">
+      <header className="now">
+        <p>
+          {weekday(date)} · {clock(now)}
+        </p>
+        {offline && <p role="status">Saved offline</p>}
+      </header>
+      <section className="next">
+        {current ? (
+          <>
+            <p className="next-label">
+              {isThere ? 'Now' : 'Next stop'}
+              <span>
+                {isThere
+                  ? `until about ${clock(Math.max(now, current.leave))}`
+                  : position
+                    ? `about ${roughMinutes(position, city.places[current.place.id])} min walk`
+                    : current.leg
+                      ? describeLeg(current.leg)
+                      : `at ${clock(current.arrive)}`}
+              </span>
+            </p>
+            <h1>{current.place.name}</h1>
+            {current.closed && <p className="closed">It’s closed at this time.</p>}
+            {isThere ? (
+              following?.leg && (
+                <p>
+                  Then {following.place.name}, {describeLeg(following.leg)}. {describeStreets(following.leg)}
+                </p>
+              )
+            ) : (
+              <p>{current.leg && describeStreets(current.leg)}</p>
+            )}
+            {isThere && (
+              <button
+                className="button"
+                onClick={() => {
+                  setSaved({ date, done: [...progress.done, current.place.id], at: now })
+                  setChanged(undefined)
+                }}
+              >
+                {following ? 'Done, next stop' : 'Done for today'}
+              </button>
+            )}
+            <p className="moves">
+              {!isThere && (
+                <a className="quiet" href={directionsTo(current.place.at)} target="_blank" rel="noreferrer">
+                  Open in Google Maps
+                </a>
+              )}
+              {before && (
+                <button className="quiet" onClick={() => setSaved(stepBack(progress, ids, weekdays[today]))}>
+                  Still at {nameOf(before)}
+                </button>
+              )}
+            </p>
+          </>
+        ) : (
+          <>
+            <h1>{ids.length ? 'That’s all for today' : 'Nothing planned today'}</h1>
+            {tomorrow && (
+              <p>
+                Tomorrow starts at {tomorrow.place.name}, at {clock(tomorrow.arrive)}.
+              </p>
+            )}
+            {before && (
+              <button className="quiet" onClick={() => setSaved(stepBack(progress, ids, weekdays[today]))}>
+                Still at {nameOf(before)}
+              </button>
+            )}
+          </>
+        )}
+      </section>
+      <Map stops={onMap} walkTo={walkTo} here={position} />
+      <div className="day">
+        <div role="status">
+          {changed && (
+            <section className="suggestion changed">
+              <p className="prose">{changed.text}</p>
+              <button
+                className="quiet"
+                onClick={() => {
+                  setDays(changed.days)
+                  setSaved(changed.progress)
+                  setChanged(undefined)
+                }}
+              >
+                Undo
+              </button>
+            </section>
+          )}
+          {question ? (
+            <section className="suggestion">
+              <p className="prose">{question.text}</p>
+              <div>
+                <button
+                  className="button"
+                  onClick={() => {
+                    setChanged({ text: question.done, days, progress: saved })
+                    setDismissed([...dismissed, question.key])
+                    setDays(question.days)
+                    if (question.progress) setSaved(question.progress)
+                  }}
+                >
+                  Change the plan
+                </button>
+                <button className="button plain" onClick={() => setDismissed([...dismissed, question.key])}>
+                  Keep it
+                </button>
+              </div>
+            </section>
+          ) : (
+            rain && !changed && <p className="rain prose">{rain}</p>
+          )}
+        </div>
+        {food.length > 0 && (
+          <section className="nearby">
+            <h2>Nearby</h2>
+            <ul>
+              {food.map(({ place, minutes, closes }) => (
+                <li key={place.id}>
+                  <a href={directionsTo(place.at)} target="_blank" rel="noreferrer">
+                    {place.name}
+                  </a>
+                  <span>about {minutes} min walk</span>
+                  <p className="prose">{place.why}</p>
+                  <p className="note">Open until {clock(closes)}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {stops.length > 1 && (
+          <section>
+            <h2 className="later">Later today</h2>
+            <ol className="timeline">
+              {stops.slice(1).map((stop) => (
+                <li className="stop" key={stop.place.id}>
+                  <span className="time">{clock(stop.arrive)}</span>
+                  <h3>{stop.place.name}</h3>
+                  {stop.closed && <p className="detail closed">Closed at this time.</p>}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+        <footer className="plan-foot">
+          <a className="quiet" href="#plan">
+            See the whole plan
+          </a>
+          {'geolocation' in navigator && (
+            <button className="quiet" onClick={locate}>
+              Show where I am
+            </button>
+          )}
+          {positionNote && <p role="status">{positionNote}</p>}
+          {forecast && (
+            <p>
+              Forecast from <a href="https://www.met.no/en">MET Norway</a>, saved at{' '}
+              {new Date(forecast.fetched).toLocaleTimeString('en-GB', {
+                timeZone: 'Europe/Copenhagen',
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+            </p>
+          )}
+        </footer>
+      </div>
+    </main>
+  )
+}
+
+const describeStreets = ({ streets }: Leg) => streets.length > 0 && `Via ${new Intl.ListFormat('en-GB').format(streets)}.`
+
+const directionsTo = ([lat, lon]: [number, number]) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking`

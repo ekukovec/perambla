@@ -1,36 +1,18 @@
-import { useEffect, useMemo, useState } from 'react'
-import { addDays, countDays, weekday, weekdayIndex, type Dates } from './dates.ts'
+import { useState } from 'react'
+import { cityNow, weekday, type Dates } from './dates.ts'
 import { Map } from './Map.tsx'
-import { clock, isPlace, planDays, schedule, swapsFor, walkingMinutes, type Leg, type Stop, type Swap } from './plan.ts'
+import { clock, describeLeg, schedule, swapsFor, walkingMinutes, type Stop, type Swap } from './plan.ts'
 import { places } from './places.ts'
-import { load, save } from './storage.ts'
-
-// A plan changed by hand is only kept while the dates and kept places it was made for stay the same.
-type Edited = { for: string; days: string[][] } | null
-const isEdited = (value: unknown): value is Edited => {
-  const days = (value as Edited)?.days
-  return Array.isArray(days) && days.every((ids) => Array.isArray(ids) && ids.every(isPlace))
-}
+import { useOffline, usePlan } from './usePlan.ts'
 
 type Props = { dates: Dates; kept: string[]; onKept: (ids: string[]) => void }
 
 export default function Plan({ dates, kept, onKept }: Props) {
   const [day, setDay] = useState(0)
-  const [edited, setEdited] = useState(() => load<Edited>('plan', null, isEdited))
   const [swapping, setSwapping] = useState<string>()
   const [rearranging, setRearranging] = useState(false)
-  const [offline, setOffline] = useState(false)
-
-  const length = countDays(dates)
-  const dayDates = useMemo(() => Array.from({ length }, (_, i) => addDays(dates.start, i)), [dates.start, length])
-  const weekdays = useMemo(() => dayDates.map(weekdayIndex), [dayDates])
-  const madeFor = (ids: string[]) => [dates.start, length, ...[...ids].sort()].join(' ')
-  const key = madeFor(kept)
-  const automatic = useMemo(() => planDays(kept, weekdays), [kept, weekdays])
-  const days = edited?.for === key && edited.days.length === length ? edited.days : automatic
-  useEffect(() => save('plan', edited), [edited])
-  // Ready means the service worker has finished saving every file
-  useEffect(() => void navigator.serviceWorker?.ready.then(() => setOffline(true)), [])
+  const { days, dayDates, weekdays, setDays } = usePlan(dates, kept)
+  const offline = useOffline()
 
   const ids = days[day]
   const stops = schedule(ids, weekdays[day])
@@ -45,13 +27,13 @@ export default function Plan({ dates, kept, onKept }: Props) {
   const move = (index: number, by: number) => {
     const next = [...ids]
     next.splice(index + by, 0, ...next.splice(index, 1))
-    setEdited({ for: key, days: days.with(day, next) })
+    setDays(days.with(day, next))
   }
   const swap = (old: string, { place, days: next, fromDay }: Swap) => {
     // A new place takes the old one's spot in your kept places too
     const isNew = fromDay === undefined && !kept.includes(place.id)
     const nextKept = isNew ? kept.map((id) => (id === old ? place.id : id)) : kept
-    setEdited({ for: madeFor(nextKept), days: next })
+    setDays(next, nextKept)
     onKept(nextKept)
     setSwapping(undefined)
   }
@@ -141,6 +123,11 @@ export default function Plan({ dates, kept, onKept }: Props) {
               {rearranging ? 'Done' : 'Rearrange the day'}
             </button>
           )}
+          {dayDates.includes(cityNow().date) && (
+            <a className="quiet" href="#today">
+              Back to today
+            </a>
+          )}
           <a className="quiet" href="#places">
             Change your places
           </a>
@@ -174,11 +161,6 @@ function Swaps({ swaps, dayName, onSwap }: SwapsProps) {
 }
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
-
-function describeLeg({ walk, ferry }: Leg) {
-  if (ferry) return `${walk} min walk and ${ferry} min on the harbour bus`
-  return walk > 40 ? `${walk} min walk, or take a bus` : `${walk} min walk`
-}
 
 function describeHours({ place }: Stop, day: number) {
   const hours = place.hours[day]

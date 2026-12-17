@@ -23,6 +23,10 @@ npm run build && npm run preview  # the finished app, which also works offline
 
 Offline use needs `localhost` or an https address, so it won't work over plain Wi-Fi on a phone.
 
+During the trip, `/app` opens on today's next stop. To see that before the trip starts, add a time, and rain if you
+like: `/app?at=2027-05-14T13:20&rain=13-16#today`. Nothing is saved in this preview. The forecast comes from
+[MET Norway](https://api.met.no/doc/TermsOfService), for the city centre and never for the phone's position.
+
 Every push to `main` goes live through Cloudflare, using `wrangler.jsonc`.
 
 - `index.html` and `src/site.css`: the marketing page

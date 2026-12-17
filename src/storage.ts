@@ -1,3 +1,5 @@
+import { preview } from './dates.ts'
+
 /** Saved data can be stale or broken, so anything that fails its check is replaced. */
 export function load<T>(key: string, fallback: T, isValid: (value: unknown) => value is T): T {
   try {
@@ -9,6 +11,7 @@ export function load<T>(key: string, fallback: T, isValid: (value: unknown) => v
 }
 
 export function save(key: string, value: unknown) {
+  if (preview) return
   try {
     localStorage.setItem(key, JSON.stringify(value))
   } catch {
