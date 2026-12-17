@@ -1,0 +1,150 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A Traveller&#39;s Page — Perambla</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15191A',
+        'on-primary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#15191A',
+        'on-surface-secondary': '#5C6466',
+        'outline': '#DDE1E1',
+        'copenhagen': '#1F6F63',
+        'on-copenhagen': '#FFFFFF',
+        'copenhagen-tint': '#E8F0EE',
+        'on-copenhagen-tint': '#15191A',
+        'ljubljana': '#A13C31',
+        'on-ljubljana': '#FFFFFF',
+        'ljubljana-tint': '#F6EBE9',
+        'on-ljubljana-tint': '#15191A',
+        'slate-city': '#3E5366',
+        'on-slate-city': '#FFFFFF',
+        'slate-city-tint': '#EBEEF1',
+        'on-slate-city-tint': '#15191A',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+      },
+      spacing: {
+        'page-margin': '20px',
+        'page-margin-desktop': '64px',
+        'form-max': '480px',
+        'tap-min': '44px',
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '36px', letterSpacing: '-0.96px', fontWeight: '500' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.44px', fontWeight: '500' }],
+        'body-lg': ['17px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '-0.15px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-[884px] w-full bg-surface text-on-surface flex flex-col px-page-margin pt-gutter-md pb-gutter-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="flex flex-col gap-gutter-lg pb-gutter-xl">
+      <a href="#" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="min-h-tap-min inline-flex items-center gap-gutter-xs text-on-surface font-label text-label-lg hover:opacity-70 self-start">
+        <span class="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-lg">Discover</span>
+      </a>
+
+      <div class="flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCOWpTnAJGgjwdo2OzuB9NYA0ZYBlDYEFn8cdRxfj_xVvmwObmNZ8GTO_3Dso9m8azxU1KB3yt-EysgGIvLYrEPt84xcC6HOEzPTke1rJy5LTYBtbTSPTxLVtiAQvSny0YjiPvOtOzyhJchOcshlrXQp_-mjVpjfsjePm3PUBBYYde2EvfY0W-wyjAB1ekJEwLhoHS3lcFuI999iIdk80Y4cnM369DrSCQ8AYEf_C2QTSOL-SSqoA" alt="Portrait of Nina" class="w-16 h-16 object-cover rounded-none shrink-0">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Nina</h1>
+        </div>
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="min-h-tap-min px-gutter-xl bg-primary text-on-primary rounded-none font-label text-label-lg inline-flex items-center justify-center shrink-0">
+          <span data-design-text-token="label-lg">Follow</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex flex-col gap-section">
+      <!-- Flat, pale map of Europe with three small square markers -->
+      <section aria-label="Places Nina has planned" class="w-full bg-slate-city-tint">
+        <svg viewBox="0 0 350 180" class="w-full h-44 block" aria-label="Flat map of Europe with three markers">
+          <rect width="350" height="180" fill="#EBEEF1"></rect>
+          <!-- Simplified pale landmasses of Europe -->
+          <path d="M25 145 L40 120 L78 115 L95 95 L130 92 L155 72 L185 75 L210 50 L250 48 L295 35 L335 45 L330 155 L265 152 L240 135 L215 148 L185 130 L160 142 L135 128 L105 140 L75 155 L35 158 Z" fill="#FFFFFF" stroke="#DDE1E1" stroke-width="1"></path>
+          <path d="M62 85 L82 68 L92 88 L74 96 Z" fill="#FFFFFF" stroke="#DDE1E1" stroke-width="1"></path>
+          <path d="M168 38 L195 22 L212 36 L192 58 L170 54 Z" fill="#FFFFFF" stroke="#DDE1E1" stroke-width="1"></path>
+          <!-- Three small square markers: Copenhagen, Ghent, Ljubljana -->
+          <rect x="176" y="64" width="10" height="10" fill="#1F6F63"></rect>
+          <rect x="118" y="96" width="10" height="10" fill="#3E5366"></rect>
+          <rect x="206" y="124" width="10" height="10" fill="#A13C31"></rect>
+        </svg>
+      </section>
+
+      <!-- Her plans: one large and one small -->
+      <section aria-label="Her plans" class="flex flex-col gap-gutter-xl">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Her plans</h2>
+
+        <!-- Large plan -->
+        <article class="flex flex-col gap-gutter-md pb-gutter-xl border-b border-outline">
+          <a href="#" class="block w-full">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrA-Jr-AbIxb5iSV6IhGhEXHKmaYlzruoZXrc0BaUiVFen6N_fKAw7F-DeG5AOtW-e8W5mrDLJ51gqpK1LhGpncfNZyD7B_f_BeCp_b9i6HpGqdZnLQxVn-jECXrMk3Jd5Vpb72DLNV08rC581ghUhVqVAi8g4JQBMTDGF3LRB_rUp6UWfRZZ-GfHmYA1swZcdYil2IYhLeEXRoQC7vIm6wL_cgNCOZDzJDxvHbmsJmwhQyPd8bLGTGDFyHW" alt="Morning street in Copenhagen, Denmark" class="w-full h-52 object-cover rounded-none block">
+          </a>
+          <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Three days in <span class="text-copenhagen">Copenhagen</span></h3>
+          <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface text-pretty">
+            Bakeries first, museums when it rains.
+          </p>
+        </article>
+
+        <!-- Small plan -->
+        <article class="grid grid-cols-3 gap-gutter-lg items-start">
+          <a href="#" class="col-span-1 block">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDH7mC4QXYXm2lNnpUpH0_Dummmgx_16-didq5bU8_aRhxyBuWBGt3RVRIK285A6ybdbIPNhw9NOtJOudM_QJfsNbu8tfHAIEwmhbXhPpOoRrc0UDFAPt-XLx2YrT_vd6wmOdyeNBh0B2unrfCGUG0DcOmK9eub3LAFuslhJxAJbTrdQcSU95PCU9Ct-unUnCc6W2Je_PjBZyCW8H8yA3LnGSCfTczaBcd30o8Bz2JdP5CSpXdfDUv5F84" alt="Street view in Ljubljana, Slovenia" class="w-full h-24 object-cover rounded-none block">
+          </a>
+          <div class="col-span-2 flex flex-col gap-gutter-xs">
+            <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Four days in <span class="text-ljubljana">Ljubljana</span></h3>
+            <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface text-pretty">
+              Riverside walks, markets and Plečnik&#39;s brick churches.
+            </p>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

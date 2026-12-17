@@ -17,9 +17,6 @@ export function Profile({ user, trips }: { user: User; trips: Trip[] }) {
   const names = new Intl.ListFormat('en-GB').format(visited.map((city) => city.name))
   return (
     <main className="profile">
-      <a className="back" href="#trips">
-        Your trips
-      </a>
       <header>
         {user.image && <img src={user.image} alt="" />}
         <h1>{user.name || 'You'}</h1>

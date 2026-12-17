@@ -1,14 +1,13 @@
 import { useState } from 'react'
-import { describeGroup, isMine } from './account.ts'
-import { places } from './cities/index.ts'
-import { cityNow, weekday } from './dates.ts'
+import { cityOf, places } from './cities/index.ts'
+import { cityNow, dayName, hasDates, weekday } from './dates.ts'
 import { Map } from './Map.tsx'
-import { clock, describeLeg, minutesOf, roundUp, schedule, startOf, swapsFor, walkingMinutes, wayBack, type Stop, type Swap } from './plan.ts'
+import { clock, describeLeg, hoursOn, minutesOf, roundUp, schedule, startOf, swapsFor, walkingMinutes, wayBack, type Stop, type Swap } from './plan.ts'
 import type { Trip } from './trips.ts'
 import { useOffline, usePlan } from './usePlan.ts'
 
-export default function Plan({ trip }: { trip: Trip }) {
-  const [chosen, setDay] = useState(0)
+export default function Plan({ trip, startDay }: { trip: Trip; startDay: number }) {
+  const [chosen, setDay] = useState(startDay)
   const [swapping, setSwapping] = useState<string>()
   const [rearranging, setRearranging] = useState(false)
   const { kept, days, dayDates, calendar, setDays } = usePlan(trip)
@@ -44,19 +43,22 @@ export default function Plan({ trip }: { trip: Trip }) {
 
   return (
     <main className="plan">
+      <a className="on-map" href="#trip">
+        {cityOf(trip.city).name}
+      </a>
       <Map city={trip.city} stops={stops} hotel={hotel} back={back} />
       <div className="day">
         <div className="plan-nav">
           <div className="filters" role="group" aria-label="Choose a day">
             {dayDates.map((date, i) => (
-              <button key={date} aria-pressed={i === day} aria-label={weekday(date)} onClick={() => openDay(i)}>
-                {weekday(date).slice(0, 3)}
+              <button key={date} aria-pressed={i === day} aria-label={dayName(trip.dates, i)} onClick={() => openDay(i)}>
+                {dayName(trip.dates, i, 'short')}
               </button>
             ))}
           </div>
         </div>
         <header className="day-head">
-          <h1>{weekday(dayDates[day])}</h1>
+          <h1>{hasDates(trip.dates) ? weekday(dayDates[day]) : dayName(trip.dates, day)}</h1>
           <p className="note">
             {stops.length === 0
               ? 'Nothing planned yet.'
@@ -109,7 +111,7 @@ export default function Plan({ trip }: { trip: Trip }) {
                   {swapping === stop.place.id && (
                     <Swaps
                       swaps={swapsFor(days, day, i, calendar)}
-                      dayName={(index) => weekday(dayDates[index])}
+                      dayName={(index) => dayName(trip.dates, index)}
                       onSwap={(choice) => swap(stop.place.id, choice)}
                     />
                   )}
@@ -156,18 +158,11 @@ export default function Plan({ trip }: { trip: Trip }) {
           <a className="quiet" href="#stay">
             {hotel ? 'Change your hotel or times' : 'Add your hotel and arrival times'}
           </a>
-          <a className="quiet" href="#together">
-            {describeGroup(trip) ?? 'Plan together'}
-          </a>
-          {isMine(trip) && kept.length > 0 && (
-            <a className="quiet" href="#publish">
-              Put this plan online
-            </a>
-          )}
-          <a className="quiet" href="#trips">
-            Your trips
-          </a>
-          <p>Opening hours can differ on public holidays, so check before you go.</p>
+          <p>
+            {hasDates(trip.dates)
+              ? 'Opening hours can differ on public holidays, so check before you go.'
+              : 'Once you choose your dates, the plan takes the opening hours of each day into account.'}
+          </p>
           {offline && <p role="status">Saved offline</p>}
         </footer>
       </div>
@@ -198,7 +193,7 @@ function Swaps({ swaps, dayName, onSwap }: SwapsProps) {
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-function describeHours({ place }: Stop, day: number) {
-  const hours = place.hours[day]
+function describeHours({ place }: Stop, day?: number) {
+  const hours = hoursOn(place, day)
   return hours ? `Too late: it closes at ${clock(hours[1] * 60)}.` : 'Closed all day.'
 }

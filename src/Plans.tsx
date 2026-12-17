@@ -1,16 +1,23 @@
 import { useEffect, useState } from 'react'
-import { problem, readPlans, review, titleOf } from './account.ts'
+import { problem, readPlans, review } from './account.ts'
+import { cityOf } from './cities/index.ts'
+import { daysInWords } from './dates.ts'
 import type { Published } from './trips.ts'
 
 const count = (n: number) => `${n} ${n === 1 ? 'place' : 'places'}`
 
 const PlanLink = ({ plan }: { plan: Published }) => (
-  <a href={`#published/${plan.id}`}>
-    <h3>{titleOf(plan)}</h3>
-    <p className="area">
-      By {plan.name}, {count(plan.days.flat().length)}
-    </p>
-    <p className="prose">{plan.intro}</p>
+  <a href={`#published/${plan.id}`} data-city={plan.city}>
+    <img src={cityOf(plan.city).photo.src} alt="" />
+    <div>
+      <h3>
+        {daysInWords(plan.days.length)} in <span>{cityOf(plan.city).name}</span>
+      </h3>
+      <p className="area">
+        By {plan.name}, {count(plan.days.flat().length)}
+      </p>
+      <p className="prose">{plan.intro}</p>
+    </div>
   </a>
 )
 
@@ -18,10 +25,20 @@ const PlanLink = ({ plan }: { plan: Published }) => (
 export function CityPlans({ city }: { city: string }) {
   const [plans, setPlans] = useState<Published[]>([])
   useEffect(() => void readPlans({ city }).then(setPlans, () => {}), [city])
+  return <PlanList title="Plans by travellers" plans={plans} />
+}
+
+export function NewPlans() {
+  const [plans, setPlans] = useState<Published[]>([])
+  useEffect(() => void readPlans({ new: 'yes' }).then(setPlans, () => {}), [])
+  return <PlanList title="New plans by travellers" plans={plans} />
+}
+
+function PlanList({ title, plans }: { title: string; plans: Published[] }) {
   if (!plans.length) return null
   return (
     <section className="others">
-      <h2>Plans by travellers</h2>
+      <h2>{title}</h2>
       <ul>
         {plans.map((plan) => (
           <li key={plan.id}>

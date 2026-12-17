@@ -1,0 +1,136 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Places on the Map — Perambla</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15191A',
+        'on-primary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#15191A',
+        'on-surface-secondary': '#5C6466',
+        'outline': '#DDE1E1',
+        'copenhagen': '#1F6F63',
+        'on-copenhagen': '#FFFFFF',
+        'copenhagen-tint': '#E8F0EE',
+        'on-copenhagen-tint': '#15191A',
+        'ljubljana': '#A13C31',
+        'on-ljubljana': '#FFFFFF',
+        'ljubljana-tint': '#F6EBE9',
+        'on-ljubljana-tint': '#15191A',
+        'slate-city': '#3E5366',
+        'on-slate-city': '#FFFFFF',
+        'slate-city-tint': '#EBEEF1',
+        'on-slate-city-tint': '#15191A',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+      },
+      spacing: {
+        'page-margin': '20px',
+        'page-margin-desktop': '64px',
+        'form-max': '480px',
+        'tap-min': '44px',
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '36px', letterSpacing: '-0.96px', fontWeight: '500' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.44px', fontWeight: '500' }],
+        'body-lg': ['17px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '-0.15px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="relative min-h-[884px] w-full bg-slate-city-tint text-on-surface flex flex-col justify-between overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Full-screen printed city map -->
+    <svg viewBox="0 0 390 884" class="absolute inset-0 w-full h-full object-cover" preserveAspectRatio="xMidYMid slice" aria-label="Printed street map of Ljubljana">
+      <rect width="390" height="884" fill="#F4F5F5"></rect>
+      <!-- Ljubljanica river -->
+      <path d="M-10 380 Q95 340 190 405 T400 370 L400 415 Q285 445 190 435 T-10 418 Z" fill="#DDE6EC"></path>
+      <!-- Thin irregular streets -->
+      <path d="M35 0 L62 180 L48 360 M110 20 L132 220 L118 390 M210 0 L195 190 L235 375 M295 10 L278 210 L320 380 M355 40 L345 360" fill="none" stroke="#C6CCCC" stroke-width="1.2"></path>
+      <path d="M0 95 L165 82 L310 112 L390 98 M0 205 L140 192 L275 215 L390 198 M0 295 L180 282 L390 308" fill="none" stroke="#C6CCCC" stroke-width="1.2"></path>
+      <path d="M55 415 L72 620 L48 790 M148 430 L165 640 L152 820 M245 425 L230 610 L265 810 M330 410 L315 650" fill="none" stroke="#C6CCCC" stroke-width="1.2"></path>
+      <path d="M0 510 L175 495 L390 525 M0 615 L155 602 L295 628 L390 612 M0 715 L195 698 L390 725" fill="none" stroke="#C6CCCC" stroke-width="1.2"></path>
+      <!-- Outlined squares (other places) -->
+      <rect x="122" y="182" width="12" height="12" fill="#FFFFFF" stroke="#15191A" stroke-width="1.5"></rect>
+      <rect x="268" y="205" width="12" height="12" fill="#FFFFFF" stroke="#15191A" stroke-width="1.5"></rect>
+      <rect x="224" y="492" width="12" height="12" fill="#FFFFFF" stroke="#15191A" stroke-width="1.5"></rect>
+      <!-- Kept places: solid Ljubljana red squares -->
+      <rect x="172" y="275" width="14" height="14" fill="#A13C31"></rect>
+      <rect x="74" y="492" width="14" height="14" fill="#A13C31"></rect>
+      <!-- Selected place: Plečnik House (larger solid square with outline) -->
+      <rect x="148" y="592" width="18" height="18" fill="#A13C31" stroke="#15191A" stroke-width="2"></rect>
+    </svg>
+
+    <!-- Top bar -->
+    <header class="relative z-10 px-page-margin pt-gutter-md flex items-center justify-between">
+      <a href="#" class="min-h-tap-min px-gutter-md bg-surface border border-outline inline-flex items-center gap-gutter-xs text-on-surface font-label text-label-lg">
+        <span class="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-lg">Ljubljana</span>
+      </a>
+
+      <a href="#" class="min-h-tap-min px-gutter-lg bg-surface border border-primary inline-flex items-center justify-center text-on-surface font-label text-label-lg">
+        <span data-design-text-token="label-lg">List</span>
+      </a>
+    </header>
+
+    <!-- Selected place white strip at bottom -->
+    <footer class="relative z-10 bg-surface border-t border-outline px-page-margin py-gutter-lg">
+      <div class="flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCf37aFM9ZSTQH7RDfVBzQtFBIfpyYuUzEIU9WLbwxiC_oR7nxxzHjlknho4rNXedBnPtv4q7XdJn6t3aSOVc5T5CLT3Pj7DzdcxJH_ktQGX5aRTTLRBFo2VG1VlkGTLHWvWyISxlwUFlD6x5ftvQBfJTL0a0AkKb4_oNdNCRjDTcsbhYonLALQvNSRx8l3DSw7znNRGNp8szrh6tuoElKaXXRUUpLef_qsf33ZRzL_TFdLOuLI1Q" alt="Plečnik House in Trnovo" class="w-16 h-16 object-cover rounded-none shrink-0">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Plečnik House</h1>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary">See · Trnovo</span>
+          </div>
+        </div>
+        <button type="button" class="min-h-tap-min px-gutter-lg bg-surface text-on-surface border border-primary rounded-none font-label text-label-md shrink-0">
+          <span data-design-text-token="label-md">Keep</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+
+</body></html>

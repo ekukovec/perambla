@@ -1,0 +1,213 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day Plan — Perambla</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15191A',
+        'on-primary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#15191A',
+        'on-surface-secondary': '#5C6466',
+        'outline': '#DDE1E1',
+        'copenhagen': '#1F6F63',
+        'on-copenhagen': '#FFFFFF',
+        'copenhagen-tint': '#E8F0EE',
+        'on-copenhagen-tint': '#15191A',
+        'ljubljana': '#A13C31',
+        'on-ljubljana': '#FFFFFF',
+        'ljubljana-tint': '#F6EBE9',
+        'on-ljubljana-tint': '#15191A',
+        'slate-city': '#3E5366',
+        'on-slate-city': '#FFFFFF',
+        'slate-city-tint': '#EBEEF1',
+        'on-slate-city-tint': '#15191A',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+      },
+      spacing: {
+        'page-margin': '20px',
+        'page-margin-desktop': '64px',
+        'form-max': '480px',
+        'tap-min': '44px',
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '36px', letterSpacing: '-0.96px', fontWeight: '500' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.44px', fontWeight: '500' }],
+        'body-lg': ['17px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '-0.15px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-[884px] w-full bg-surface text-on-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top 40% map with solid red route and numbered squares -->
+    <div class="relative w-full h-72 bg-slate-city-tint border-b border-outline shrink-0 overflow-hidden">
+      <svg viewBox="0 0 390 288" class="w-full h-full block" aria-label="Walkable route map for Saturday 15 May in Ljubljana">
+        <rect width="390" height="288" fill="#F4F5F5"></rect>
+        <path d="M-10 148 Q110 125 210 155 T400 138 L400 170 Q280 185 190 178 T-10 172 Z" fill="#DDE6EC"></path>
+        <path d="M45 0 L68 140 L52 288 M135 0 L145 150 L125 288 M235 0 L220 145 L255 288 M325 0 L315 288" fill="none" stroke="#C6CCCC" stroke-width="1"></path>
+        <path d="M0 68 L180 58 L390 78 M0 218 L195 205 L390 225" fill="none" stroke="#C6CCCC" stroke-width="1"></path>
+        <!-- Solid Ljubljana red walkable route -->
+        <path d="M88 122 L152 122 L162 195 L235 195 L286 105 L286 218" fill="none" stroke="#A13C31" stroke-width="2.5"></path>
+        <!-- Numbered squares -->
+        <rect x="78" y="112" width="20" height="20" fill="#A13C31"></rect>
+        <text x="88" y="126" text-anchor="middle" fill="#FFFFFF" font-family="Schibsted Grotesk, sans-serif" font-size="11" font-weight="500">1</text>
+
+        <rect x="152" y="185" width="20" height="20" fill="#A13C31"></rect>
+        <text x="162" y="199" text-anchor="middle" fill="#FFFFFF" font-family="Schibsted Grotesk, sans-serif" font-size="11" font-weight="500">2</text>
+
+        <rect x="225" y="185" width="20" height="20" fill="#A13C31"></rect>
+        <text x="235" y="199" text-anchor="middle" fill="#FFFFFF" font-family="Schibsted Grotesk, sans-serif" font-size="11" font-weight="500">3</text>
+
+        <rect x="276" y="95" width="20" height="20" fill="#A13C31"></rect>
+        <text x="286" y="109" text-anchor="middle" fill="#FFFFFF" font-family="Schibsted Grotesk, sans-serif" font-size="11" font-weight="500">4</text>
+
+        <rect x="276" y="208" width="20" height="20" fill="#A13C31"></rect>
+        <text x="286" y="222" text-anchor="middle" fill="#FFFFFF" font-family="Schibsted Grotesk, sans-serif" font-size="11" font-weight="500">5</text>
+      </svg>
+
+      <a href="#" class="absolute top-gutter-md left-page-margin min-h-tap-min px-gutter-md bg-surface border border-outline inline-flex items-center gap-gutter-xs text-on-surface font-label text-label-md">
+        <span class="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-md">Ljubljana and Trieste</span>
+      </a>
+    </div>
+
+    <!-- Day selector row -->
+    <nav aria-label="Trip days" class="px-page-margin grid grid-cols-3 border-b border-outline">
+      <a href="#" class="min-h-tap-min flex items-center justify-start font-label text-label-lg text-on-surface-secondary tabular-nums">
+        <span data-design-text-token="label-lg">Fri 14</span>
+      </a>
+      <a href="#" aria-current="page" class="min-h-tap-min flex items-center justify-start border-b-2 border-ljubljana -mb-px font-label text-label-lg text-on-surface tabular-nums">
+        <span data-design-text-token="label-lg">Sat 15</span>
+      </a>
+      <a href="#" class="min-h-tap-min flex items-center justify-start font-label text-label-lg text-on-surface-secondary tabular-nums">
+        <span data-design-text-token="label-lg">Sun 16</span>
+      </a>
+    </nav>
+
+    <!-- Timeline -->
+    <main class="px-page-margin py-gutter-lg flex flex-col">
+      <ul class="flex flex-col divide-y divide-outline border-b border-outline">
+        <li class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="flex items-baseline gap-gutter-lg">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums w-12 shrink-0">10:00</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Central Market</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary tabular-nums">12 min walk</span>
+            </div>
+          </div>
+          <button type="button" aria-label="Reorder Central Market" class="min-h-tap-min w-11 inline-flex flex-col items-end justify-center gap-gutter-xs text-on-surface-secondary">
+            <span class="block w-4 h-px bg-on-surface-secondary"></span>
+            <span class="block w-4 h-px bg-on-surface-secondary"></span>
+          </button>
+        </li>
+
+        <li class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="flex items-baseline gap-gutter-lg">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums w-12 shrink-0">11:15</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Ljubljana Castle</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary tabular-nums">18 min walk</span>
+            </div>
+          </div>
+          <button type="button" aria-label="Reorder Ljubljana Castle" class="min-h-tap-min w-11 inline-flex flex-col items-end justify-center gap-gutter-xs text-on-surface-secondary">
+            <span class="block w-4 h-px bg-on-surface-secondary"></span>
+            <span class="block w-4 h-px bg-on-surface-secondary"></span>
+          </button>
+        </li>
+
+        <li class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="flex items-baseline gap-gutter-lg">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums w-12 shrink-0">13:15</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Lunch with Petra</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">Your own stop · 14 min walk</span>
+            </div>
+          </div>
+          <button type="button" aria-label="Reorder Lunch with Petra" class="min-h-tap-min w-11 inline-flex flex-col items-end justify-center gap-gutter-xs text-on-surface-secondary">
+            <span class="block w-4 h-px bg-on-surface-secondary"></span>
+            <span class="block w-4 h-px bg-on-surface-secondary"></span>
+          </button>
+        </li>
+
+        <li class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="flex items-baseline gap-gutter-lg">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums w-12 shrink-0">15:30</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Metelkova</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary tabular-nums">20 min walk</span>
+            </div>
+          </div>
+          <button type="button" aria-label="Reorder Metelkova" class="min-h-tap-min w-11 inline-flex flex-col items-end justify-center gap-gutter-xs text-on-surface-secondary">
+            <span class="block w-4 h-px bg-on-surface-secondary"></span>
+            <span class="block w-4 h-px bg-on-surface-secondary"></span>
+          </button>
+        </li>
+
+        <li class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="flex items-baseline gap-gutter-lg">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums w-12 shrink-0">19:00</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Dinner, table booked</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">Fixed</span>
+            </div>
+          </div>
+          <button type="button" aria-label="Reorder Dinner, table booked" class="min-h-tap-min w-11 inline-flex flex-col items-end justify-center gap-gutter-xs text-on-surface-secondary">
+            <span class="block w-4 h-px bg-on-surface-secondary"></span>
+            <span class="block w-4 h-px bg-on-surface-secondary"></span>
+          </button>
+        </li>
+      </ul>
+
+      <div class="pt-gutter-sm">
+        <a href="#" class="min-h-tap-min inline-flex items-center font-label text-label-lg text-on-surface underline underline-offset-4 decoration-outline hover:decoration-primary">
+          <span data-design-text-token="label-lg">Add a stop</span>
+        </a>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

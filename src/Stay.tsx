@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { changeTrip, problem } from './account.ts'
 import { cityOf } from './cities/index.ts'
-import { weekday } from './dates.ts'
+import { countDays, dayName } from './dates.ts'
 import { findHotel, withWalks, type Found } from './hotel.ts'
 import { clock } from './plan.ts'
 import type { Trip } from './trips.ts'
@@ -36,8 +36,8 @@ export default function Stay({ trip }: { trip: Trip }) {
 
   return (
     <main className="settings stay">
-      <a className="back" href={trip.kept.length ? '#plan' : '#city'}>
-        {trip.kept.length ? 'Your plan' : city.name}
+      <a className="back" href="#trip">
+        {city.name}
       </a>
       <h1>Where you stay</h1>
       <p className="prose">Each day starts and ends at your hotel, so the walks add up.</p>
@@ -86,11 +86,11 @@ export default function Stay({ trip }: { trip: Trip }) {
       <p className="prose">Count from the city, not the airport. Leave these empty if you don’t know yet.</p>
       <div className="date-fields">
         <label>
-          {weekday(dates.start)}, in the city from
+          {dayName(dates, 0)}, in the city from
           <input type="time" defaultValue={toTime(arrive)} onChange={(e) => changeTrip(trip, { arrive: toMinutes(e.target.value) })} />
         </label>
         <label>
-          {weekday(dates.end)}, leave the city at
+          {dayName(dates, countDays(dates) - 1)}, leave the city at
           <input type="time" defaultValue={toTime(depart)} onChange={(e) => changeTrip(trip, { depart: toMinutes(e.target.value) })} />
         </label>
       </div>

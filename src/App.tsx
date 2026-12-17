@@ -1,17 +1,21 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
-import { activeTrips, changeTrip, currentTrip, describeGroup, isMine, openCity, startSyncing, useAccount } from './account.ts'
+import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
+import { activeTrips, changeTrip, currentTrip, isMine, openCity, startSyncing, useAccount } from './account.ts'
 import { cities, cityOf, cityWith, isPlace, places } from './cities/index.ts'
-import { MAX_DAYS, addDays, cityNow, formatRange, lengthInWords, moveStart, today, type Dates } from './dates.ts'
+import { cityNow } from './dates.ts'
+import { Discover, Home } from './Home.tsx'
 import { kinds, type City, type Kind, type Photo, type Place } from './places.ts'
 import { Login } from './Login.tsx'
 import { AccountForm, NameForm, Profile, TravelForm } from './Profile.tsx'
 import { Join, Together } from './Together.tsx'
 import type { Trip } from './trips.ts'
 import { CityPlans, Review } from './Plans.tsx'
-import { ChooseCity, Trips } from './Trips.tsx'
+import { NewTrip } from './NewTrip.tsx'
+import { Tabs, type Tab } from './Tabs.tsx'
+import { Trips } from './Trips.tsx'
 
 // Loaded on demand, because it brings the whole street map with it
 const Plan = lazy(() => import('./Plan.tsx'))
+const Overview = lazy(() => import('./Overview.tsx'))
 const Today = lazy(() => import('./Today.tsx'))
 const Stay = lazy(() => import('./Stay.tsx'))
 const PublishedPlan = lazy(() => import('./Published.tsx'))
@@ -36,17 +40,18 @@ export default function App() {
     return () => removeEventListener('hashchange', onHashChange)
   }, [])
 
-  // '#keep/round-tower' is where a visitor lands after tapping Keep. Once logged in, it does just that.
-  // '#places/ljubljana', from the marketing page, opens that city
-  const [, page, cityId] = /^#(city|places)\/([a-z-]+)$/.exec(view) ?? []
-  const wanted = view.startsWith('#keep/') ? places.find((place) => view === `#keep/${place.id}`) : undefined
+  // '#places/ljubljana', from the marketing page, opens that city. '#keep/round-tower' is where a visitor lands after
+  // tapping Keep. Once logged in, it does just that
+  const [page, part = ''] = view.split('/')
+  const isCity = cities.some(({ id }) => id === part)
+  const wanted = page === '#keep' ? places.find(({ id }) => id === part) : undefined
   const city = wanted ? cityWith(wanted.id) : cityOf(trip.city)
   useEffect(() => {
-    if (page) {
-      if (cities.some(({ id }) => id === cityId)) openCity(cityId, date)
-      location.replace(`#${page}`)
+    if (page === '#places' && part) {
+      if (isCity) openCity(part, date)
+      location.replace('#places')
     } else if (trip.city !== city.id) openCity(city.id, date) // then this runs again, with the right trip
-  }, [page, cityId, city.id, trip.city, date])
+  }, [page, part, isCity, city.id, trip.city, date])
   useEffect(() => {
     if (!user || trip.city !== city.id) return
     // Logging in with Google leaves the app, so Login.tsx noted which view to come back to
@@ -55,73 +60,63 @@ export default function App() {
     if (wanted) {
       if (!trip.kept.includes(wanted.id)) changeTrip(trip, { kept: [...trip.kept, wanted.id] })
       location.replace('#places')
-    } else if (view === '#login') location.replace('#trips')
+    } else if (page === '#login') location.replace('#home')
     else if (back) location.replace(back)
-  }, [user, wanted, view, trip, city.id])
+  }, [user, wanted, page, trip, city.id])
 
   // Each city has its own colour
-  const isToday = view === '#today' || (user && during && view === '')
-  const onScreen = isToday && during ? during.city : city.id
+  const isHome = ['', '#home'].includes(page)
+  const isToday = page === '#today' || (user && during && isHome)
+  const onScreen = isToday && during ? during.city : page === '#city' && isCity ? part : city.id
   useEffect(() => void (document.documentElement.dataset.city = onScreen), [onScreen])
 
-  const [, invite] = /^#join\/([0-9a-f]{32})$/.exec(view) ?? []
-  if (invite && (!user || user.travel)) return <Join key={invite} invite={invite} user={user} trips={trips} />
+  const inTab = (tab: Tab, screen: ReactNode, isInside = false) => (
+    <>
+      <Tabs tab={tab} user={user} isInside={isInside} />
+      <Suspense fallback={<p className="note">One moment</p>}>{screen}</Suspense>
+    </>
+  )
+
+  if (page === '#join' && /^[0-9a-f]{32}$/.test(part) && (!user || user.travel))
+    return <Join key={part} invite={part} user={user} trips={trips} />
   // Anyone can read a published plan. Using it takes an account
-  const [, way, planId] = /^#(published|use)\/([0-9a-f-]{36})$/.exec(view) ?? []
-  if (planId && (!user || user.travel))
-    return (
-      <Suspense fallback={<p className="note">Opening the plan</p>}>
-        <PublishedPlan key={planId} id={planId} user={user} isUsing={way === 'use'} />
-      </Suspense>
-    )
-  if (!user && (wanted || NEEDS_LOGIN.includes(view))) return <Login city={city} place={wanted} />
+  if (['#published', '#use'].includes(page) && /^[0-9a-f-]{36}$/.test(part) && (!user || user.travel))
+    return inTab('Discover', <PublishedPlan key={part} id={part} user={user} isUsing={page === '#use'} />, true)
+  if (!user && (wanted || NEEDS_LOGIN.includes(page))) return <Login city={city} place={wanted} />
   // Asked once, right after registering
   if (user && !user.travel) return <TravelForm user={user} isFirst />
 
-  if (isToday)
-    return (
-      <Suspense fallback={<p className="note">Opening today</p>}>
-        <Today trip={during ?? trip} />
-      </Suspense>
-    )
-  if (view === '#plan')
-    return (
-      <Suspense fallback={<p className="note">Planning your days</p>}>
-        <Plan key={trip.id} trip={trip} />
-      </Suspense>
-    )
-  if (view === '#publish' && isMine(trip))
-    return (
-      <Suspense fallback={<p className="note">Opening your plan</p>}>
-        <Publish key={trip.id} trip={trip} />
-      </Suspense>
-    )
-  if (view === '#stay')
-    return (
-      <Suspense fallback={<p className="note">Opening your stay</p>}>
-        <Stay key={trip.id} trip={trip} />
-      </Suspense>
-    )
-  if (user && view === '#together') return <Together key={trip.id} user={user} trip={trip} />
-  if (view === '#places') return <ChoosePlaces trip={trip} isVisitor={!user} />
-  if (view === '#city') return <CityOpening trip={trip} isVisitor={!user} />
-  if (user && view === '#profile') return <Profile user={user} trips={trips} />
-  if (user?.isReviewer && view === '#review') return <Review />
-  if (user && view === '#name') return <NameForm user={user} />
-  if (user && view === '#travel') return <TravelForm user={user} />
-  if (user && view === '#account') return <AccountForm user={user} providers={account.providers} />
-  if (user && view !== '#new' && activeTrips(trips).length) return <Trips user={user} trips={activeTrips(trips)} today={date} />
-  return <ChooseCity user={user} isFirst={!activeTrips(trips).length} />
+  if (isToday) return inTab('Home', <Today trip={during ?? trip} />, page === '#today')
+  if (page === '#trip') return inTab('Trips', <Overview key={trip.id} trip={trip} />, true)
+  if (page === '#plan') return <Suspense fallback={<p className="note">Planning your days</p>}>{planOf(trip, Number(part))}</Suspense>
+  if (page === '#stay') return inTab('Trips', <Stay key={trip.id} trip={trip} />, true)
+  if (page === '#publish' && isMine(trip)) return inTab('Trips', <Publish key={trip.id} trip={trip} />, true)
+  if (page === '#places') return <ChoosePlaces trip={trip} isVisitor={!user} />
+  if (page === '#new') return inTab('Trips', <NewTrip key={part} user={user} start={isCity ? cityOf(part) : undefined} />, true)
+  if (page === '#change') return inTab('Trips', <NewTrip key={trip.id} user={user} trip={trip} />, true)
+  if (page === '#discover') return inTab('Discover', <Discover />)
+  if (page === '#city') return inTab('Discover', <Guide city={isCity ? cityOf(part) : city} />, true)
+  if (user && ['#together', '#coming'].includes(page))
+    return inTab('Trips', <Together key={trip.id} user={user} trip={trip} isNew={page === '#coming'} />, true)
+  if (user && page === '#trips') return inTab('Trips', <Trips trips={activeTrips(trips)} today={date} />)
+  if (user && page === '#profile') return inTab('Profile', <Profile user={user} trips={trips} />)
+  if (user?.isReviewer && page === '#review') return inTab('Profile', <Review />, true)
+  if (user && page === '#name') return inTab('Profile', <NameForm user={user} />, true)
+  if (user && page === '#travel') return inTab('Profile', <TravelForm user={user} />, true)
+  if (user && page === '#account') return inTab('Profile', <AccountForm user={user} providers={account.providers} />, true)
+  const next = activeTrips(trips).find(({ dates }) => dates.end >= date)
+  return inTab('Home', <Home next={next} today={date} />)
 }
 
-const NEEDS_LOGIN = ['#login', '#trips', '#plan', '#today', '#stay', '#together', '#publish', '#review', '#profile', '#name', '#travel', '#account']
+const planOf = (trip: Trip, day: number) => <Plan key={`${trip.id} ${day}`} trip={trip} startDay={Math.max(0, (day || 1) - 1)} />
+
+const NEEDS_LOGIN = ['#login', '#trips', '#plan', '#today', '#stay', '#together', '#coming', '#publish', '#review', '#profile', '#name', '#travel', '#account']
 
 type TripProps = { trip: Trip; isVisitor: boolean }
 
-function CityOpening({ trip, isVisitor }: TripProps) {
-  const { dates } = trip
-  const onDates = (dates: Dates) => changeTrip(trip, { dates })
-  const { name, hero, places } = cityOf(trip.city)
+/** The first page of a city's guide */
+function Guide({ city }: { city: City }) {
+  const { id, name, why, hero, places } = city
   const first = places[0]
   return (
     <main className="opening">
@@ -130,77 +125,25 @@ function CityOpening({ trip, isVisitor }: TripProps) {
         <h1>{name}</h1>
       </header>
       <section className="intro">
-        <p className="prose">{lengthInWords(dates)}, mostly on foot.</p>
-        <details className="dates">
-          <summary>
-            {formatRange(dates)} <span className="edit">Edit</span>
-          </summary>
-          <div className="date-fields">
-            <label>
-              From
-              <input
-                type="date"
-                required
-                defaultValue={dates.start}
-                min={today()}
-                onChange={(e) => e.target.validity.valid && onDates(moveStart(dates, e.target.value))}
-              />
-            </label>
-            <label>
-              To
-              <input
-                key={dates.start}
-                type="date"
-                required
-                defaultValue={dates.end}
-                min={dates.start}
-                max={addDays(dates.start, MAX_DAYS - 1)}
-                onChange={(e) => e.target.validity.valid && onDates({ ...dates, end: e.target.value })}
-              />
-            </label>
-          </div>
-        </details>
-        <a className="stay-link" href="#stay">
-          {trip.hotel?.name ?? 'Your hotel and arrival times'} <span className="edit">{trip.hotel ? 'Edit' : 'Add'}</span>
+        <p className="prose">{why}</p>
+        <a className="button" href={`#new/${id}`}>
+          Plan a trip to {name}
         </a>
-        <a className="button" href="#places">
-          Choose places
+        <a className="quiet" href={`#places/${id}`}>
+          See all {places.length} places
         </a>
-        <p className="moves">
-          <a className="quiet" href={isVisitor ? '#login' : '#trips'}>
-            {isVisitor ? 'Log in' : 'Your trips'}
-          </a>
-          {!isVisitor && (
-            <a className="quiet" href="#together">
-              {describeGroup(trip) ?? 'Plan together'}
-            </a>
-          )}
-          {trip.updated > 0 && !isVisitor && isMine(trip) && (
-            <button
-              className="quiet"
-              onClick={() => {
-                if (!confirm(`Delete this trip? It will be gone ${describeGroup(trip) ? 'for everyone on it' : 'from all your devices'}.`)) return
-                changeTrip(trip, { deleted: true })
-                location.hash = '#trips'
-              }}
-            >
-              Delete this trip
-            </button>
-          )}
-        </p>
       </section>
-      <a className="place right peek" href="#places">
+      <a className="place right peek" href={`#places/${id}`}>
         <PlaceText place={first} />
         {first.photo && <Picture photo={first.photo} />}
       </a>
-      <CityPlans key={trip.city} city={trip.city} />
+      <CityPlans key={id} city={id} />
     </main>
   )
 }
 
 function ChoosePlaces({ trip, isVisitor }: TripProps) {
   const city = cityOf(trip.city)
-  const { dates } = trip
   const kept = trip.kept.filter(isPlace)
   const onToggle = (id: string) => {
     if (isVisitor) location.hash = `#keep/${id}`
@@ -212,8 +155,8 @@ function ChoosePlaces({ trip, isVisitor }: TripProps) {
     <>
       <main className="places">
         <header className="page-head">
-          <a className="back" href="#city">
-            {city.name}, {formatRange(dates)}
+          <a className="back" href={trip.updated ? '#trip' : `#city/${city.id}`}>
+            {city.name}
           </a>
           <h1>Choose places</h1>
           <div className="filters" role="group" aria-label="Filter places">

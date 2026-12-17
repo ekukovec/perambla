@@ -1,5 +1,5 @@
-import { countDays, isDates, type Dates } from './dates.ts'
-import { isTravel, type Travel } from './travel.ts'
+import { MAX_DAYS, countDays, isDates, type Dates } from './dates.ts'
+import { isTravel, paces, type Pace, type People, type Travel } from './travel.ts'
 
 export type Point = [x: number, y: number]
 /** A walk: minutes on foot and by harbour bus, the main streets, and its line on the city's map. */
@@ -16,6 +16,12 @@ export type Edited = { for: string; days: string[][] }
 
 /** What a plan is made `for` */
 export const madeFor = (dates: Dates, kept: string[]) => [dates.start, countDays(dates), ...[...kept].sort()].join(' ')
+
+/** New dates for a trip. Days arranged by hand stay as they are, as long as there are as many. */
+export function moveDates({ dates: old, kept, plan }: Trip, dates: Dates): Partial<Trip> {
+  const stays = plan?.for === madeFor(old, kept) && countDays(old) === countDays(dates)
+  return { dates, ...(stays && { plan: { ...plan, for: madeFor(dates, kept) } }) }
+}
 
 /** A plan that its maker put online. It's a copy, so later changes to the trip don't show until it's published again. */
 export type Published = {
@@ -47,6 +53,9 @@ export type Trip = {
   city: string
   dates: Dates
   kept: string[]
+  people?: People
+  /** Without one, it's as many stops a day as the maker usually likes */
+  pace?: Pace
   hotel?: Hotel
   /** When they reach the city on the first day and leave it on the last, in minutes after midnight */
   arrive?: number
@@ -78,6 +87,7 @@ const isDate = (value: unknown) => typeof value === 'string' && /^\d{4}-\d\d-\d\
 
 const isNumber = (value: unknown, max: number): value is number => Number.isFinite(value) && Math.abs(value as number) <= max
 const isTime = (value: unknown) => value === undefined || (Number.isInteger(value) && isNumber(value, 1439) && value >= 0)
+const isCount = (value: unknown, min: number) => Number.isInteger(value) && isNumber(value, MAX_PEOPLE) && value >= min
 const isPoint = (value: unknown): value is Point => Array.isArray(value) && value.length === 2 && value.every((n) => isNumber(n, 1e6))
 const isShort = (value: unknown): value is string => typeof value === 'string' && value.length <= 200
 
@@ -106,7 +116,7 @@ function readGroup({ people, travel, invite }: Group): Group | undefined {
 /** A clean copy of a trip from storage or from the network, or undefined if it isn't one. */
 export function readTrip(value: unknown): Trip | undefined {
   const trip = (value ?? {}) as Trip
-  const { id, city, dates, kept, arrive, depart, plan, progress, dismissed, updated, deleted, dirty } = trip
+  const { id, city, dates, kept, people, pace, arrive, depart, plan, progress, dismissed, updated, deleted, dirty } = trip
   const hotel = trip.hotel && readHotel(trip.hotel)
   const base = trip.base && readTrip(plain(trip.base))
   const group = trip.group && readGroup(trip.group)
@@ -118,9 +128,11 @@ export function readTrip(value: unknown): Trip | undefined {
     isDates(dates) &&
     isIds(kept) &&
     !trip.hotel === !hotel &&
+    (people === undefined || (isCount(people?.adults, 1) && isCount(people.children, 0))) &&
+    (pace === undefined || Object.hasOwn(paces, pace)) &&
     isTime(arrive) &&
     isTime(depart) &&
-    (plan === null || (isText(plan?.for) && isList(plan.days, isIds, 7))) &&
+    (plan === null || (isText(plan?.for) && isList(plan.days, isIds, MAX_DAYS))) &&
     (progress === null ||
       (isDate(progress?.date) &&
         isIds(progress.done) &&
@@ -134,6 +146,8 @@ export function readTrip(value: unknown): Trip | undefined {
     city,
     dates: { start: dates.start, end: dates.end },
     kept,
+    ...(people && { people: { adults: people.adults, children: people.children } }),
+    ...(pace && { pace }),
     ...(hotel && { hotel }),
     ...(arrive !== undefined && { arrive }),
     ...(depart !== undefined && { depart }),
@@ -176,7 +190,7 @@ export function mergeTrip(base: Trip | undefined, mine: Trip, theirs: Trip): Tri
   const take = <K extends keyof Trip>(key: K) => {
     if (!same(mine[key], base[key])) merged[key] = mine[key]
   }
-  for (const key of ['dates', 'hotel', 'arrive', 'depart', 'plan', 'progress'] as const) take(key)
+  for (const key of ['dates', 'people', 'pace', 'hotel', 'arrive', 'depart', 'plan', 'progress'] as const) take(key)
   merged.kept = mergeList(base.kept, mine.kept, theirs.kept)
   merged.dismissed = mergeList(base.dismissed, mine.dismissed, theirs.dismissed)
   return merged

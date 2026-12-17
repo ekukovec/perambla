@@ -1,29 +1,30 @@
 import { useEffect, useMemo, useState } from 'react'
 import { changeTrip } from './account.ts'
 import { isPlace } from './cities/index.ts'
-import { addDays, countDays, weekdayIndex } from './dates.ts'
+import { addDays, countDays, hasDates, weekdayIndex } from './dates.ts'
 import { planDays, type Day } from './plan.ts'
-import { travel } from './travel.ts'
+import { styleOf, travel } from './travel.ts'
 import { madeFor, type Trip } from './trips.ts'
 
 /** The plan for the trip: made from the kept places, until it is changed by hand. */
 export function usePlan(trip: Trip) {
   const { dates, plan, hotel, arrive, depart } = trip
-  const { start, stops, walk } = trip.group?.travel ?? travel
+  const { start, stops, walk } = styleOf(trip, trip.group?.travel ?? travel)
   const kept = useMemo(() => trip.kept.filter(isPlace), [trip.kept])
   const length = countDays(dates)
+  const isDated = hasDates(dates)
   const dayDates = useMemo(() => Array.from({ length }, (_, i) => addDays(dates.start, i)), [dates.start, length])
   const calendar = useMemo(
     () =>
       dayDates.map((date, i): Day => ({
-        weekday: weekdayIndex(date),
+        weekday: isDated ? weekdayIndex(date) : undefined,
         start: Math.max(start * 60, (i === 0 && arrive) || 0),
         end: i === length - 1 ? depart : undefined,
         hotel,
         stops,
         walk,
       })),
-    [dayDates, length, start, stops, walk, arrive, depart, hotel],
+    [dayDates, length, isDated, start, stops, walk, arrive, depart, hotel],
   )
   const automatic = useMemo(() => planDays(kept, calendar), [kept, calendar])
   const isEdited = plan?.for === madeFor(dates, kept) && plan.days.length === length && plan.days.flat().every(isPlace)

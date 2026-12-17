@@ -3,6 +3,7 @@ import { week, type City } from '../places.ts'
 export const copenhagen: City = {
   id: 'copenhagen',
   name: 'Copenhagen',
+  country: 'Denmark',
   at: [55.676, 12.568],
   why: 'Bakeries, harbour swims and a tower with no stairs.',
   photo: {

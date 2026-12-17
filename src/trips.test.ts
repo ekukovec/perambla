@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mergeTrip, mergeTrips, plain, readTrip, type Trip } from './trips.ts'
+import { madeFor, mergeTrip, mergeTrips, moveDates, plain, readTrip, type Trip } from './trips.ts'
 
 const trip = (id: string, changes: Partial<Trip> = {}): Trip => ({
   id,
@@ -58,13 +58,21 @@ test('trips are copied clean, and broken ones refused', () => {
   const good = trip('a', { kept: ['hart'], plan: { for: 'x', days: [['hart']] }, progress: { date: '2027-05-14', done: ['hart'], at: 600 } })
   assert.deepEqual(readTrip(JSON.parse(JSON.stringify({ ...good, extra: 1 }))), { ...good, progress: { ...good.progress, from: undefined } })
   const hotel = { name: 'Hotel', at: [55.6, 12.5] as [number, number], walks: { hart: { walk: 9, ferry: 0, streets: ['Gade'], path: [[1, 2], [3, 4]] as [number, number][] } } }
-  const stay = trip('a', { hotel, arrive: 0, depart: 1020 })
+  const stay = trip('a', { people: { adults: 2, children: 0 }, pace: 'calm', hotel, arrive: 0, depart: 1020 })
   assert.deepEqual(readTrip(JSON.parse(JSON.stringify({ ...stay, hotel: { ...hotel, extra: 1 } }))), stay)
-  for (const bad of [{ hotel: {} }, { hotel: { ...hotel, at: ['x', 1] } }, { hotel: { ...hotel, walks: { hart: { walk: 1 } } } }, { arrive: 1440 }, { depart: '17:00' }])
+  for (const bad of [{ hotel: {} }, { hotel: { ...hotel, at: ['x', 1] } }, { hotel: { ...hotel, walks: { hart: { walk: 1 } } } }, { arrive: 1440 }, { depart: '17:00' }, { pace: 'fast' }, { pace: 'toString' }, { people: {} }, { people: { adults: 0, children: 1 } }, { people: { adults: 1, children: 99 } }])
     assert.equal(readTrip({ ...good, ...bad }), undefined)
   const shared = trip('a', { ...dirty, base: trip('a'), group: { people: [{ id: 'X1', name: 'Anna' }], travel: { start: 9, stops: 3, walk: 15 }, invite: 'abc' } })
   assert.deepEqual(readTrip(JSON.parse(JSON.stringify(shared))), shared)
   assert.deepEqual(readTrip({ ...shared, base: { id: 5 }, group: { people: [{ id: 'X1' }] } }), trip('a', dirty))
   for (const bad of [null, {}, { ...good, id: 'A b' }, { ...good, kept: [1] }, { ...good, dates: { start: 'x', end: 'y' } }, { ...good, updated: '1' }, { ...good, plan: {} }])
     assert.equal(readTrip(bad), undefined)
+})
+
+test('days arranged by hand survive new dates, but not a different length', () => {
+  const dates = { start: '2100-01-01', end: '2100-01-02' }
+  const planned = trip('a', { dates, kept: ['hart'], plan: { for: madeFor(dates, ['hart']), days: [[], ['hart']] } })
+  const moved = { ...planned, ...moveDates(planned, { start: '2027-05-14', end: '2027-05-15' }) }
+  assert.deepEqual(moved.plan, { for: madeFor(moved.dates, ['hart']), days: [[], ['hart']] })
+  assert.equal(moveDates(planned, { start: '2027-05-14', end: '2027-05-16' }).plan, undefined)
 })

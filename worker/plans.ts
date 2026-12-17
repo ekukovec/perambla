@@ -14,15 +14,17 @@ export async function readPlans(db: D1Database, reader: { id: string; isReviewer
     db.prepare(`SELECT ${COLUMNS} FROM published WHERE ${where} LIMIT 20`).bind(...values).all<Row>()
   const me = reader?.id ?? ''
   const isReviewer = reader?.isReviewer ? 1 : 0
-  const [id, city, trip] = [by.get('id'), by.get('city'), by.get('trip')]
+  const [id, city, trip, isNew] = [by.get('id'), by.get('city'), by.get('trip'), by.has('new')]
   // ponytail: the newest 20 in a city. Add pages, or sort by how often a plan is used, once there are more
   const { results } = id
     ? await get(`id = ?1 AND (status = 'live' OR owner = ?2 OR ?3)`, id, me, isReviewer)
     : city
       ? await get(`status = 'live' AND city = ?1 ORDER BY updated DESC`, city)
-      : trip
-        ? await get('owner = ?1 AND trip = ?2', me, trip)
-        : await get(`status = 'waiting' AND ?1 ORDER BY updated`, isReviewer)
+      : isNew
+        ? await get(`status = 'live' ORDER BY updated DESC`)
+        : trip
+          ? await get('owner = ?1 AND trip = ?2', me, trip)
+          : await get(`status = 'waiting' AND ?1 ORDER BY updated`, isReviewer)
   return results.map(readRow)
 }
 

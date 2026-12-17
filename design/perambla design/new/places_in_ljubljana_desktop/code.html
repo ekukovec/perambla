@@ -1,0 +1,218 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Places in Ljubljana (Desktop) — Perambla</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15191A',
+        'on-primary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#15191A',
+        'on-surface-secondary': '#5C6466',
+        'outline': '#DDE1E1',
+        'copenhagen': '#1F6F63',
+        'on-copenhagen': '#FFFFFF',
+        'copenhagen-tint': '#E8F0EE',
+        'on-copenhagen-tint': '#15191A',
+        'ljubljana': '#A13C31',
+        'on-ljubljana': '#FFFFFF',
+        'ljubljana-tint': '#F6EBE9',
+        'on-ljubljana-tint': '#15191A',
+        'slate-city': '#3E5366',
+        'on-slate-city': '#FFFFFF',
+        'slate-city-tint': '#EBEEF1',
+        'on-slate-city-tint': '#15191A',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+      },
+      spacing: {
+        'page-margin': '20px',
+        'page-margin-desktop': '64px',
+        'form-max': '480px',
+        'tap-min': '44px',
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '36px', letterSpacing: '-0.96px', fontWeight: '500' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.44px', fontWeight: '500' }],
+        'body-lg': ['17px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '-0.15px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-[1024px] w-full bg-surface text-on-surface flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top bar -->
+    <header class="px-page-margin-desktop border-b border-outline flex items-center justify-between bg-surface">
+      <a href="#" class="min-h-tap-min inline-flex items-center font-headline text-headline-md text-on-surface">
+        <span data-design-text-token="headline-md">Perambla</span>
+      </a>
+      <nav aria-label="Main navigation" class="flex items-center gap-gutter-xl">
+        <a href="#" class="min-h-tap-min inline-flex items-center font-label text-label-lg text-on-surface-secondary hover:text-on-surface">
+          <span data-design-text-token="label-lg">Home</span>
+        </a>
+        <a href="#" aria-current="page" class="min-h-tap-min inline-flex items-center border-b-2 border-primary -mb-px font-label text-label-lg text-on-surface">
+          <span data-design-text-token="label-lg">Trips</span>
+        </a>
+        <a href="#" class="min-h-tap-min inline-flex items-center font-label text-label-lg text-on-surface-secondary hover:text-on-surface">
+          <span data-design-text-token="label-lg">Discover</span>
+        </a>
+        <a href="#" class="min-h-tap-min inline-flex items-center font-label text-label-lg text-on-surface-secondary hover:text-on-surface">
+          <span data-design-text-token="label-lg">Profile</span>
+        </a>
+      </nav>
+    </header>
+
+    <!-- Left: list; Right: map always visible -->
+    <div class="flex-1 grid grid-cols-12">
+      <main class="col-span-6 pl-page-margin-desktop pr-section py-section flex flex-col justify-between gap-section">
+        <div class="flex flex-col gap-gutter-xl">
+          <div class="flex flex-col gap-gutter-sm items-start">
+            <a href="#" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="min-h-tap-min inline-flex items-center gap-gutter-xs text-on-surface font-label text-label-lg hover:opacity-70">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_back</span>
+              <span data-design-text-token="label-lg">Ljubljana and Trieste</span>
+            </a>
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Places in <span class="text-ljubljana">Ljubljana</span></h1>
+          </div>
+
+          <section aria-label="Search and filter" class="flex flex-col gap-gutter-sm">
+            <label class="block w-full">
+              <span class="sr-only">Find a place</span>
+              <input type="search" placeholder="Find a place" aria-label="Find a place" class="min-h-tap-min w-full px-0 py-gutter-sm bg-surface text-on-surface font-label text-label-lg border-0 border-b border-primary rounded-none focus:ring-0 focus:border-primary placeholder:text-on-surface-secondary">
+            </label>
+
+            <nav aria-label="Place categories" class="flex items-center gap-gutter-xl border-b border-outline">
+              <button type="button" aria-pressed="true" class="min-h-tap-min border-b-2 border-primary -mb-px font-label text-label-lg text-on-surface"><span data-design-text-token="label-lg">All</span></button>
+              <button type="button" aria-pressed="false" class="min-h-tap-min font-label text-label-lg text-on-surface-secondary hover:text-on-surface"><span data-design-text-token="label-lg">See</span></button>
+              <button type="button" aria-pressed="false" class="min-h-tap-min font-label text-label-lg text-on-surface-secondary hover:text-on-surface"><span data-design-text-token="label-lg">Eat</span></button>
+              <button type="button" aria-pressed="false" class="min-h-tap-min font-label text-label-lg text-on-surface-secondary hover:text-on-surface"><span data-design-text-token="label-lg">Do</span></button>
+            </nav>
+          </section>
+
+          <section aria-label="From our guide" class="flex flex-col gap-gutter-lg">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">From our guide</h2>
+
+            <article class="grid grid-cols-12 gap-gutter-lg pb-gutter-lg border-b border-outline items-start">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCf37aFM9ZSTQH7RDfVBzQtFBIfpyYuUzEIU9WLbwxiC_oR7nxxzHjlknho4rNXedBnPtv4q7XdJn6t3aSOVc5T5CLT3Pj7DzdcxJH_ktQGX5aRTTLRBFo2VG1VlkGTLHWvWyISxlwUFlD6x5ftvQBfJTL0a0AkKb4_oNdNCRjDTcsbhYonLALQvNSRx8l3DSw7znNRGNp8szrh6tuoElKaXXRUUpLef_qsf33ZRzL_TFdLOuLI1Q" alt="Garden and shutters at Plečnik House in Trnovo" class="col-span-5 w-full h-36 object-cover rounded-none block">
+              <div class="col-span-7 flex flex-col gap-gutter-sm">
+                <div class="flex items-start justify-between gap-gutter-md">
+                  <div class="flex flex-col">
+                    <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Plečnik House</h3>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary">Trnovo</span>
+                  </div>
+                  <button type="button" class="min-h-tap-min px-gutter-lg bg-ljubljana text-on-ljubljana rounded-none font-label text-label-md shrink-0"><span data-design-text-token="label-md">Kept</span></button>
+                </div>
+                <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface text-pretty">The architect&#39;s hat is still on his desk.</p>
+              </div>
+            </article>
+
+            <article class="grid grid-cols-12 gap-gutter-lg pb-gutter-lg border-b border-outline items-start">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBArh4soEfCjHt2OCtw2cE_FKYXA30iYk11gS9iAYML2ZwlDIC3O5t2_NEz4SRQxy02lPyt1cai7j_fvpkYAiSDJWSCY4VEtVG5G244SXfdjtVf3-OLr3JWQcLvs_wDFwQYCkBXOUy97VgbHKWi9rdd-nSjzS4tFpC4_qZx77I1vI6xwHY7-YsDHCPpzxiM2MTrTsmvHyhAtnD9SvJLlgMS3BHrOvmmPzPSW9a6pUpnt4zv_-Q" alt="Morning path in Tivoli Park" class="col-span-5 w-full h-36 object-cover rounded-none block">
+              <div class="col-span-7 flex flex-col gap-gutter-sm">
+                <div class="flex items-start justify-between gap-gutter-md">
+                  <div class="flex flex-col">
+                    <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Tivoli Park</h3>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary">Rožnik</span>
+                  </div>
+                  <button type="button" class="min-h-tap-min px-gutter-lg bg-surface text-on-surface border border-primary rounded-none font-label text-label-md shrink-0 hover:bg-ljubljana-tint"><span data-design-text-token="label-md">Keep</span></button>
+                </div>
+                <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface text-pretty">Go early, when it&#39;s only runners and dogs.</p>
+              </div>
+            </article>
+          </section>
+
+          <section aria-label="More places" class="flex flex-col gap-gutter-md">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">More places</h2>
+            <ul class="flex flex-col border-t border-b border-outline divide-y divide-outline">
+              <li class="py-gutter-md flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDH7mC4QXYXm2lNnpUpH0_Dummmgx_16-didq5bU8_aRhxyBuWBGt3RVRIK285A6ybdbIPNhw9NOtJOudM_QJfsNbu8tfHAIEwmhbXhPpOoRrc0UDFAPt-XLx2YrT_vd6wmOdyeNBh0B2unrfCGUG0DcOmK9eub3LAFuslhJxAJbTrdQcSU95PCU9Ct-unUnCc6W2Je_PjBZyCW8H8yA3LnGSCfTczaBcd30o8Bz2JdP5CSpXdfDUv5F84" alt="Central Market in Ljubljana" class="w-14 h-14 object-cover rounded-none shrink-0">
+                  <div class="flex flex-col gap-gutter-xs">
+                    <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Central Market</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">See · Vodnik Square</span>
+                  </div>
+                </div>
+                <button type="button" class="min-h-tap-min px-gutter-lg bg-surface text-on-surface border border-outline rounded-none font-label text-label-md shrink-0 hover:border-primary"><span data-design-text-token="label-md">Keep</span></button>
+              </li>
+              <li class="py-gutter-md flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCf37aFM9ZSTQH7RDfVBzQtFBIfpyYuUzEIU9WLbwxiC_oR7nxxzHjlknho4rNXedBnPtv4q7XdJn6t3aSOVc5T5CLT3Pj7DzdcxJH_ktQGX5aRTTLRBFo2VG1VlkGTLHWvWyISxlwUFlD6x5ftvQBfJTL0a0AkKb4_oNdNCRjDTcsbhYonLALQvNSRx8l3DSw7znNRGNp8szrh6tuoElKaXXRUUpLef_qsf33ZRzL_TFdLOuLI1Q" alt="Ljubljana Castle" class="w-14 h-14 object-cover rounded-none shrink-0">
+                  <div class="flex flex-col gap-gutter-xs">
+                    <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Ljubljana Castle</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">See · Castle Hill</span>
+                  </div>
+                </div>
+                <button type="button" class="min-h-tap-min px-gutter-lg bg-surface text-on-surface border border-outline rounded-none font-label text-label-md shrink-0 hover:border-primary"><span data-design-text-token="label-md">Keep</span></button>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="border-t border-outline pt-gutter-lg flex items-center justify-between">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">6 places kept</span>
+          <button data-component-id="button-primary-city" data-component-type="button" data-component-variant="primary" type="button" class="min-h-tap-min px-gutter-xl bg-ljubljana text-on-ljubljana rounded-none font-label text-label-lg inline-flex items-center justify-center">
+            <span data-design-text-token="label-lg">Plan my days</span>
+          </button>
+        </div>
+      </main>
+
+      <aside aria-label="Map of Ljubljana places" class="col-span-6 bg-slate-city-tint border-l border-outline min-h-[1024px] relative overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <svg viewBox="0 0 720 900" class="w-full h-full block" preserveAspectRatio="xMidYMid slice">
+          <rect width="720" height="900" fill="#F4F5F5"></rect>
+          <path d="M0 410 Q180 365 350 430 T720 390 L720 445 Q520 475 340 465 T0 445 Z" fill="#DDE6EC"></path>
+          <path d="M80 0 L120 380 L95 900 M240 0 L265 400 L230 900 M430 0 L410 420 L460 900 M590 0 L570 900" fill="none" stroke="#C6CCCC" stroke-width="1.2"></path>
+          <path d="M0 160 L340 140 L720 175 M0 295 L320 280 L720 315 M0 570 L360 555 L720 585 M0 730 L380 715 L720 745" fill="none" stroke="#C6CCCC" stroke-width="1.2"></path>
+          <!-- Outlined squares -->
+          <rect x="255" y="275" width="14" height="14" fill="#FFFFFF" stroke="#15191A" stroke-width="1.5"></rect>
+          <rect x="415" y="295" width="14" height="14" fill="#FFFFFF" stroke="#15191A" stroke-width="1.5"></rect>
+          <rect x="445" y="555" width="14" height="14" fill="#FFFFFF" stroke="#15191A" stroke-width="1.5"></rect>
+          <!-- Kept solid red squares -->
+          <rect x="115" y="555" width="16" height="16" fill="#A13C31"></rect>
+          <rect x="228" y="710" width="18" height="18" fill="#A13C31" stroke="#15191A" stroke-width="2"></rect>
+        </svg>
+      </aside>
+    </div>
+  </div>
+
+
+</body></html>

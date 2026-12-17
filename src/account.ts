@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { cityOf, isPlace } from './cities/index.ts'
-import { addDays, cityNow, daysInWords, preview } from './dates.ts'
+import { cityNow, daysInWords, someday, preview } from './dates.ts'
 import { load, save } from './storage.ts'
 import { isTravel, travel, usual, type Travel } from './travel.ts'
 import { MAX_SENT, madeFor, mergeTrips, plain, readTrip, type Published, type Trip } from './trips.ts'
@@ -22,10 +22,10 @@ type Account = {
   providers: string[]
 }
 
-const newTrip = (city: string): Trip => ({
+export const newTrip = (city: string): Trip => ({
   id: crypto.randomUUID(),
   city,
-  dates: { start: '2027-05-14', end: '2027-05-16' },
+  dates: someday(3),
   kept: [],
   plan: null,
   progress: null,
@@ -138,7 +138,7 @@ const syncSoon = () => {
   timer = setTimeout(sync, 1000)
 }
 
-const ABOUT_A_TRIP = ['#city', '#places', '#plan', '#today', '#stay', '#together', '#publish']
+const ABOUT_A_TRIP = ['#trip', '#change', '#places', '#plan', '#today', '#stay', '#together', '#coming', '#publish']
 
 let running: Promise<void> | undefined
 /** Sends what changed here and brings in what changed elsewhere. Without a connection it waits for the next time. */
@@ -160,7 +160,7 @@ async function exchange() {
   set({ user: now, owner: now.id, trips: mergeTrips(local, saved, readTrips(reply.trips)), providers })
   // Deleted or no longer shared while it was on screen
   const isGone = account.draft.id !== open.id && !activeTrips(account.trips).some((trip) => trip.id === open.id)
-  if (isGone && ABOUT_A_TRIP.includes(location.hash)) location.hash = '#trips'
+  if (isGone && ABOUT_A_TRIP.includes(location.hash.split('/')[0])) location.hash = '#trips'
   if (account.trips.some((trip) => trip.dirty && !sent.includes(trip))) syncSoon()
 }
 
@@ -214,8 +214,8 @@ export async function leaveTrip(trip: Trip, user?: string) {
 
 // Published plans. They aren't kept on the device, so all of this needs a connection.
 
-/** The plans online in a city, one plan, your own plan of a trip, or the ones waiting to be checked. */
-export const readPlans = (by: { city: string } | { id: string } | { trip: string } | { waiting: string }) =>
+/** The plans online in a city, the newest ones anywhere, one plan, your own plan of a trip, or the ones waiting to be checked. */
+export const readPlans = (by: { city: string } | { new: string } | { id: string } | { trip: string } | { waiting: string }) =>
   send<{ plans: Published[] }>(`/api/plans?${new URLSearchParams(by)}`, undefined, 'GET').then(({ plans }) =>
     // A place can have left our guide since
     plans.map((plan) => ({ ...plan, days: plan.days.map((ids) => ids.filter(isPlace)).filter((ids) => ids.length > 0) })),
@@ -231,8 +231,7 @@ export const unpublish = (trip: Trip) => send('/api/plans', { trip: trip.id }, '
 export const review = ({ id, updated }: Published, isLive: boolean) => send('/api/review', { id, updated, isLive })
 
 /** A new trip with the same days as a published plan. */
-export function copyPlan({ city, days }: Published, start: string) {
-  const dates = { start, end: addDays(start, days.length - 1) }
+export function copyPlan({ city, days }: Published, dates = someday(days.length)) {
   const kept = days.flat()
   changeTrip(newTrip(city), { dates, kept, plan: { for: madeFor(dates, kept), days } })
 }

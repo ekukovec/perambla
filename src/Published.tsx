@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { copyPlan, problem, readPlans, titleOf, type User } from './account.ts'
 import { cityOf } from './cities/index.ts'
-import { today, weekdayIndex } from './dates.ts'
+import { Calendar } from './Calendar.tsx'
+import { formatRange, type Dates } from './dates.ts'
 import { Login } from './Login.tsx'
 import { Map } from './Map.tsx'
 import { describeLeg, schedule, walkingMinutes } from './plan.ts'
@@ -39,7 +40,7 @@ export default function PublishedPlan({ id, user, isUsing }: { id: string; user:
   if (isUsing) return <UsePlan plan={plan} />
 
   // The times depend on when the reader goes, so only the order and the walks are shown
-  const form = { weekday: weekdayIndex(today()), start: 600, stops: plan.days.length, walk: travel.walk }
+  const form = { start: 600, stops: plan.days.length, walk: travel.walk }
   const stops = schedule(plan.days[day], form)
   return (
     <main className="plan" data-city={city.id}>
@@ -94,10 +95,10 @@ export default function PublishedPlan({ id, user, isUsing }: { id: string; user:
 }
 
 function UsePlan({ plan }: { plan: Published }) {
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    copyPlan(plan, String(new FormData(event.currentTarget).get('start')))
-    location.hash = '#plan'
+  const [dates, setDates] = useState<Dates>()
+  const use = (dates?: Dates) => {
+    copyPlan(plan, dates)
+    location.hash = '#trip'
   }
   return (
     <main className="settings join">
@@ -106,13 +107,16 @@ function UsePlan({ plan }: { plan: Published }) {
       </a>
       <h1>When do you go?</h1>
       <p className="prose">You get your own copy of “{titleOf(plan)}” and can change everything in it.</p>
-      <form onSubmit={submit}>
-        <label className="field">
-          First day
-          <input type="date" name="start" required min={today()} />
-        </label>
-        <button className="button ink">Add it to my trips</button>
-      </form>
+      <p className="note" role="status">
+        {dates ? formatRange(dates) : 'Tap your first day.'}
+      </p>
+      <Calendar dates={dates} length={plan.days.length} onChange={setDates} />
+      <button className="button ink" disabled={!dates} onClick={() => use(dates)}>
+        Add it to my trips
+      </button>
+      <button className="quiet" onClick={() => use()}>
+        I don’t know the dates yet
+      </button>
     </main>
   )
 }

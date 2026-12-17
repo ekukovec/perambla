@@ -86,7 +86,7 @@ export default function Today({ trip }: { trip: Trip }) {
   const back = hotel && lastStop && !following ? legBetween(lastStop, HOTEL, hotel) : undefined
   const goingHome = current ? undefined : back
   const { end } = calendar[today]
-  const food = here ? nearbyFood(city, here, calendar[today].weekday, now, ids) : []
+  const food = here ? nearbyFood(city, here, calendar[today].weekday!, now, ids) : []
   const tomorrow = days[today + 1]?.length ? schedule(days[today + 1], calendar[today + 1])[0] : undefined
 
   const locate = () => {

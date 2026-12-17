@@ -47,6 +47,7 @@ export type Cafe = Pick<Place, 'id' | 'name' | 'at' | 'why' | 'hours'>
 export type City = {
   id: string
   name: string
+  country: string
   /** The centre, for the weather and the map of visited cities */
   at: [lat: number, lon: number]
   why: string

@@ -7,11 +7,13 @@
 [data-city='copenhagen'] {
   --accent: #1f6f63; /* copper roofs */
   --accent-dark: #17594f;
+  --tint: #e8f0ee;
 }
 
 [data-city='ljubljana'] {
   --accent: #a13c31; /* the red Franciscan church */
   --accent-dark: #833027;
+  --tint: #f6ebe9;
 }
 
 :root {
@@ -21,6 +23,7 @@
   --placeholder: #ecefef;
   --margin: 20px;
   --gutter: 12px;
+  --top: 56px;
   --sans: 'Schibsted Grotesk Variable', sans-serif;
   --serif: 'Newsreader Variable', serif;
 }

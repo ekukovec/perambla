@@ -1,0 +1,167 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home — Perambla</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15191A',
+        'on-primary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#15191A',
+        'on-surface-secondary': '#5C6466',
+        'outline': '#DDE1E1',
+        'copenhagen': '#1F6F63',
+        'on-copenhagen': '#FFFFFF',
+        'copenhagen-tint': '#E8F0EE',
+        'on-copenhagen-tint': '#15191A',
+        'ljubljana': '#A13C31',
+        'on-ljubljana': '#FFFFFF',
+        'ljubljana-tint': '#F6EBE9',
+        'on-ljubljana-tint': '#15191A',
+        'slate-city': '#3E5366',
+        'on-slate-city': '#FFFFFF',
+        'slate-city-tint': '#EBEEF1',
+        'on-slate-city-tint': '#15191A',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+      },
+      spacing: {
+        'page-margin': '20px',
+        'page-margin-desktop': '64px',
+        'form-max': '480px',
+        'tap-min': '44px',
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '36px', letterSpacing: '-0.96px', fontWeight: '500' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.44px', fontWeight: '500' }],
+        'body-lg': ['17px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '-0.15px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-[884px] w-full bg-surface text-on-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <div class="flex flex-col">
+      <header class="px-page-margin py-gutter-md flex items-center justify-between">
+        <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Perambla</span>
+      </header>
+
+      <main class="flex flex-col gap-section pb-section">
+        <!-- Next trip, edge-to-edge photo + pale red tint tasks -->
+        <section aria-label="Next trip" class="flex flex-col">
+          <a href="#" class="block w-full">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDH7mC4QXYXm2lNnpUpH0_Dummmgx_16-didq5bU8_aRhxyBuWBGt3RVRIK285A6ybdbIPNhw9NOtJOudM_QJfsNbu8tfHAIEwmhbXhPpOoRrc0UDFAPt-XLx2YrT_vd6wmOdyeNBh0B2unrfCGUG0DcOmK9eub3LAFuslhJxAJbTrdQcSU95PCU9Ct-unUnCc6W2Je_PjBZyCW8H8yA3LnGSCfTczaBcd30o8Bz2JdP5CSpXdfDUv5F84" alt="Quiet street in Ljubljana, Slovenia" class="w-full h-60 object-cover rounded-none block">
+          </a>
+
+          <div class="px-page-margin pt-gutter-lg pb-gutter-lg flex flex-col gap-gutter-xs">
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">Ljubljana and Trieste</h1>
+            <p data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-secondary tabular-nums">In 12 days, with Marko</p>
+          </div>
+
+          <div class="bg-ljubljana-tint px-page-margin py-gutter-sm flex flex-col divide-y divide-outline">
+            <a href="#" class="min-h-tap-min flex items-center justify-between font-label text-label-lg text-on-ljubljana-tint underline underline-offset-4 decoration-outline hover:decoration-ljubljana transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Add your hotel in Trieste</span>
+            </a>
+            <a href="#" class="min-h-tap-min flex items-center justify-between font-label text-label-lg text-on-ljubljana-tint underline underline-offset-4 decoration-outline hover:decoration-ljubljana transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Choose places for Trieste</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- From people you follow -->
+        <section aria-label="From people you follow" class="px-page-margin flex flex-col gap-gutter-xl">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">From people you follow</h2>
+
+          <!-- Large magazine feature: Copenhagen -->
+          <article class="flex flex-col gap-gutter-md pb-gutter-xl border-b border-outline">
+            <a href="#" class="block w-full">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDNvl7vohJxRY0PMnJ37d7Pzn7iNbkGQJo1M8VLaPCSqv_8yHIU-ZT5pLE1bzXOeQkvOQxTpZQ9vlb1wJWhxIaE13yup0YIIjrF0mHyDw3VQgBkVQeQWvhjE9v5Z0x-wbqJpse4lUNk50i4jxKK5Lf7P7B3CnPknsz1Z3pfCHBVpoHNfDehDc3c7zH79IZxfVhVXlVNFOA2Rnwe6_23lz1Udex4vL9BsXgNGPW77DhGD7r_Hp5YJo95bS-e" alt="Morning street in Copenhagen, Denmark" class="w-full h-52 object-cover rounded-none block">
+            </a>
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Three days in <span class="text-copenhagen">Copenhagen</span></h3>
+              <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary">By Nina</p>
+            </div>
+            <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface text-pretty">
+              Bakeries first, museums when it rains.
+            </p>
+          </article>
+
+          <!-- Smaller editorial plan: Porto with printed street map -->
+          <article class="grid grid-cols-3 gap-gutter-lg items-start">
+            <a href="#" class="col-span-1 block bg-slate-city-tint overflow-hidden" aria-label="Street map of Porto">
+              <svg viewBox="0 0 120 140" class="w-full h-28 block" aria-hidden="true">
+                <rect width="120" height="140" fill="#EBEEF1"></rect>
+                <path d="M0 108 Q35 98 65 106 T120 96 L120 140 L0 140 Z" fill="#D8E1E8"></path>
+                <path d="M12 10 L38 42 L28 96 M48 0 L52 55 L88 102 M78 12 L72 68 L112 76 M0 34 L62 28 L120 44 M8 64 L54 58 L96 42 M20 86 L68 78 L114 92" fill="none" stroke="#8C9AA6" stroke-width="1"></path>
+                <path d="M0 50 Q42 46 84 62 T120 56" fill="none" stroke="#3E5366" stroke-width="1.4"></path>
+                <path d="M40 0 L44 102" fill="none" stroke="#3E5366" stroke-width="1.2"></path>
+              </svg>
+            </a>
+            <div class="col-span-2 flex flex-col gap-gutter-xs">
+              <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Two days in <span class="text-slate-city">Porto</span></h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-secondary">By Luka</p>
+              <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface text-pretty">Steep streets and long lunches.</p>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <nav aria-label="Main navigation" class="sticky bottom-0 z-10 bg-surface border-t border-outline grid grid-cols-4">
+      <a href="#" aria-current="page" class="min-h-tap-min flex items-center justify-center border-t-2 border-primary -mt-px font-label text-label-md text-on-surface">
+        <span data-design-text-token="label-md">Home</span>
+      </a>
+      <a href="#" class="min-h-tap-min flex items-center justify-center font-label text-label-md text-on-surface-secondary hover:text-on-surface">
+        <span data-design-text-token="label-md">Trips</span>
+      </a>
+      <a href="#" class="min-h-tap-min flex items-center justify-center font-label text-label-md text-on-surface-secondary hover:text-on-surface">
+        <span data-design-text-token="label-md">Discover</span>
+      </a>
+      <a href="#" class="min-h-tap-min flex items-center justify-center font-label text-label-md text-on-surface-secondary hover:text-on-surface">
+        <span data-design-text-token="label-md">Profile</span>
+      </a>
+    </nav>
+  </div>
+
+
+</body></html>

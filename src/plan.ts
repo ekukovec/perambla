@@ -1,7 +1,7 @@
 import { cityWith, places } from './cities/index.ts'
 import copenhagen from './maps/copenhagen.json' with { type: 'json' }
 import ljubljana from './maps/ljubljana.json' with { type: 'json' }
-import type { Place } from './places.ts'
+import type { Hours, Place } from './places.ts'
 import { travel } from './travel.ts'
 import type { Hotel, Leg, Point } from './trips.ts'
 
@@ -30,10 +30,10 @@ export const roughMinutes = (a: Point, b: Point) =>
   Math.max(1, Math.round((Math.hypot(a[0] - b[0], a[1] - b[1]) * 1.3) / 75))
 
 /**
- * What a day has to work with. `end` is when they leave the city, if that's today. `stops` and `walk` are how the
+ * What a day has to work with. Without dates there's no `weekday`. `end` is when they leave the city, if that's today. `stops` and `walk` are how the
  * person who made the trip likes to travel.
  */
-export type Day = { weekday: number; start: number; end?: number; hotel?: Hotel; stops: number; walk: number }
+export type Day = { weekday?: number; start: number; end?: number; hotel?: Hotel; stops: number; walk: number }
 
 /**
  * Times are minutes after midnight. `leg` is the way here from the stop before, or from the hotel.
@@ -48,6 +48,10 @@ const LATEST = 22 * 60 // never plan anything beyond this
 const FERRY_WAIT = 10
 // A good time to arrive for each kind of meal
 const MEAL_TIMES = { breakfast: [0, 10.5 * 60], lunch: [11.5 * 60, 13.5 * 60], drinks: [15 * 60, 24 * 60] }
+
+/** When a place is open. While the weekday isn't known, its usual hours. */
+export const hoursOn = ({ hours }: Pick<Place, 'hours'>, weekday?: number): Hours =>
+  weekday === undefined ? (hours.find(Boolean) ?? null) : hours[weekday]
 
 const byId = new Map(places.map((place) => [place.id, place]))
 
@@ -93,7 +97,7 @@ function nextStop(before: Stop[], id: string, day: Day, origin: Origin): Stop {
   const leg = last.id && last.id !== id ? legBetween(last.id, id, day.hotel) : undefined
   const minutes = leg ? minutesOf(leg) : 0
   const ready = roundUp(last.leave + minutes)
-  const hours = place.hours[day.weekday]
+  const hours = hoursOn(place, day.weekday)
   const arrive = hours ? Math.max(ready, hours[0] * 60) : ready
   const leave = arrive + place.stay
   let cost = minutes + (arrive - ready) / 2 + Math.max(0, leave - DAY_END) * 2
@@ -143,7 +147,9 @@ export function bestOrder(ids: string[], day: Day) {
  * ponytail: tries every split, so work grows 3x per kept place. Fine for a list of 13;
  * cluster by neighbourhood first once a city has more than about 15.
  */
-export function planDays(ids: string[], calendar: Day[]): string[][] {
+export function planDays(ids: string[], trip: Day[]): string[][] {
+  // On a long trip there's nothing left for the last days, so they don't need to be tried
+  const calendar = trip.slice(0, ids.length + 7)
   const all = 1 << ids.length
   const count = (set: number) => ids.filter((_, i) => set & (1 << i)).length
   const days = calendar.map((day, index) => {
@@ -184,7 +190,7 @@ export function planDays(ids: string[], calendar: Day[]): string[][] {
   const score = (set: number) => total[set] + 1000 * (ids.length - count(set))
   let set = 0
   for (let other = 1; other < all; other++) if (score(other) < score(set)) set = other
-  return days
+  const planned = days
     .map((day, i) => [day, picks[i]] as const)
     .reverse()
     .map(([day, pick]) => {
@@ -193,6 +199,7 @@ export function planDays(ids: string[], calendar: Day[]): string[][] {
       return day.order[today]
     })
     .reverse()
+  return trip.map((_, i) => planned[i] ?? [])
 }
 
 export type Swap = { place: Place; days: string[][]; minutes: number; fromDay?: number }

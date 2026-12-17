@@ -1,0 +1,162 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Changing a Stop — Perambla</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15191A',
+        'on-primary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#15191A',
+        'on-surface-secondary': '#5C6466',
+        'outline': '#DDE1E1',
+        'copenhagen': '#1F6F63',
+        'on-copenhagen': '#FFFFFF',
+        'copenhagen-tint': '#E8F0EE',
+        'on-copenhagen-tint': '#15191A',
+        'ljubljana': '#A13C31',
+        'on-ljubljana': '#FFFFFF',
+        'ljubljana-tint': '#F6EBE9',
+        'on-ljubljana-tint': '#15191A',
+        'slate-city': '#3E5366',
+        'on-slate-city': '#FFFFFF',
+        'slate-city-tint': '#EBEEF1',
+        'on-slate-city-tint': '#15191A',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+      },
+      spacing: {
+        'page-margin': '20px',
+        'page-margin-desktop': '64px',
+        'form-max': '480px',
+        'tap-min': '44px',
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '36px', letterSpacing: '-0.96px', fontWeight: '500' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.44px', fontWeight: '500' }],
+        'body-lg': ['17px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '-0.15px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-[884px] w-full bg-surface text-on-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Background day plan (upper portion visible) -->
+    <div class="flex flex-col">
+      <div class="w-full h-52 bg-slate-city-tint border-b border-outline overflow-hidden">
+        <svg viewBox="0 0 390 208" class="w-full h-full block" aria-hidden="true">
+          <rect width="390" height="208" fill="#F4F5F5"></rect>
+          <path d="M-10 108 Q110 92 210 115 T400 100 L400 125 Q280 138 190 132 T-10 128 Z" fill="#DDE6EC"></path>
+          <path d="M88 88 L152 88 L162 145 L235 145 L286 72" fill="none" stroke="#A13C31" stroke-width="2.5"></path>
+        </svg>
+      </div>
+      <div class="px-page-margin grid grid-cols-3 border-b border-outline">
+        <span class="min-h-tap-min flex items-center font-label text-label-lg text-on-surface-secondary">Fri 14</span>
+        <span class="min-h-tap-min flex items-center border-b-2 border-ljubljana -mb-px font-label text-label-lg text-on-surface">Sat 15</span>
+        <span class="min-h-tap-min flex items-center font-label text-label-lg text-on-surface-secondary">Sun 16</span>
+      </div>
+      <div class="px-page-margin py-gutter-md flex items-baseline gap-gutter-lg border-b border-outline">
+        <span class="font-label text-label-md text-on-surface-secondary tabular-nums w-12">10:00</span>
+        <span class="font-label text-label-lg text-on-surface">Central Market</span>
+      </div>
+      <div class="px-page-margin py-gutter-md flex items-baseline gap-gutter-lg">
+        <span class="font-label text-label-md text-on-surface-secondary tabular-nums w-12">11:15</span>
+        <span class="font-label text-label-lg text-on-surface">Ljubljana Castle</span>
+      </div>
+    </div>
+
+    <!-- Flat white sheet over the lower half -->
+    <section aria-label="Change stop Metelkova" class="bg-surface border-t-2 border-primary px-page-margin pt-gutter-lg pb-gutter-xl flex flex-col gap-gutter-lg">
+      <header class="flex items-start justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Metelkova</h1>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums">15:30 · Saturday 15 May</span>
+        </div>
+        <button type="button" aria-label="Close" class="min-h-tap-min w-11 inline-flex items-center justify-end text-on-surface">
+          <span class="material-symbols-outlined text-label-lg" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <div class="flex flex-col gap-gutter-sm pb-gutter-md border-b border-outline">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary">Move to another day</span>
+        <div class="grid grid-cols-3 gap-gutter-sm">
+          <button type="button" class="min-h-tap-min border border-outline bg-surface text-on-surface rounded-none font-label text-label-md tabular-nums hover:border-primary">
+            <span data-design-text-token="label-md">Fri 14</span>
+          </button>
+          <button type="button" aria-pressed="true" class="min-h-tap-min border border-ljubljana bg-ljubljana-tint text-ljubljana rounded-none font-label text-label-md tabular-nums">
+            <span data-design-text-token="label-md">Sat 15</span>
+          </button>
+          <button type="button" class="min-h-tap-min border border-outline bg-surface text-on-surface rounded-none font-label text-label-md tabular-nums hover:border-primary">
+            <span data-design-text-token="label-md">Sun 16</span>
+          </button>
+        </div>
+      </div>
+
+      <ul class="flex flex-col divide-y divide-outline">
+        <li>
+          <button type="button" class="w-full min-h-tap-min py-gutter-md text-left font-label text-label-lg text-on-surface hover:opacity-70">
+            <span data-design-text-token="label-lg">Set a fixed time</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="w-full min-h-tap-min py-gutter-md text-left font-label text-label-lg text-on-surface hover:opacity-70">
+            <span data-design-text-token="label-lg">Swap for another place</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="w-full min-h-tap-min py-gutter-md text-left font-label text-label-lg text-on-surface hover:opacity-70">
+            <span data-design-text-token="label-lg">Write a note</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="w-full min-h-tap-min py-gutter-md text-left font-label text-label-lg text-ljubljana hover:opacity-70">
+            <span data-design-text-token="label-lg">Take it out</span>
+          </button>
+        </li>
+      </ul>
+    </section>
+  </div>
+
+
+</body></html>

@@ -43,8 +43,8 @@ export default function Publish({ trip }: { trip: Trip }) {
 
   return (
     <main className="settings publish">
-      <a className="back" href="#plan">
-        Your plan
+      <a className="back" href="#trip">
+        {cityOf(trip.city).name}
       </a>
       <h1>Put this plan online</h1>
       <p className="prose">

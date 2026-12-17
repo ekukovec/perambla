@@ -3,6 +3,7 @@ import { week, type City } from '../places.ts'
 export const ljubljana: City = {
   id: 'ljubljana',
   name: 'Ljubljana',
+  country: 'Slovenia',
   at: [46.051, 14.506],
   why: 'Riverside bridges, morning markets and quiet stone lanes.',
   photo: { src: '/photos/ljubljana.webp', alt: 'An empty cobbled street between old town houses in Ljubljana' },

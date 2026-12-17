@@ -1,0 +1,247 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trip Overview (Desktop) — Perambla</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15191A',
+        'on-primary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#15191A',
+        'on-surface-secondary': '#5C6466',
+        'outline': '#DDE1E1',
+        'copenhagen': '#1F6F63',
+        'on-copenhagen': '#FFFFFF',
+        'copenhagen-tint': '#E8F0EE',
+        'on-copenhagen-tint': '#15191A',
+        'ljubljana': '#A13C31',
+        'on-ljubljana': '#FFFFFF',
+        'ljubljana-tint': '#F6EBE9',
+        'on-ljubljana-tint': '#15191A',
+        'slate-city': '#3E5366',
+        'on-slate-city': '#FFFFFF',
+        'slate-city-tint': '#EBEEF1',
+        'on-slate-city-tint': '#15191A',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+      },
+      spacing: {
+        'page-margin': '20px',
+        'page-margin-desktop': '64px',
+        'form-max': '480px',
+        'tap-min': '44px',
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '36px', letterSpacing: '-0.96px', fontWeight: '500' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.44px', fontWeight: '500' }],
+        'body-lg': ['17px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '-0.15px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-[1024px] w-full bg-surface text-on-surface flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top bar -->
+    <header class="px-page-margin-desktop border-b border-outline flex items-center justify-between bg-surface">
+      <a href="#" class="min-h-tap-min inline-flex items-center font-headline text-headline-md text-on-surface">
+        <span data-design-text-token="headline-md">Perambla</span>
+      </a>
+      <nav aria-label="Main navigation" class="flex items-center gap-gutter-xl">
+        <a href="#" class="min-h-tap-min inline-flex items-center font-label text-label-lg text-on-surface-secondary hover:text-on-surface">
+          <span data-design-text-token="label-lg">Home</span>
+        </a>
+        <a href="#" aria-current="page" class="min-h-tap-min inline-flex items-center border-b-2 border-primary -mb-px font-label text-label-lg text-on-surface">
+          <span data-design-text-token="label-lg">Trips</span>
+        </a>
+        <a href="#" class="min-h-tap-min inline-flex items-center font-label text-label-lg text-on-surface-secondary hover:text-on-surface">
+          <span data-design-text-token="label-lg">Discover</span>
+        </a>
+        <a href="#" class="min-h-tap-min inline-flex items-center font-label text-label-lg text-on-surface-secondary hover:text-on-surface">
+          <span data-design-text-token="label-lg">Profile</span>
+        </a>
+      </nav>
+    </header>
+
+    <!-- Left: cities and days; Right: map of whole trip running off right edge -->
+    <div class="flex-1 grid grid-cols-12">
+      <main class="col-span-6 pl-page-margin-desktop pr-section py-section flex flex-col gap-section">
+        <div class="flex flex-col gap-gutter-md items-start">
+          <a href="#" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="min-h-tap-min inline-flex items-center gap-gutter-xs text-on-surface font-label text-label-lg hover:opacity-70">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-lg">Trips</span>
+          </a>
+
+          <div class="flex items-center gap-gutter-lg w-full">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDH7mC4QXYXm2lNnpUpH0_Dummmgx_16-didq5bU8_aRhxyBuWBGt3RVRIK285A6ybdbIPNhw9NOtJOudM_QJfsNbu8tfHAIEwmhbXhPpOoRrc0UDFAPt-XLx2YrT_vd6wmOdyeNBh0B2unrfCGUG0DcOmK9eub3LAFuslhJxAJbTrdQcSU95PCU9Ct-unUnCc6W2Je_PjBZyCW8H8yA3LnGSCfTczaBcd30o8Bz2JdP5CSpXdfDUv5F84" alt="Street view in Ljubljana, Slovenia" class="w-24 h-24 object-cover rounded-none shrink-0">
+            <div class="flex flex-col gap-gutter-xs">
+              <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Ljubljana and Trieste</h1>
+              <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums">14 to 18 May, 2 adults, with Marko</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ljubljana -->
+        <section aria-label="Ljubljana" class="flex flex-col">
+          <div class="bg-ljubljana-tint px-gutter-lg py-gutter-md flex items-baseline gap-gutter-md">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-ljubljana">Ljubljana</h2>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary">Hotel Park</span>
+          </div>
+
+          <ul class="flex flex-col divide-y divide-outline">
+            <li>
+              <a href="#" class="min-h-tap-min py-gutter-md flex items-baseline justify-between hover:opacity-70">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">Friday 14</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums">3 places, 2 km on foot</span>
+              </a>
+            </li>
+            <li>
+              <a href="#" class="min-h-tap-min py-gutter-md flex items-baseline justify-between hover:opacity-70">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">Saturday 15</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums">4 places, 3 km on foot</span>
+              </a>
+            </li>
+            <li>
+              <a href="#" class="min-h-tap-min py-gutter-md flex items-baseline justify-between hover:opacity-70">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">Sunday 16</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary">1 place, then the train</span>
+              </a>
+            </li>
+          </ul>
+
+          <a href="#" class="min-h-tap-min py-gutter-md border-t border-b border-outline flex items-center justify-between bg-surface hover:opacity-70">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">Train to Trieste, 14:10</span>
+          </a>
+        </section>
+
+        <!-- Trieste -->
+        <section aria-label="Trieste" class="flex flex-col">
+          <div class="bg-slate-city-tint px-gutter-lg py-gutter-sm flex items-center justify-between">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-slate-city">Trieste</h2>
+            <a href="#" class="min-h-tap-min inline-flex items-center font-label text-label-md text-on-slate-city-tint underline underline-offset-4 decoration-outline hover:decoration-slate-city">
+              <span data-design-text-token="label-md">Add a hotel</span>
+            </a>
+          </div>
+
+          <ul class="flex flex-col divide-y divide-outline border-b border-outline">
+            <li>
+              <a href="#" class="min-h-tap-min py-gutter-md flex items-baseline justify-between hover:opacity-70">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">Monday 17</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums">2 places</span>
+              </a>
+            </li>
+            <li>
+              <a href="#" class="min-h-tap-min py-gutter-md flex items-baseline justify-between hover:opacity-70">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">Tuesday 18</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary">Nothing planned yet</span>
+              </a>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Links list -->
+        <ul class="flex flex-col border-t border-b border-outline divide-y divide-outline">
+          <li>
+            <a href="#" class="min-h-tap-min py-gutter-md flex items-baseline justify-between hover:opacity-70">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Places</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums">10 kept</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="min-h-tap-min py-gutter-md flex items-baseline justify-between hover:opacity-70">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Tickets and bookings</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums">3</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="min-h-tap-min py-gutter-md flex items-baseline justify-between hover:opacity-70">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Costs</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums">120 euros</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="min-h-tap-min py-gutter-md flex items-baseline justify-between hover:opacity-70">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Notes</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="min-h-tap-min py-gutter-md flex items-baseline justify-between hover:opacity-70">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Lists</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-secondary tabular-nums">2 of 6 done</span>
+            </a>
+          </li>
+        </ul>
+
+        <div class="flex items-center gap-gutter-xl">
+          <a href="#" class="min-h-tap-min inline-flex items-center font-label text-label-lg text-on-surface underline underline-offset-4 decoration-outline hover:decoration-primary">
+            <span data-design-text-token="label-lg">Add a city</span>
+          </a>
+          <a href="#" class="min-h-tap-min inline-flex items-center font-label text-label-lg text-on-surface underline underline-offset-4 decoration-outline hover:decoration-primary">
+            <span data-design-text-token="label-lg">Change the trip</span>
+          </a>
+        </div>
+      </main>
+
+      <!-- Right: map of whole trip running off right edge -->
+      <aside aria-label="Map of the whole trip" class="col-span-6 bg-slate-city-tint border-l border-outline min-h-[1024px] relative overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <svg viewBox="0 0 720 900" class="w-full h-full block" preserveAspectRatio="xMidYMid slice">
+          <rect width="720" height="900" fill="#EBEEF1"></rect>
+          <!-- Adriatic Sea on the bottom-left -->
+          <path d="M0 540 Q140 520 220 620 T310 900 L0 900 Z" fill="#D8E1E8"></path>
+          <!-- Subtle topography / roads -->
+          <path d="M80 0 L150 260 L110 540 M280 0 L310 290 L420 560 M490 0 L470 310 L580 620 M0 180 L360 150 L720 210 M0 380 L410 340 L720 400" fill="none" stroke="#CFD6DC" stroke-width="1.2"></path>
+          <!-- Train route from Ljubljana to Trieste -->
+          <path d="M460 260 Q360 360 250 510" fill="none" stroke="#15191A" stroke-width="2" stroke-dasharray="6 6"></path>
+          <!-- Ljubljana square -->
+          <rect x="448" y="248" width="24" height="24" fill="#A13C31"></rect>
+          <text x="484" y="266" fill="#A13C31" font-family="Schibsted Grotesk, sans-serif" font-size="18" font-weight="500">Ljubljana</text>
+          <!-- Trieste square -->
+          <rect x="238" y="498" width="24" height="24" fill="#3E5366"></rect>
+          <text x="274" y="516" fill="#3E5366" font-family="Schibsted Grotesk, sans-serif" font-size="18" font-weight="500">Trieste</text>
+        </svg>
+      </aside>
+    </div>
+  </div>
+
+
+</body></html>

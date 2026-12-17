@@ -2,6 +2,7 @@ import {
   bestOrder,
   clock,
   costHome,
+  hoursOn,
   mapOf,
   roughMinutes,
   schedule,
@@ -132,7 +133,7 @@ export function suggest(trip: TripNow): Suggestion | undefined {
   const x = problem.place.name
   const first = choice.order[0]
   const goNow = !stays && first && first !== ids[0] ? ` and go to ${name(first)} now` : ''
-  const hours = problem.place.hours[day.weekday]
+  const hours = hoursOn(problem.place, day.weekday)
   const reason = problem.closed
     ? hours
       ? `You’d reach ${x} too late: it closes at ${clock(hours[1] * 60)}.`

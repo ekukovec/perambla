@@ -2,6 +2,12 @@
 
 /* Phone first. From 700px the opening and the plan split in two; from 1100px places get a third column. */
 
+h1 {
+  font-size: 32px;
+  line-height: 38px;
+  letter-spacing: -0.96px;
+}
+
 /* City opening */
 
 .hero {
@@ -28,31 +34,6 @@
   padding: 16px var(--margin) 28px;
 }
 
-.dates {
-  margin: 4px 0 20px;
-  border-bottom: 1px solid var(--hairline);
-}
-
-.dates summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 48px;
-  font-weight: 500;
-  list-style: none;
-  cursor: pointer;
-}
-
-.dates summary::-webkit-details-marker {
-  display: none;
-}
-
-.edit {
-  color: var(--secondary);
-  font-size: 13px;
-  font-weight: 400;
-}
-
 .date-fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -76,18 +57,6 @@
   color: var(--ink);
   /* 16px stops iPhones zooming in on focus */
   font: 400 16px var(--sans);
-}
-
-.stay-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 48px;
-  margin: -20px 0 20px;
-  border-bottom: 1px solid var(--hairline);
-  font-weight: 500;
-  text-decoration: none;
 }
 
 /* Where you stay */
@@ -189,9 +158,20 @@
 }
 
 .others li > a {
-  display: block;
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  align-items: start;
+  gap: 16px;
   text-decoration: none;
   overflow-wrap: anywhere;
+}
+
+.others li img {
+  aspect-ratio: 1;
+}
+
+.others h3 span {
+  color: var(--accent);
 }
 
 .others h3 {
@@ -227,10 +207,8 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--secondary);
-  font-size: 13px;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--hairline);
+  font-weight: 500;
+  text-decoration: none;
 }
 
 .page-head h1 {
@@ -795,10 +773,6 @@
   margin: 12px 0 8px;
 }
 
-button.back {
-  text-decoration: underline;
-}
-
 .wanted {
   display: flex;
   align-items: center;
@@ -919,147 +893,525 @@ button.back {
   line-height: 19px;
 }
 
-.masthead {
+/* Tabs: at the bottom on phones, at the top on computers */
+
+.tabs {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 64px;
-  padding: 0 var(--margin);
-  border-bottom: 1px solid var(--hairline);
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--hairline);
+  background: #fff;
 }
 
-.masthead > a:first-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 19px;
-  font-weight: 500;
+.tabs a {
+  flex: 1;
+  margin-top: -1px;
+  border-top: 2px solid transparent;
+  color: var(--secondary);
+  font-size: 14px;
   line-height: 44px;
+  text-align: center;
   text-decoration: none;
 }
 
-.masthead img {
-  width: auto;
-  height: 24px;
-  background: none;
+.tabs [aria-current] {
+  border-color: var(--ink);
+  color: var(--ink);
 }
 
-/* Your trips, and choosing a city */
-
-.trips > h1,
-.cities > h1 {
-  padding: 24px var(--margin) 20px;
+.tabs .name,
+.tabs.inside {
+  display: none;
 }
 
-.trips a,
-.cities a {
-  text-decoration: none;
+.tabs:not(.inside) ~ main {
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
 }
 
-.next-trip,
-.other-trips {
+/* Home, trips and discover */
+
+.home h2,
+.trips h2,
+.discover h2,
+.overview h2 {
+  font-size: 22px;
+  letter-spacing: -0.44px;
+}
+
+.trips,
+.discover,
+.home .first {
+  padding: 24px var(--margin) 0;
+}
+
+.home .first h1 {
+  margin-bottom: 16px;
+}
+
+.home .first .button {
+  margin-top: 16px;
+}
+
+.next-trip > a {
   display: block;
-  margin: 0 var(--margin);
+  text-decoration: none;
 }
 
-.next-trip {
-  padding-bottom: 24px;
-  font-weight: 500;
+.next-trip img {
+  aspect-ratio: 5 / 4;
+}
+
+.next-trip h1 {
+  padding: 16px var(--margin) 0;
 }
 
 .next-trip .note {
-  font-weight: 400;
+  padding: 0 var(--margin) 16px;
 }
 
-.next-trip img,
-.city img {
-  aspect-ratio: 3 / 2;
+.to-do {
+  padding: 8px var(--margin);
+  background: var(--tint);
+  list-style: none;
 }
 
-.next-trip h2,
-.city h2 {
-  margin: 12px 0 4px;
+.to-do li + li {
+  border-top: 1px solid var(--hairline);
+}
+
+.guides,
+.others {
+  padding-top: 36px;
+}
+
+.home aside {
+  padding: 0 var(--margin);
+}
+
+.guides ul {
+  padding: 0;
+  list-style: none;
+}
+
+.guides a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  padding: 16px 0 12px;
+  border-bottom: 1px solid var(--hairline);
+  text-decoration: none;
+}
+
+.guides img {
+  grid-column: 1 / -1;
+  aspect-ratio: 5 / 4;
+  margin-bottom: 8px;
+}
+
+.guides li + li img {
+  aspect-ratio: 2 / 1;
+}
+
+.guides h3 {
   color: var(--accent);
-  font-size: clamp(44px, 14vw, 56px);
-  line-height: 1.2; /* room for the tails of Ljubljana */
-  letter-spacing: -0.04em;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 32px;
+  letter-spacing: -0.44px;
 }
 
-.other-trips h3 {
-  padding: 16px 0 10px;
+.guides p {
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+.trips .button {
+  margin: 16px 0 32px;
+}
+
+.trips h2 {
+  padding: 40px 0 12px;
+}
+
+.trips ul {
+  padding: 0;
+  border-bottom: 1px solid var(--hairline);
+  list-style: none;
+}
+
+.trips ul:empty {
+  display: none;
+}
+
+.trips li a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--hairline);
+  text-decoration: none;
+}
+
+.trips li img {
+  flex-shrink: 0;
+  width: 64px;
+  aspect-ratio: 1;
+}
+
+.trips span {
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+.trips b {
+  display: block;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.trips small {
+  display: block;
+  font-size: 14px;
+}
+
+/* A new trip */
+
+.new-trip .form {
+  padding: 12px var(--margin) 40px;
+}
+
+.new-trip .picture {
+  display: none;
+}
+
+.new-trip h1 {
+  margin: 8px 0 24px;
+}
+
+.city-field .field {
   color: var(--secondary);
   font-size: 14px;
   font-weight: 400;
 }
 
-.other-trips ul {
+.city-field input {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+}
+
+.city-field ul {
   padding: 0;
   list-style: none;
 }
 
-.other-trips li {
-  border-top: 1px solid var(--hairline);
-}
-
-.other-trips li a {
+.city-field button {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 14px 0;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 72px;
+  border-bottom: 1px solid var(--hairline);
+  font-weight: 500;
+  text-align: left;
 }
 
-.other-trips li img {
-  width: 80px;
-  aspect-ratio: 4 / 3;
-}
-
-.other-trips span {
-  color: var(--secondary);
-  font-size: 13px;
-}
-
-.other-trips b {
+.city-field small,
+.chosen-city small {
   display: block;
   color: var(--accent);
-  font-size: 19px;
-  font-weight: 500;
-  line-height: 24px;
-}
-
-.other-trips small {
-  display: block;
   font-size: 13px;
+  font-weight: 400;
 }
 
-.other-trips .button {
-  margin: 16px 0 40px;
+.city-field img,
+.chosen-city img {
+  width: 48px;
+  aspect-ratio: 1;
 }
 
-.cities > h1 {
+.city-field .small {
+  margin: 12px 0 0;
+}
+
+.city-field .small:empty {
+  display: none;
+}
+
+.chosen-city {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--tint);
+}
+
+.chosen-city p {
+  flex: 1;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.when {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 68px;
+  margin-top: 8px;
+}
+
+.when h2 {
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+.new-trip section {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  min-height: 68px;
+  border-bottom: 1px solid var(--hairline);
+  font-weight: 500;
+}
+
+.new-trip section .stepper {
+  border: 0;
+}
+
+.stepper span {
+  flex: 1;
+}
+
+.stepper output {
+  width: 56px;
+  font-weight: 400;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--hairline);
+  font-size: 18px;
+}
+
+.stepper button:disabled,
+.month button:disabled,
+.month-days button:disabled {
+  color: #a9b0b1;
+  cursor: default;
+}
+
+.settings fieldset.pace,
+.pace {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0 0 16px;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.pace legend {
+  padding: 20px 0 8px;
+  font-weight: 500;
+}
+
+.pace label {
+  position: relative;
+  flex: 1;
+}
+
+.pace input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pace span {
+  display: block;
+  margin-left: -1px;
+  border: 1px solid var(--hairline);
+  font-weight: 500;
+  line-height: 42px;
+  text-align: center;
+}
+
+.pace label:first-of-type span {
+  margin-left: 0;
+}
+
+.pace :checked + span {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.pace :focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.pace .note {
+  flex-basis: 100%;
+  margin-top: 8px;
+}
+
+.new-trip .error {
+  margin-top: 20px;
+}
+
+.new-trip .button {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.calendar {
   padding-bottom: 8px;
 }
 
-.cities > .prose {
-  padding: 0 var(--margin) 24px;
+.month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 500;
 }
 
-.city {
-  display: block;
-  margin: 0 var(--margin) 40px;
+.month button {
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
 }
 
-.cities .soon {
-  width: 62%;
-  margin-left: auto;
+.weekdays,
+.month-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
 }
 
-.soon img {
-  aspect-ratio: 3 / 4;
+.weekdays {
+  border-bottom: 1px solid var(--hairline);
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 32px;
+  text-align: center;
 }
 
-.soon h2 {
-  color: var(--ink);
-  font-size: 32px;
+.month-days button {
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+.month-days [aria-pressed='true'] {
+  background: var(--tint);
+}
+
+.month-days .edge[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* One trip */
+
+.overview .trip {
+  padding: 12px 0 40px;
+}
+
+.overview .trip > * {
+  margin-inline: var(--margin);
+}
+
+.overview header {
+  margin: 8px 0 0 !important;
+}
+
+.overview header img {
+  aspect-ratio: 5 / 3;
+}
+
+.overview header div {
+  padding: 16px var(--margin) 28px;
+}
+
+.overview .city-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-inline: 0;
+  padding: 8px var(--margin);
+  background: var(--tint);
+}
+
+.city-head h2 {
+  color: var(--accent);
+}
+
+.city-head .quiet {
+  color: var(--secondary);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.rows {
+  padding: 0;
+  list-style: none;
+}
+
+.rows + .rows {
+  margin-block: 32px 16px;
+  border-top: 1px solid var(--hairline);
+}
+
+.rows a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hairline);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.rows span {
+  color: var(--secondary);
+  font-size: 14px;
+  font-weight: 400;
+  text-align: right;
+}
+
+.overview .map {
+  display: none;
+}
+
+/* The way back to the trip, on top of the map */
+.on-map {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: var(--margin);
+  padding: 0 12px;
+  border: 1px solid var(--hairline);
+  background: #fff;
+  font-size: 14px;
+  line-height: 42px;
+  text-decoration: none;
+}
+
+.back::before,
+.on-map::before {
+  content: '←';
+  margin-right: 6px;
 }
 
 /* Profile and settings */
@@ -1246,9 +1598,9 @@ button.back {
   }
 
   h1 {
-    font-size: clamp(48px, 6vw, 88px);
-    line-height: 1;
-    letter-spacing: -0.035em;
+    font-size: 40px;
+    line-height: 46px;
+    letter-spacing: -1.2px;
   }
 
   /* City opening: the photo holds still on the left while the right side scrolls */
@@ -1290,6 +1642,7 @@ button.back {
 
   .intro .button {
     justify-self: start;
+    margin-top: 16px;
     width: fit-content;
     padding: 0 40px;
   }
@@ -1381,9 +1734,8 @@ button.back {
     grid-column: 2;
   }
 
-  .today .map {
-    grid-column: 1;
-    grid-row: 1 / -1;
+  .today.plan .map {
+    grid-area: 1 / 1 / -1 / 1;
     height: 100svh;
     border-top: 0;
   }
@@ -1392,8 +1744,7 @@ button.back {
     font-size: clamp(40px, 5vw, 64px);
   }
 
-  .login,
-  .trips {
+  .login {
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
@@ -1411,66 +1762,189 @@ button.back {
     padding-top: 40px;
   }
 
-  .login h1 {
-    font-size: 44px;
+  .plan .map {
+    grid-area: 1 / 1;
   }
 
-  .settings h1,
-  .profile h1 {
-    font-size: 56px;
+  .plan .on-map {
+    position: sticky;
+    grid-area: 1 / 1;
+    top: 16px;
+    margin-top: 16px;
+    justify-self: start;
+    margin-left: var(--margin);
+    left: auto;
   }
 
-  .trips {
+  .tabs,
+  .tabs.inside {
+    position: sticky;
+    inset: 0 auto auto;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    height: var(--top);
+    padding: 0 var(--margin);
+    border-top: 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .tabs a {
+    flex: none;
+    margin: 0;
+    border-top: 0;
+    border-bottom: 2px solid transparent;
+    line-height: 54px;
+  }
+
+  .tabs .name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: auto;
+    color: var(--ink);
+    font-size: 19px;
+    font-weight: 500;
+  }
+
+  .tabs .name img {
+    width: auto;
+    height: 24px;
+    background: none;
+  }
+
+  .tabs:not(.inside) ~ main {
+    padding-bottom: 64px;
+  }
+
+  .home {
+    display: grid;
     grid-template-columns: 2fr 1fr;
     align-items: start;
+    padding-top: 32px;
   }
 
-  .trips > .masthead,
-  .trips > h1 {
-    grid-column: 1 / -1;
+  .home .next-trip,
+  .home .first {
+    padding: 0 var(--margin);
   }
 
-  .next-trip {
-    margin-right: 0;
+  .home aside {
+    min-height: 60svh;
+    margin-top: 24px;
+    padding-left: 32px;
+    border-left: 1px solid var(--hairline);
   }
 
-  .next-trip h2,
-  .city h2 {
-    font-size: clamp(56px, 9vw, 128px);
+  .home aside > :first-child {
+    padding-top: 0;
   }
 
-  .other-trips {
-    margin-top: 72px;
+  .next-trip img {
+    aspect-ratio: 16 / 9;
   }
 
-  .other-trips:nth-child(3) {
-    margin-top: 0;
+  .next-trip h1,
+  .next-trip .note {
+    padding-inline: 0;
   }
 
-  .cities {
+  .to-do {
+    display: flex;
+    gap: 48px;
+    padding: 8px 24px;
+  }
+
+  .to-do li + li {
+    border: 0;
+  }
+
+  .trips,
+  .discover {
+    max-width: calc(720px + 2 * var(--margin));
+    padding-top: 40px;
+  }
+
+  .discover {
+    max-width: none;
+  }
+
+  .discover .guides ul {
     display: grid;
-    grid-template-columns: 7fr 4fr;
-    column-gap: 8%;
+    grid-template-columns: 3fr 2fr;
+    align-items: end;
+    gap: var(--margin);
+  }
+
+  .discover .guides li + li img {
+    aspect-ratio: 5 / 4;
+  }
+
+  .trips .button {
+    width: fit-content;
+    padding: 0 40px;
+  }
+
+  .new-trip {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    min-height: calc(100svh - var(--top));
+  }
+
+  .new-trip .form {
+    max-width: calc(480px + 2 * var(--margin));
+    padding-top: 24px;
+  }
+
+  .new-trip .picture {
+    position: sticky;
+    top: var(--top);
+    display: block;
+    height: calc(100svh - var(--top));
+    background: var(--tint);
+  }
+
+  .new-trip .picture img {
+    height: 100%;
+  }
+
+  .overview {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     align-items: start;
   }
 
-  .cities > .masthead,
-  .cities > h1,
-  .cities > .prose {
-    grid-column: 1 / -1;
+  .overview .trip > *,
+  .overview header {
+    margin-inline: var(--margin) !important;
   }
 
-  .city {
-    margin-right: 0;
+  .overview header {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 8px 0 28px;
   }
 
-  .cities .soon {
-    width: auto;
-    margin: 96px var(--margin) 40px 0;
+  .overview header img {
+    width: 112px;
+    aspect-ratio: 1;
   }
 
-  .city.soon h2 {
-    font-size: 40px;
+  .overview header div {
+    padding: 0;
+  }
+
+  .overview .city-head {
+    padding-inline: 16px;
+  }
+
+  .overview .map {
+    top: var(--top);
+    display: block;
+    height: calc(100svh - var(--top));
+    border-right: 0;
+    border-left: 1px solid var(--hairline);
   }
 
   .profile {
@@ -1479,12 +1953,6 @@ button.back {
     grid-template-rows: auto auto auto 1fr;
     column-gap: var(--margin);
     padding-left: 0;
-  }
-
-  .profile > .back {
-    grid-column: 1 / -1;
-    justify-self: start;
-    margin: 0 0 12px var(--margin);
   }
 
   .profile > * {
@@ -1497,7 +1965,7 @@ button.back {
 
   .profile .visited {
     grid-column: 1;
-    grid-row: 2 / -1;
+    grid-row: 1 / -1;
   }
 
   .visited svg {

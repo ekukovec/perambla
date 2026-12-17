@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import { copenhagen } from './cities/copenhagen.ts'
 import { cities, places } from './cities/index.ts'
+import { styleOf, usual } from './travel.ts'
 import { HOTEL, clock, legBetween, mapOf, planDays, schedule, swapsFor, toPoint, wayBack, type Day } from './plan.ts'
 
 const all = copenhagen.places.map((place) => place.id)
@@ -93,4 +94,20 @@ test('days start and end at the hotel, and fit between arriving and leaving', ()
   assert.deepEqual(legBetween('round-tower', HOTEL, hotel).path, [...path].reverse())
   assert.ok(schedule(['glyptotek'], { ...SUN, end: 11 * 60 })[0].late)
   assert.deepEqual(planDays(['glyptotek'], [{ ...SUN, end: 11 * 60 }]), [[]])
+})
+
+test('a trip without dates goes by the usual hours, and a long one leaves its last days free', () => {
+  const day: Day = { start: 600, stops: 4, walk: 30 }
+  assert.deepEqual(planDays(['designmuseum'], [day]), [['designmuseum']])
+  const month = Array.from({ length: 30 }, (_, i): Day => ({ ...day, weekday: i % 7 }))
+  const days = planDays(all, month)
+  assert.equal(days.length, 30)
+  assert.deepEqual(days.flat().sort(), [...all].sort())
+  assert.ok(isOpen(days, month))
+})
+
+test('the pace and children count', () => {
+  assert.deepEqual(styleOf({}, usual), usual)
+  assert.equal(styleOf({ pace: 'full' }, usual).stops, 5)
+  assert.deepEqual(styleOf({ pace: 'calm', people: { adults: 2, children: 1 } }, usual), { start: 10, stops: 2, walk: 15 })
 })

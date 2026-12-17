@@ -25,8 +25,8 @@ const saveName = async (event: FormEvent<HTMLFormElement>) => {
   if (name !== null) await saveMe({ name: String(name).trim() })
 }
 
-/** Who is on the trip, and the link that lets others join. */
-export function Together({ user, trip }: { user: User; trip: Trip }) {
+/** Who is on the trip, and the link that lets others join. Right after making a trip for several people, `isNew`. */
+export function Together({ user, trip, isNew }: { user: User; trip: Trip; isNew?: boolean }) {
   const { error, isBusy, attempt } = useAttempt()
   const [note, setNote] = useState('')
   const { people = [], invite } = trip.group ?? {}
@@ -41,13 +41,15 @@ export function Together({ user, trip }: { user: User; trip: Trip }) {
 
   return (
     <main className="settings together">
-      <a className="back" href={trip.kept.length ? '#plan' : '#city'}>
-        {trip.kept.length ? 'Your plan' : city.name}
+      <a className="back" href="#trip">
+        {city.name}
       </a>
-      <h1>{describeGroup(trip) ?? 'Plan together'}</h1>
+      <h1>{describeGroup(trip) ?? (isNew ? 'Plan it with the others' : 'Plan together')}</h1>
       <p className="prose">
         {isOwner
-          ? 'Everyone who joins can keep places and change the plan, and sees your hotel and times. Only you can delete the trip.'
+          ? isNew
+            ? 'Send them a link. They can keep places and change the plan too.'
+            : 'Everyone who joins can keep places and change the plan, and sees your hotel and times. Only you can delete the trip.'
           : `Everyone can keep places and change the plan. ${people[0].name || 'Someone else'} made this trip, so the days follow how they like to travel.`}
       </p>
 
@@ -121,6 +123,11 @@ export function Together({ user, trip }: { user: User; trip: Trip }) {
           </button>
         </form>
       )}
+      {isNew && (
+        <a className="quiet" href="#places">
+          {invite ? 'Choose places' : 'Not now'}
+        </a>
+      )}
       {!isOwner && (
         <button
           className="button plain"
@@ -154,7 +161,7 @@ export function Join({ invite, user, trips }: { invite: string; user: User | nul
   useEffect(() => {
     if (!joined || !user) return
     openTrip(joined.id)
-    location.replace(joined.kept.length ? '#plan' : '#city')
+    location.replace('#trip')
   }, [joined, user])
 
   if (!invited)
