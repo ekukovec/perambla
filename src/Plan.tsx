@@ -19,6 +19,7 @@ export default function Plan({ dates, kept, onKept }: Props) {
   const [edited, setEdited] = useState(() => load<Edited>('plan', null, isEdited))
   const [swapping, setSwapping] = useState<string>()
   const [rearranging, setRearranging] = useState(false)
+  const [offline, setOffline] = useState(false)
 
   const length = countDays(dates)
   const dayDates = useMemo(() => Array.from({ length }, (_, i) => addDays(dates.start, i)), [dates.start, length])
@@ -28,6 +29,8 @@ export default function Plan({ dates, kept, onKept }: Props) {
   const automatic = useMemo(() => planDays(kept, weekdays), [kept, weekdays])
   const days = edited?.for === key && edited.days.length === length ? edited.days : automatic
   useEffect(() => save('plan', edited), [edited])
+  // Ready means the service worker has finished saving every file
+  useEffect(() => void navigator.serviceWorker?.ready.then(() => setOffline(true)), [])
 
   const ids = days[day]
   const stops = schedule(ids, weekdays[day])
@@ -141,6 +144,7 @@ export default function Plan({ dates, kept, onKept }: Props) {
           Change your places
         </a>
         <p>Opening hours can differ on public holidays, so check before you go.</p>
+        {offline && <p role="status">Saved offline</p>}
       </footer>
     </main>
   )

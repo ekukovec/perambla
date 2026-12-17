@@ -18,7 +18,10 @@ npm install
 npm run dev            # on this computer
 npm run dev -- --host  # also on your phone, over the same Wi-Fi
 npm test
+npm run build && npm run preview  # the finished app, which also works offline
 ```
+
+Offline use needs `localhost` or an https address, so it won't work over plain Wi-Fi on a phone.
 
 Places, opening hours and photo credits are in `src/places.ts`. After adding or moving a place, run
 `uv run scripts/build_map.py` to fetch the streets and walking routes again into `src/map.json`. The original screens are in `design/`.
