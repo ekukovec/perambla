@@ -1,13 +1,13 @@
 import { useSyncExternalStore } from 'react'
-import { cityOf } from './cities/index.ts'
-import { cityNow, preview } from './dates.ts'
+import { cityOf, isPlace } from './cities/index.ts'
+import { addDays, cityNow, daysInWords, preview } from './dates.ts'
 import { load, save } from './storage.ts'
 import { isTravel, travel, usual, type Travel } from './travel.ts'
-import { MAX_SENT, mergeTrips, plain, readTrip, type Trip } from './trips.ts'
+import { MAX_SENT, madeFor, mergeTrips, plain, readTrip, type Published, type Trip } from './trips.ts'
 
 // Who is logged in and their trips. It all works from this device's copy, and syncs whenever there's a connection.
 
-export type User = { id: string; email: string; name: string; image: string | null; travel: Travel | null }
+export type User = { id: string; email: string; name: string; image: string | null; travel: Travel | null; isReviewer: boolean }
 
 type Account = {
   user: User | null
@@ -37,9 +37,9 @@ const isObject = (value: unknown): value is Partial<Account> & { city?: string }
 const readTrips = (value: unknown) => (Array.isArray(value) ? value.flatMap((trip) => readTrip(trip) ?? []) : [])
 
 function readUser(value: unknown): User | null {
-  const { id, email, name, image, travel } = (value ?? {}) as User
+  const { id, email, name, image, travel, isReviewer } = (value ?? {}) as User
   if (typeof id !== 'string' || typeof email !== 'string' || typeof name !== 'string') return null
-  return { id, email, name, image: typeof image === 'string' ? image : null, travel: isTravel(travel) ? travel : null }
+  return { id, email, name, image: typeof image === 'string' ? image : null, travel: isTravel(travel) ? travel : null, isReviewer: isReviewer === true }
 }
 
 function read(): Account {
@@ -138,7 +138,7 @@ const syncSoon = () => {
   timer = setTimeout(sync, 1000)
 }
 
-const ABOUT_A_TRIP = ['#city', '#places', '#plan', '#today', '#stay', '#together']
+const ABOUT_A_TRIP = ['#city', '#places', '#plan', '#today', '#stay', '#together', '#publish']
 
 let running: Promise<void> | undefined
 /** Sends what changed here and brings in what changed elsewhere. Without a connection it waits for the next time. */
@@ -210,6 +210,31 @@ export async function leaveTrip(trip: Trip, user?: string) {
   await syncNow()
   await send('/api/leave', { trip: trip.id, user })
   await syncNow()
+}
+
+// Published plans. They aren't kept on the device, so all of this needs a connection.
+
+/** The plans online in a city, one plan, your own plan of a trip, or the ones waiting to be checked. */
+export const readPlans = (by: { city: string } | { id: string } | { trip: string } | { waiting: string }) =>
+  send<{ plans: Published[] }>(`/api/plans?${new URLSearchParams(by)}`, undefined, 'GET').then(({ plans }) =>
+    // A place can have left our guide since
+    plans.map((plan) => ({ ...plan, days: plan.days.map((ids) => ids.filter(isPlace)).filter((ids) => ids.length > 0) })),
+  )
+
+export const titleOf = ({ city, days }: Published) => `${daysInWords(days.length)} in ${cityOf(city).name}`
+
+export async function publish(trip: Trip, intro: string, days: string[][]) {
+  await syncNow()
+  return send<Published>('/api/plans', { trip: trip.id, intro, days })
+}
+export const unpublish = (trip: Trip) => send('/api/plans', { trip: trip.id }, 'DELETE')
+export const review = ({ id, updated }: Published, isLive: boolean) => send('/api/review', { id, updated, isLive })
+
+/** A new trip with the same days as a published plan. */
+export function copyPlan({ city, days }: Published, start: string) {
+  const dates = { start, end: addDays(start, days.length - 1) }
+  const kept = days.flat()
+  changeTrip(newTrip(city), { dates, kept, plan: { for: madeFor(dates, kept), days } })
 }
 
 /** Leaves nothing behind on this device. */

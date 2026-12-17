@@ -1,0 +1,75 @@
+import { useEffect, useState } from 'react'
+import { problem, readPlans, review, titleOf } from './account.ts'
+import type { Published } from './trips.ts'
+
+const count = (n: number) => `${n} ${n === 1 ? 'place' : 'places'}`
+
+const PlanLink = ({ plan }: { plan: Published }) => (
+  <a href={`#published/${plan.id}`}>
+    <h3>{titleOf(plan)}</h3>
+    <p className="area">
+      By {plan.name}, {count(plan.days.flat().length)}
+    </p>
+    <p className="prose">{plan.intro}</p>
+  </a>
+)
+
+/** Below our own guide. Without a connection, or without plans, there's nothing to show. */
+export function CityPlans({ city }: { city: string }) {
+  const [plans, setPlans] = useState<Published[]>([])
+  useEffect(() => void readPlans({ city }).then(setPlans, () => {}), [city])
+  if (!plans.length) return null
+  return (
+    <section className="others">
+      <h2>Plans by travellers</h2>
+      <ul>
+        {plans.map((plan) => (
+          <li key={plan.id}>
+            <PlanLink plan={plan} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** Where new plans are checked. Only for whoever the server lets in. */
+export function Review() {
+  const [plans, setPlans] = useState<Published[]>()
+  const [error, setError] = useState('')
+  const load = () => readPlans({ waiting: 'yes' }).then(setPlans, (status) => setError(problem(status, 'That didn’t load. Try again.')))
+  useEffect(() => void load(), [])
+  const decide = (plan: Published, isLive: boolean) => {
+    setError('')
+    return review(plan, isLive)
+      .catch((status) => setError(problem(status, 'This plan was changed in the meantime. Read it again.')))
+      .then(load)
+  }
+  return (
+    <main className="settings">
+      <a className="back" href="#profile">
+        Profile
+      </a>
+      <h1>Plans to check</h1>
+      <p className="error" role="alert">
+        {error}
+      </p>
+      {plans?.length === 0 && <p className="prose">Nothing is waiting.</p>}
+      <ul className="others">
+        {plans?.map((plan) => (
+          <li key={plan.id}>
+            <PlanLink plan={plan} />
+            <p className="moves">
+              <button className="quiet" onClick={() => void decide(plan, true)}>
+                Put it online
+              </button>
+              <button className="quiet" onClick={() => void decide(plan, false)}>
+                Refuse
+              </button>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </main>
+  )
+}

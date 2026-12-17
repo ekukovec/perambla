@@ -56,6 +56,11 @@ export function Profile({ user, trips }: { user: User; trips: Trip[] }) {
         <li>
           <a href="#account">Account and privacy</a>
         </li>
+        {user.isReviewer && (
+          <li>
+            <a href="#review">Plans to check</a>
+          </li>
+        )}
         <li>
           <button
             onClick={() =>

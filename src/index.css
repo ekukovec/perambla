@@ -98,7 +98,7 @@
   line-height: 30px;
 }
 
-.stay .chosen {
+.chosen {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -161,6 +161,60 @@
 .join img {
   aspect-ratio: 3 / 2;
   margin-bottom: 24px;
+}
+
+.chosen .quiet {
+  flex-shrink: 0;
+}
+
+/* Published plans */
+
+.others {
+  padding: 0 var(--margin) 40px;
+  list-style: none;
+}
+
+.others h2 {
+  padding: 40px 0 16px;
+}
+
+.others ul {
+  padding: 0;
+  list-style: none;
+}
+
+.others li {
+  padding: 16px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.others li > a {
+  display: block;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.others h3 {
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.settings .others {
+  padding-inline: 0;
+}
+
+.day-head .prose {
+  margin: 12px 0 20px;
+  overflow-wrap: anywhere;
+}
+
+.publish .small {
+  margin: 8px 0 20px;
+}
+
+.publish .field + .field {
+  margin-top: 20px;
 }
 
 /* Choose places */
@@ -805,7 +859,8 @@ button.back {
   font-weight: 500;
 }
 
-.field input {
+.field input,
+.field textarea {
   display: block;
   width: 100%;
   min-height: 48px;
@@ -816,6 +871,12 @@ button.back {
   background: #fff;
   color: var(--ink);
   font: 400 16px var(--sans);
+}
+
+.field textarea {
+  padding-block: 12px;
+  line-height: 23px;
+  resize: vertical;
 }
 
 .code input {
@@ -1222,7 +1283,8 @@ button.back {
   }
 
   .intro,
-  .peek {
+  .peek,
+  .opening .others {
     grid-column: 2;
   }
 

@@ -4,7 +4,7 @@ import { formatRange } from './dates.ts'
 import type { City, Place } from './places.ts'
 
 /** Registering and logging in are the same thing: whoever can read the email gets in. */
-export function Login({ city, place, invited }: { city: City; place?: Place; invited?: Invited }) {
+export function Login({ city, place, invited, back }: { city: City; place?: Place; invited?: Invited; back?: string }) {
   const { providers } = useAccount()
   const [email, setEmail] = useState('')
   const [isSent, setSent] = useState(false)
@@ -29,8 +29,8 @@ export function Login({ city, place, invited }: { city: City; place?: Place; inv
   return (
     <Frame>
       {!invited && (
-        <a className="back" href={place ? '#places' : '#'}>
-          Back to {city.name}
+        <a className="back" href={back ?? (place ? '#places' : '#')}>
+          Back to {back ? 'the plan' : city.name}
         </a>
       )}
       {place && (

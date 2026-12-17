@@ -1,4 +1,4 @@
-import { isDates, type Dates } from './dates.ts'
+import { countDays, isDates, type Dates } from './dates.ts'
 import { isTravel, type Travel } from './travel.ts'
 
 export type Point = [x: number, y: number]
@@ -13,6 +13,22 @@ export type Hotel = { name: string; at: [lat: number, lon: number]; walks: Recor
 
 /** A plan changed by hand. It only counts while the dates and kept places it was made `for` stay the same. */
 export type Edited = { for: string; days: string[][] }
+
+/** What a plan is made `for` */
+export const madeFor = (dates: Dates, kept: string[]) => [dates.start, countDays(dates), ...[...kept].sort()].join(' ')
+
+/** A plan that its maker put online. It's a copy, so later changes to the trip don't show until it's published again. */
+export type Published = {
+  id: string
+  city: string
+  /** The maker's first name */
+  name: string
+  intro: string
+  days: string[][]
+  status: 'waiting' | 'live' | 'refused'
+  updated: number
+}
+export const MAX_INTRO = 300
 
 /**
  * What has been done today. `at` is when the last stop was finished, in minutes after midnight, and `from` is
@@ -56,7 +72,7 @@ export const MAX_SENT = 10
 const isId = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9-]{1,60}$/.test(value)
 const isList = <T>(value: unknown, isItem: (item: unknown) => item is T, max: number): value is T[] =>
   Array.isArray(value) && value.length <= max && value.every(isItem)
-const isIds = (value: unknown) => isList(value, isId, 100)
+export const isIds = (value: unknown) => isList(value, isId, 100)
 const isText = (value: unknown): value is string => typeof value === 'string' && value.length <= 4000
 const isDate = (value: unknown) => typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value)
 

@@ -7,12 +7,15 @@ import { Login } from './Login.tsx'
 import { AccountForm, NameForm, Profile, TravelForm } from './Profile.tsx'
 import { Join, Together } from './Together.tsx'
 import type { Trip } from './trips.ts'
+import { CityPlans, Review } from './Plans.tsx'
 import { ChooseCity, Trips } from './Trips.tsx'
 
 // Loaded on demand, because it brings the whole street map with it
 const Plan = lazy(() => import('./Plan.tsx'))
 const Today = lazy(() => import('./Today.tsx'))
 const Stay = lazy(() => import('./Stay.tsx'))
+const PublishedPlan = lazy(() => import('./Published.tsx'))
+const Publish = lazy(() => import('./Publish.tsx'))
 
 startSyncing()
 
@@ -63,6 +66,14 @@ export default function App() {
 
   const [, invite] = /^#join\/([0-9a-f]{32})$/.exec(view) ?? []
   if (invite && (!user || user.travel)) return <Join key={invite} invite={invite} user={user} trips={trips} />
+  // Anyone can read a published plan. Using it takes an account
+  const [, way, planId] = /^#(published|use)\/([0-9a-f-]{36})$/.exec(view) ?? []
+  if (planId && (!user || user.travel))
+    return (
+      <Suspense fallback={<p className="note">Opening the plan</p>}>
+        <PublishedPlan key={planId} id={planId} user={user} isUsing={way === 'use'} />
+      </Suspense>
+    )
   if (!user && (wanted || NEEDS_LOGIN.includes(view))) return <Login city={city} place={wanted} />
   // Asked once, right after registering
   if (user && !user.travel) return <TravelForm user={user} isFirst />
@@ -79,6 +90,12 @@ export default function App() {
         <Plan key={trip.id} trip={trip} />
       </Suspense>
     )
+  if (view === '#publish' && isMine(trip))
+    return (
+      <Suspense fallback={<p className="note">Opening your plan</p>}>
+        <Publish key={trip.id} trip={trip} />
+      </Suspense>
+    )
   if (view === '#stay')
     return (
       <Suspense fallback={<p className="note">Opening your stay</p>}>
@@ -89,6 +106,7 @@ export default function App() {
   if (view === '#places') return <ChoosePlaces trip={trip} isVisitor={!user} />
   if (view === '#city') return <CityOpening trip={trip} isVisitor={!user} />
   if (user && view === '#profile') return <Profile user={user} trips={trips} />
+  if (user?.isReviewer && view === '#review') return <Review />
   if (user && view === '#name') return <NameForm user={user} />
   if (user && view === '#travel') return <TravelForm user={user} />
   if (user && view === '#account') return <AccountForm user={user} providers={account.providers} />
@@ -96,7 +114,7 @@ export default function App() {
   return <ChooseCity user={user} isFirst={!activeTrips(trips).length} />
 }
 
-const NEEDS_LOGIN = ['#login', '#trips', '#plan', '#today', '#stay', '#together', '#profile', '#name', '#travel', '#account']
+const NEEDS_LOGIN = ['#login', '#trips', '#plan', '#today', '#stay', '#together', '#publish', '#review', '#profile', '#name', '#travel', '#account']
 
 type TripProps = { trip: Trip; isVisitor: boolean }
 
@@ -175,6 +193,7 @@ function CityOpening({ trip, isVisitor }: TripProps) {
         <PlaceText place={first} />
         {first.photo && <Picture photo={first.photo} />}
       </a>
+      <CityPlans key={trip.city} city={trip.city} />
     </main>
   )
 }

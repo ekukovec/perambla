@@ -57,6 +57,7 @@ async function saveTrip(db: D1Database, user: string, trip: Trip): Promise<boole
     await db.batch([
       db.prepare('UPDATE trip SET invite = NULL WHERE user = ? AND id = ?').bind(user, trip.id),
       db.prepare('DELETE FROM member WHERE owner = ? AND trip = ?').bind(user, trip.id),
+      db.prepare('DELETE FROM published WHERE owner = ? AND trip = ?').bind(user, trip.id),
     ])
   return true
 }

@@ -1,5 +1,7 @@
 import { isTravel } from '../src/travel.ts'
-import { createAuth, hasGoogle, unsent, type Env } from './auth.ts'
+import { createAuth, hasGoogle, isAllowed, unsent, type Env } from './auth.ts'
+import { sendEmail } from './email.ts'
+import { plansOf, publish, readPlans, review, unpublish } from './plans.ts'
 import { invite, join, leave, loadTrips, readInvite, saveTrips, stopInviting } from './trips.ts'
 
 // The app and the marketing page are static files. Only /api/* runs this code.
@@ -10,8 +12,8 @@ const MAX_PHOTO = 60_000
 const auths = new Map<string, ReturnType<typeof createAuth>>()
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    const { origin, pathname } = new URL(request.url)
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const { origin, pathname, searchParams } = new URL(request.url)
     if (!auths.has(origin)) auths.set(origin, createAuth(env, origin))
     const auth = auths.get(origin)!
     if (Number(request.headers.get('content-length')) > MAX_BODY) return fail(413)
@@ -24,6 +26,7 @@ export default {
     if (request.method !== 'GET' && request.headers.get('origin') !== origin) return fail(403)
     const session = await auth.api.getSession({ headers: request.headers })
     const route = `${request.method} ${pathname}`
+    const describe = (user: User) => ({ ...describeUser(user), isReviewer: isReviewer(env, user) })
 
     if (route === 'POST /api/sync') {
       const providers = hasGoogle(env) ? ['google'] : []
@@ -37,6 +40,10 @@ export default {
     }
     // Anyone with the link sees what they're invited to, before they register
     if (route === 'POST /api/invited') return answer(await readInvite(env.DB, ((await read(request)) as Ask)?.invite))
+    if (route === 'GET /api/plans') {
+      const reader = session && { id: session.user.id, isReviewer: isReviewer(env, session.user) }
+      return Response.json({ plans: await readPlans(env.DB, reader, searchParams) })
+    }
     if (!session) return fail(401)
 
     if (/^(POST|DELETE) \/api\/(invite|join|leave)$/.test(route)) {
@@ -47,6 +54,14 @@ export default {
       if (route === 'POST /api/join') return answer(await join(env.DB, me, token))
       if (route === 'POST /api/leave') return answer(await leave(env.DB, me, trip, user ?? me))
     }
+
+    if (route === 'POST /api/plans') {
+      const plan = await publish(env.DB, session.user, await read(request))
+      if (typeof plan === 'object' && plan.status === 'waiting') ctx.waitUntil(tellReviewer(env, origin))
+      return answer(plan)
+    }
+    if (route === 'DELETE /api/plans') return answer(await unpublish(env.DB, session.user.id, await read(request)))
+    if (route === 'POST /api/review') return isReviewer(env, session.user) ? answer(await review(env.DB, await read(request))) : fail(403)
 
     if (route === 'PUT /api/me') {
       const changes = readMe(await read(request))
@@ -61,7 +76,7 @@ export default {
       const { results: logins } = await env.DB.prepare('SELECT providerId, accountId, createdAt FROM account WHERE userId = ?')
         .bind(session.user.id)
         .all()
-      const everything = { account: session.user, logins, trips: await loadTrips(env.DB, session.user.id) }
+      const everything = { account: session.user, logins, trips: await loadTrips(env.DB, session.user.id), published: await plansOf(env.DB, session.user.id) }
       return new Response(JSON.stringify(everything, null, 2), {
         headers: { 'content-type': 'application/json', 'content-disposition': 'attachment; filename="perambla.json"' },
       })
@@ -85,8 +100,21 @@ async function read(request: Request): Promise<unknown> {
   }
 }
 
+/** Who checks new plans before they go online: whoever can log in with the address in REVIEWER. */
+const isReviewer = (env: Env, { email }: User) => !!env.REVIEWER && email === env.REVIEWER.toLowerCase()
+
+/** One email an hour at most, so that the free ones stay for login codes. */
+async function tellReviewer(env: Env, origin: string) {
+  if (!(await isAllowed(env.DB, 'review', 1, 3_600_000))) return
+  await sendEmail(env.RESEND_API_KEY, new URL(origin).hostname === 'localhost', {
+    to: 'support@perambla.com',
+    subject: 'A plan is waiting to be checked',
+    text: `Someone wants to put a plan online. Check it here:\n\n${origin}/app#review`,
+  })
+}
+
 type User = { id: string; email: string; name: string; image?: string | null; travel?: string | null }
-const describe = ({ id, email, name, image, travel }: User) => ({
+const describeUser = ({ id, email, name, image, travel }: User) => ({
   id,
   email,
   name,

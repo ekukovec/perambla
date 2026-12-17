@@ -8,6 +8,8 @@ export type Env = {
   BETTER_AUTH_SECRET: string
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
+  /** The email address of whoever checks the plans people publish */
+  REVIEWER?: string
 }
 
 const DAY = 60 * 60 * 24
@@ -65,7 +67,7 @@ export const createAuth = (env: Env, origin: string) =>
         sendVerificationOTP: async ({ email, otp }, ctx) => {
           // The library only logs an error from here, so note it for index.ts to answer with
           const fail = (status: number) => void (ctx?.request && unsent.set(ctx.request, status))
-          if (!(await mayGetCode(env.DB, email))) return fail(429)
+          if (!(await isAllowed(env.DB, `code|${email}`, CODES_PER_HOUR, 3_600_000))) return fail(429)
           const status = await sendEmail(env.RESEND_API_KEY, new URL(origin).hostname === 'localhost', {
             to: email,
             subject: `${otp} is your Perambla code`,
@@ -82,8 +84,8 @@ const NO_TOKENS = { accessToken: null, refreshToken: null, idToken: null }
 /** Requests for a code that didn't go out, with the status to answer. */
 export const unsent = new WeakMap<Request, number>()
 
-/** Nobody's inbox can be flooded, however many addresses the requests come from. */
-async function mayGetCode(db: D1Database, email: string) {
+/** Nobody's inbox can be flooded, however many addresses the requests come from. `window` is in milliseconds. */
+export async function isAllowed(db: D1Database, key: string, max: number, window: number) {
   const now = Date.now()
   const row = await db
     .prepare(
@@ -93,7 +95,7 @@ async function mayGetCode(db: D1Database, email: string) {
          lastRequest = CASE WHEN lastRequest < ?3 THEN ?2 ELSE lastRequest END
        RETURNING count`,
     )
-    .bind(`code|${email}`, now, now - 3_600_000)
+    .bind(key, now, now - window)
     .first<{ count: number }>()
-  return row!.count <= CODES_PER_HOUR
+  return row!.count <= max
 }

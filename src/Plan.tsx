@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { describeGroup } from './account.ts'
+import { describeGroup, isMine } from './account.ts'
 import { places } from './cities/index.ts'
 import { cityNow, weekday } from './dates.ts'
 import { Map } from './Map.tsx'
@@ -159,6 +159,11 @@ export default function Plan({ trip }: { trip: Trip }) {
           <a className="quiet" href="#together">
             {describeGroup(trip) ?? 'Plan together'}
           </a>
+          {isMine(trip) && kept.length > 0 && (
+            <a className="quiet" href="#publish">
+              Put this plan online
+            </a>
+          )}
           <a className="quiet" href="#trips">
             Your trips
           </a>

@@ -36,7 +36,8 @@ export const formatDay = (date: string) => format({ weekday: 'long', day: 'numer
 export const weekdayIndex = (date: string) => (new Date(date).getUTCDay() + 6) % 7
 
 const WORDS = ['One day', 'Two days', 'Three days', 'Four days', 'Five days', 'Six days', 'Seven days']
-export const lengthInWords = (dates: Dates) => WORDS[countDays(dates) - 1]
+export const daysInWords = (days: number) => WORDS[days - 1]
+export const lengthInWords = (dates: Dates) => daysInWords(countDays(dates))
 
 export const today = () => new Date().toISOString().slice(0, 10)
 

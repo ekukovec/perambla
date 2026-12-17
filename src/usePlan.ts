@@ -4,7 +4,7 @@ import { isPlace } from './cities/index.ts'
 import { addDays, countDays, weekdayIndex } from './dates.ts'
 import { planDays, type Day } from './plan.ts'
 import { travel } from './travel.ts'
-import type { Trip } from './trips.ts'
+import { madeFor, type Trip } from './trips.ts'
 
 /** The plan for the trip: made from the kept places, until it is changed by hand. */
 export function usePlan(trip: Trip) {
@@ -25,11 +25,10 @@ export function usePlan(trip: Trip) {
       })),
     [dayDates, length, start, stops, walk, arrive, depart, hotel],
   )
-  const madeFor = (ids: string[]) => [dates.start, length, ...[...ids].sort()].join(' ')
   const automatic = useMemo(() => planDays(kept, calendar), [kept, calendar])
-  const isEdited = plan?.for === madeFor(kept) && plan.days.length === length && plan.days.flat().every(isPlace)
+  const isEdited = plan?.for === madeFor(dates, kept) && plan.days.length === length && plan.days.flat().every(isPlace)
   const setDays = (days: string[][], keptNow = kept) =>
-    changeTrip(trip, { kept: keptNow, plan: { for: madeFor(keptNow), days } })
+    changeTrip(trip, { kept: keptNow, plan: { for: madeFor(dates, keptNow), days } })
   return { kept, days: isEdited ? plan.days : automatic, dayDates, calendar, setDays }
 }
 
