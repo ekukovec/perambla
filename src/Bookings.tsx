@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { changeTrip, problem, put, syncNow, takeOut, titleOfTrip } from './account.ts'
 import { clock, formatRange, fromField, hasDates, toField, today } from './dates.ts'
-import { isSaved, load, upload } from './files.ts'
+import { isSaved, load, prepare, upload } from './files.ts'
 import { MAX_THINGS, datesOf, type Attached, type Booking, type Trip } from './trips.ts'
 import { describeJourney, journeyTo } from './way.ts'
 
@@ -193,7 +193,7 @@ function Form({ trip, booking, start, onDone }: { trip: Trip; booking?: Booking;
       if (picked && !trip.updated) changeTrip(trip, {})
       // The trip has to be on the server before its files
       if (picked) await syncNow()
-      const file = picked ? await upload(trip, picked) : old
+      const file = picked ? await upload(trip, (await prepare(picked)).body) : old
       const time = fromField(data.get('time'))
       put(trip, 'bookings', {
         id: booking?.id ?? crypto.randomUUID(),

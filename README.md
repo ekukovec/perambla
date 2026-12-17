@@ -41,7 +41,9 @@ Every push to `main` goes live through Cloudflare, using `wrangler.jsonc`.
 - `app.html` and the rest of `src/`: the app. `src/account.ts` holds the login and trips on the device and syncs them,
   and `src/trips.ts` merges what several people changed in the same trip. A trip has one or more cities (`parts`), and
   `src/way.ts` works out what getting from one to the next leaves of the days
-- `worker/`: the server for `/api`, with accounts by [Better Auth](https://better-auth.com). `migrations/` has its tables
+- `src/photos.ts`: finds the place of each photo, from the time and spot the camera wrote in it
+- `worker/`: the server for `/api`, with accounts by [Better Auth](https://better-auth.com). `migrations/` has its tables, and
+  photos and tickets are in an R2 bucket called `perambla`
 - `privacy.html` and `terms.html`: keep these true when the app starts storing something new
 - `public/logo.svg` and `public/favicon.svg`: the logo, and a simpler one for browser tabs
 - `src/base.css`: type and colours they share
@@ -67,7 +69,8 @@ Places, opening hours and photo credits are in `src/cities/`, one file per city.
 - [ ] **Accounts:** register, log in, a profile, and trips on every device
 - [ ] **Better plans, shared plans:** hotel and arrival times, Ljubljana, planning together, public profiles and published plans
 - [x] **Redesign:** tabs, home, a new trip form and a trip overview, any city, several cities in one trip, easier changes to a day, notes, lists, tickets and costs, and following people
-- [ ] **Photos and film:** photos and notes per stop, a trip page and the paid trip film
+- [x] **Photos:** photos matched to their places, and a page to look back on the trip
+- [ ] **Film:** the paid trip film
 - [ ] **Later:** public transport, comments, notifications and prints
 
 ## Decisions

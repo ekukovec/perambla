@@ -1,25 +1,29 @@
 import type { Attached, Trip } from './trips.ts'
 
-// Tickets. The server has them, and every device keeps a copy of the ones for trips that aren't over yet.
+// Tickets and photos. The server has them, and every device keeps a copy of the tickets for trips that aren't over yet.
 
-const urlOf = ({ id }: Attached) => `/api/files/${id}`
+export const urlOf = ({ id }: { id: string }) => `/api/files/${id}`
 const openCache = () => globalThis.caches?.open('files').catch(() => undefined)
 
-/** A photo is drawn again, smaller. That also drops what the camera wrote in the file, such as the place. */
-async function prepare(file: File): Promise<Blob> {
-  if (file.type === 'application/pdf') return file
-  const photo = await createImageBitmap(file)
-  const scale = Math.min(1, 2400 / Math.max(photo.width, photo.height))
+/**
+ * A photo is drawn again, smaller. That also drops what the camera wrote in the file, such as where it was. `shape` is
+ * its width divided by its height. Throws 415 when the browser can't read it.
+ */
+export async function prepare(file: File, size = 2400): Promise<{ body: Blob; shape: number }> {
+  if (file.type === 'application/pdf') return { body: file, shape: 1 }
+  const photo = await createImageBitmap(file).catch(() => {
+    throw 415
+  })
+  const scale = Math.min(1, size / Math.max(photo.width, photo.height))
   const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(photo.width * scale), height: Math.round(photo.height * scale) })
   canvas.getContext('2d')!.drawImage(photo, 0, 0, canvas.width, canvas.height)
-  return new Promise((done, fail) => canvas.toBlob((blob) => (blob ? done(blob) : fail(415)), 'image/jpeg', 0.85))
+  photo.close()
+  const shape = Math.round((canvas.width / canvas.height) * 1000) / 1000
+  return new Promise((done, fail) => canvas.toBlob((blob) => (blob ? done({ body: blob, shape: Math.min(Math.max(shape, 0.1), 10) }) : fail(415)), 'image/jpeg', 0.85))
 }
 
 /** Puts a file on the server. Throws the status when that doesn't work, like send() does. */
-export async function upload(trip: Trip, file: File): Promise<Attached> {
-  const body = await prepare(file).catch(() => {
-    throw 415
-  })
+export async function upload(trip: Trip, body: Blob): Promise<Attached> {
   if (body.size > 4_000_000) throw 413
   const response = await fetch(`/api/files?${new URLSearchParams({ trip: trip.id })}`, { method: 'POST', body }).catch(() => undefined)
   if (!response?.ok) throw response?.status ?? 0

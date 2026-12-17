@@ -47,6 +47,9 @@ export function formatRange(dates: Dates) {
 /** Such as 'May 2027' */
 export const formatMonth = (date: string) => format({ month: 'long', year: 'numeric' }).format(new Date(date))
 
+/** Such as 'May' */
+export const monthOf = (date: string) => format({ month: 'long' }).format(new Date(date))
+
 /** A day of a trip: 'Friday 14', or 'Day 1' while there are no dates */
 export const dayName = (dates: Dates, index: number, weekday: 'long' | 'short' = 'long') => {
   // Days count on from one city to the next

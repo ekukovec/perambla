@@ -1,9 +1,11 @@
 import { betterAuth } from 'better-auth'
 import { emailOTP } from 'better-auth/plugins'
 import { sendEmail } from './email.ts'
+import { removeAll } from './files.ts'
 
 export type Env = {
   DB: D1Database
+  FILES: R2Bucket
   RESEND_API_KEY?: string
   BETTER_AUTH_SECRET: string
   GOOGLE_CLIENT_ID?: string
@@ -31,7 +33,8 @@ export const createAuth = (env: Env, origin: string) =>
     session: { expiresIn: 90 * DAY, updateAge: DAY, freshAge: 0 },
     user: {
       additionalFields: { travel: { type: 'string', required: false, input: false } },
-      deleteUser: { enabled: true },
+      // The database removes everything else along with the user
+      deleteUser: { enabled: true, beforeDelete: ({ id }) => removeAll(env.FILES, `${id}/`) },
     },
     account: { accountLinking: { allowUnlinkingAll: true } }, // an email code always works
     socialProviders: hasGoogle(env)

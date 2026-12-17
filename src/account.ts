@@ -187,7 +187,7 @@ const syncSoon = () => {
   timer = setTimeout(sync, 1000)
 }
 
-const ABOUT_A_TRIP = ['#trip', '#change', '#way', '#places', '#plan', '#today', '#stay', '#together', '#coming', '#publish', '#add', '#notes', '#bookings', '#booking', '#costs', '#cost']
+const ABOUT_A_TRIP = ['#trip', '#change', '#way', '#places', '#plan', '#today', '#stay', '#together', '#coming', '#publish', '#add', '#notes', '#bookings', '#booking', '#costs', '#cost', '#photos', '#photo']
 
 let running: Promise<void> | undefined
 /** Sends what changed here and brings in what changed elsewhere. Without a connection it waits for the next time. */

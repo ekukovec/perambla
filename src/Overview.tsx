@@ -19,7 +19,7 @@ const describePeople = ({ adults, children }: People) =>
 
 /** The whole trip on one page: its cities, their days, and everything that belongs to it. */
 export default function Overview({ trip }: { trip: Trip }) {
-  const { parts, notes, items, bookings, costs } = trip
+  const { parts, notes, items, bookings, costs, photos } = trip
   const isOne = parts.length === 1
   const group = describeGroup(trip)
   const about = [formatRange(datesOf(trip)), trip.people && describePeople(trip.people), group?.replace('With', 'with')]
@@ -81,6 +81,11 @@ export default function Overview({ trip }: { trip: Trip }) {
               </a>
             </li>
           ))}
+          <li>
+            <a href="#photos">
+              Photos<span>{photos?.length}</span>
+            </a>
+          </li>
           <li>
             <a href="#bookings">
               Tickets and bookings<span>{bookings?.length}</span>

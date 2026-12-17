@@ -30,6 +30,8 @@ const Bookings = lazy(() => import('./Bookings.tsx').then(({ Bookings }) => ({ d
 const BookingPage = lazy(() => import('./Bookings.tsx').then(({ BookingPage }) => ({ default: BookingPage })))
 const Costs = lazy(() => import('./Costs.tsx').then(({ Costs }) => ({ default: Costs })))
 const CostPage = lazy(() => import('./Costs.tsx').then(({ CostPage }) => ({ default: CostPage })))
+const Photos = lazy(() => import('./Photos.tsx').then(({ Photos }) => ({ default: Photos })))
+const PhotoPage = lazy(() => import('./Photos.tsx').then(({ PhotoPage }) => ({ default: PhotoPage })))
 const WayForm = lazy(() => import('./WayForm.tsx'))
 
 startSyncing()
@@ -119,6 +121,8 @@ export default function App() {
   if (user && page === '#booking') return inTab('Trips', <BookingPage key={trip.id + part} trip={trip} id={part} />, true)
   if (user && page === '#costs') return inTab('Trips', <Costs key={trip.id} trip={trip} />, true)
   if (user && page === '#cost') return inTab('Trips', <CostPage key={trip.id + part} trip={trip} id={part} />, true)
+  if (user && page === '#photos') return inTab('Trips', <Photos key={trip.id} trip={trip} />, true)
+  if (user && page === '#photo') return inTab('Trips', <PhotoPage key={trip.id} trip={trip} id={part} />, true)
   if (page === '#new') return inTab('Trips', <NewTrip key={part} user={user} start={isCity ? cityOf(part) : undefined} />, true)
   if (page === '#change') return inTab('Trips', <NewTrip key={trip.id + part} user={user} trip={trip} isAdding={part === 'add'} />, true)
   if (page === '#discover') return inTab('Discover', <Discover />)
@@ -138,7 +142,7 @@ export default function App() {
 
 const planOf = (trip: Trip, part: Part, day: number) => <Plan key={`${part.id} ${day}`} trip={trip} part={part} startDay={Math.max(0, (day || 1) - 1)} />
 
-const NEEDS_LOGIN = ['#following', '#login', '#trips', '#plan', '#today', '#stay', '#way', '#together', '#coming', '#publish', '#add', '#notes', '#bookings', '#booking', '#costs', '#cost', '#review', '#profile', '#name', '#travel', '#account']
+const NEEDS_LOGIN = ['#following', '#login', '#trips', '#plan', '#today', '#stay', '#way', '#together', '#coming', '#publish', '#add', '#notes', '#bookings', '#booking', '#costs', '#cost', '#photos', '#photo', '#review', '#profile', '#name', '#travel', '#account']
 
 /** The first page of a city's guide */
 function GuidePage({ city }: { city: Guide }) {

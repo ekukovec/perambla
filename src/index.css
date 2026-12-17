@@ -2918,3 +2918,159 @@ h1 {
 .discover .city-field {
   margin: 16px 0 24px;
 }
+
+/* The trip to look back on */
+
+.story-head {
+  padding: 12px var(--margin) 28px;
+}
+
+.story-head > img {
+  display: block;
+  width: calc(100% + 2 * var(--margin));
+  margin: 8px calc(var(--margin) * -1) 24px;
+  object-fit: cover;
+  background: var(--placeholder);
+}
+
+.story-head > .note {
+  margin-top: 12px;
+}
+
+.add-photos {
+  margin-top: 20px;
+}
+
+.add-photos > * + .button {
+  margin-top: 16px;
+}
+
+.add-photos .button {
+  position: relative;
+  cursor: pointer;
+}
+
+/* All of it is the button, so that it can be reached with a keyboard too */
+.add-photos input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.add-photos .button:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.add-photos .small {
+  margin-top: 12px;
+}
+
+.story .map {
+  height: 250px;
+  min-height: 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.story-photos h2 {
+  padding: 32px var(--margin) 0;
+  color: var(--accent);
+}
+
+/* Large, to the right, two side by side, across, small. A tall one is never across */
+.story-photos ul {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: end;
+  gap: 32px var(--gutter);
+  padding: 32px var(--margin) 48px;
+  list-style: none;
+}
+
+.story-photos li {
+  grid-column: span 2;
+}
+
+.story-photos li:nth-child(6n + 1),
+.story-photos li:nth-child(6n + 5) {
+  grid-column: 1 / span 3;
+}
+
+.story-photos li:nth-child(6n + 2) {
+  grid-column: 2 / span 3;
+}
+
+.story-photos li:nth-child(6n + 3),
+.story-photos li:nth-child(6n) {
+  grid-column: 1 / span 2;
+}
+
+.story-photos li:nth-child(6n + 5):has(.wide) {
+  grid-column: 1 / -1;
+}
+
+.story-photos a {
+  display: block;
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.story-photos img {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  background: var(--placeholder);
+}
+
+.story-photos span {
+  display: block;
+  color: var(--secondary);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.one-photo img {
+  display: block;
+  max-width: 100%;
+  max-height: 75svh;
+  margin-top: 16px;
+  background: var(--placeholder);
+}
+
+.one-photo .field {
+  margin-top: 20px;
+}
+
+@media (min-width: 700px) {
+  .story {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+
+  .story > * {
+    grid-column: 1;
+  }
+
+  .story .map {
+    grid-area: 1 / 2 / -1 / 2;
+    top: var(--top);
+    height: calc(100svh - var(--top));
+    border-top: 0;
+    border-right: 0;
+    border-left: 1px solid var(--hairline);
+  }
+
+  .story-head {
+    padding-top: 24px;
+  }
+
+  .add-photos .button {
+    width: fit-content;
+    padding: 0 40px;
+  }
+}

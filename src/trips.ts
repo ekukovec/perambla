@@ -79,9 +79,15 @@ export type Booking = { id: string; name: string; about?: string; date?: string;
 /** Who paid and who shares it, by the ids of the people. When `settles`, it's someone paying back what they owe */
 export type Cost = { id: string; name: string; cents: number; by: string; for: string[]; settles?: true }
 
+/**
+ * A photo someone took. `id` is also its file. `date` and `time` are from the camera, `time` in minutes after midnight,
+ * and `shape` is its width divided by its height.
+ */
+export type Photo = { id: string; part: string; place?: string; date?: string; time?: number; shape: number; by?: string }
+
 /** Everything on a trip that people add one by one */
-export type Things = { notes: Note[]; items: Item[]; bookings: Booking[]; costs: Cost[] }
-export const MAX_THINGS = { notes: 100, items: 300, bookings: 100, costs: 500 }
+export type Things = { notes: Note[]; items: Item[]; bookings: Booking[]; costs: Cost[]; photos: Photo[] }
+export const MAX_THINGS = { notes: 100, items: 300, bookings: 100, costs: 500, photos: 300 }
 
 /** One city of a trip, with everything that belongs there */
 export type Part = {
@@ -119,6 +125,7 @@ export type Trip = {
   items?: Item[]
   bookings?: Booking[]
   costs?: Cost[]
+  photos?: Photo[]
   /** What the costs are counted in, such as DKK. Euros without one */
   currency?: string
   /** When it last changed, in milliseconds. 0 for a trip nobody has changed yet. */
@@ -227,6 +234,10 @@ const readers: { [K in keyof Things]: (value: Things[K][number]) => Things[K][nu
   costs: ({ id, name, cents, by, for: sharers, settles }) =>
     isId(id) && isName(name) && Number.isInteger(cents) && cents > 0 && cents <= MAX_CENTS && isName(by) && isList(sharers, isName, MAX_PEOPLE) && sharers.length
       ? { id, name, cents, by, for: [...new Set(sharers)], ...(settles === true && { settles }) }
+      : undefined,
+  photos: ({ id, part, place, date, time, shape, by }) =>
+    isId(id) && isId(part) && isNumber(shape, 10) && shape >= 0.1
+      ? { id, part, ...(isId(place) && { place }), ...(isDate(date) && { date }), ...(time !== undefined && isTime(time) && { time }), shape, ...(isName(by) && { by }) }
       : undefined,
 }
 const things = Object.keys(readers) as (keyof Things)[]

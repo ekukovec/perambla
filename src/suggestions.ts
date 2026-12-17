@@ -79,7 +79,7 @@ export function guessVisit(kind: Kind, text: string, isDrink = false): Pick<Adde
   return { stay: kind === 'Do' ? 90 : 45 }
 }
 
-const metresApart = ([a, b]: City['at'], [c, d]: City['at']) => Math.hypot((a - c) * 111_320, (b - d) * 111_320 * Math.cos((a * Math.PI) / 180))
+export const metresApart = ([a, b]: City['at'], [c, d]: City['at']) => Math.hypot((a - c) * 111_320, (b - d) * 111_320 * Math.cos((a * Math.PI) / 180))
 const COMMON = /^(the|and|of|museum|park|castle|church|cafe|restaurant|city|st|saint|square|gallery|bridge|di|de|la|le)$/
 const words = (name: string) => simple(name).split(/\s+/).filter((word) => word.length > 2 && !COMMON.test(word))
 /** Whether two entries are one place under two names */

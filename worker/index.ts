@@ -37,7 +37,7 @@ export default {
       if (!body) return fail(400)
       // A tab can be open from before someone else logged in here, and its trips aren't theirs
       const isTheirs = body.user === session.user.id && Array.isArray(body.trips)
-      const saved = isTheirs ? await saveTrips(env.DB, session.user.id, body.trips as unknown[]) : []
+      const saved = isTheirs ? await saveTrips(env, session.user.id, body.trips as unknown[]) : []
       return Response.json({ user: describe(session.user), trips: await loadTrips(env.DB, session.user.id), saved, providers })
     }
     // Anyone with the link sees what they're invited to, before they register
@@ -63,8 +63,8 @@ export default {
       return answer(await (request.method === 'POST' ? follow : unfollow)(env.DB, session.user.id, who))
     }
 
-    if (route === 'POST /api/files') return answer(await saveFile(env.DB, session.user.id, searchParams.get('trip') ?? '', request))
-    if (route.startsWith('GET /api/files/')) return (await readFile(env.DB, session.user.id, pathname.slice('/api/files/'.length))) ?? fail(404)
+    if (route === 'POST /api/files') return answer(await saveFile(env, session.user.id, searchParams.get('trip') ?? '', request))
+    if (route.startsWith('GET /api/files/')) return (await readFile(env, session.user.id, pathname.slice('/api/files/'.length), request)) ?? fail(404)
 
     if (route === 'POST /api/plans') {
       const plan = await publish(env.DB, session.user, await read(request))
