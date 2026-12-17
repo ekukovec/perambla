@@ -1,6 +1,7 @@
 import { betterAuth } from 'better-auth'
 import { emailOTP } from 'better-auth/plugins'
 import { sendEmail } from './email.ts'
+import { confirmEmail, loginCode, write } from './letters.ts'
 
 export type Env = {
   DB: D1Database
@@ -64,14 +65,13 @@ export const createAuth = (env: Env, origin: string) =>
         expiresIn: CODE_MINUTES * 60,
         storeOTP: 'hashed',
         changeEmail: { enabled: true },
-        sendVerificationOTP: async ({ email, otp }, ctx) => {
+        sendVerificationOTP: async ({ email, otp, type }, ctx) => {
           // The library only logs an error from here, so note it for index.ts to answer with
           const fail = (status: number) => void (ctx?.request && unsent.set(ctx.request, status))
           if (!(await isAllowed(env.DB, `code|${email}`, CODES_PER_HOUR, 3_600_000))) return fail(429)
           const status = await sendEmail(env.RESEND_API_KEY, new URL(origin).hostname === 'localhost', {
             to: email,
-            subject: `${otp} is your Perambla code`,
-            text: `Your code is ${otp}. It works for ${CODE_MINUTES} minutes.\n\nIf you didn’t ask for it, you can ignore this email.`,
+            ...write((type === 'change-email' ? confirmEmail : loginCode)(otp, CODE_MINUTES)),
           })
           if (status) fail(status)
         },

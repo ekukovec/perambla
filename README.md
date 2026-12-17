@@ -42,6 +42,8 @@ Every push to `main` goes live through Cloudflare, using `wrangler.jsonc`.
   and `src/trips.ts` merges what several people changed in the same trip. A trip has one or more cities (`parts`), and
   `src/way.ts` works out what getting from one to the next leaves of the days
 - `worker/`: the server for `/api`, with accounts by [Better Auth](https://better-auth.com). `migrations/` has its tables
+- `worker/letters.ts`: what our emails say and how they look. `node scripts/build_emails.ts` writes them to `emails/`, to
+  look at or to paste into a template at Resend
 - `privacy.html` and `terms.html`: keep these true when the app starts storing something new
 - `public/logo.svg` and `public/favicon.svg`: the logo, and a simpler one for browser tabs
 - `src/base.css`: type and colours they share
