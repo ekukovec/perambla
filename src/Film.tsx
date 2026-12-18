@@ -16,7 +16,24 @@ const MARGIN = 72
 const SANS = '"Schibsted Grotesk Variable", sans-serif'
 const [INK, SECONDARY, WHITE] = ['#15191a', '#5c6466', '#fff']
 
-type Film = { scenes: Scene[]; images: Map<string, HTMLImageElement>; parts: Part[]; title: string; about: string; accents: string[]; isStill: boolean }
+/** Recordings that Musopen put in the public domain, from Wikimedia Commons. Credit isn't needed, but they ask for it */
+const TRACKS = [
+  { id: 'gymnopedie', name: 'Calm piano', credit: 'Music: Satie, Gymnopédie No. 1, from Musopen' },
+  { id: 'nocturne', name: 'Warm piano', credit: 'Music: Chopin, Nocturne Op. 15 No. 1, from Musopen' },
+]
+
+type Film = {
+  scenes: Scene[]
+  images: Map<string, HTMLImageElement>
+  parts: Part[]
+  title: string
+  about: string
+  accents: string[]
+  isStill: boolean
+  /** ponytail: every film is free for now, so each has the mark. Leave it out for those who paid, once they can */
+  isMarked: boolean
+  credit?: string
+}
 
 /** The film of the trip: plays here, and can be saved as a video. */
 export default function FilmPage({ trip }: { trip: Trip }) {
@@ -33,6 +50,22 @@ export default function FilmPage({ trip }: { trip: Trip }) {
   const [state, setState] = useState<'still' | 'playing' | 'saving'>('still')
   const [status, setStatus] = useState('')
   const at = useRef(0)
+  const [track, setTrack] = useState(TRACKS[0].id)
+  const audio = useRef<HTMLAudioElement>(null)
+  // The music goes through here, to be heard and to be recorded with the film
+  const sound = useRef<{ context: AudioContext; gain: GainNode; out: MediaStreamAudioDestinationNode }>(null)
+  const connect = () => {
+    if (!sound.current) {
+      const context = new AudioContext()
+      const [gain, out] = [context.createGain(), context.createMediaStreamDestination()]
+      context.createMediaElementSource(audio.current!).connect(gain)
+      gain.connect(context.destination)
+      gain.connect(out)
+      sound.current = { context, gain, out }
+    }
+    return sound.current
+  }
+  useEffect(() => () => void sound.current?.context.close(), [])
   // Each play has its own number; a new one, a pause or leaving the page stops the one before
   const playing = useRef(0)
   useEffect(() => () => void playing.current++, [])
@@ -58,6 +91,7 @@ export default function FilmPage({ trip }: { trip: Trip }) {
         about: hasDates(dates) ? formatRange(dates) : '',
         accents: parts.map(({ city }) => accentOf(city)),
         isStill: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        isMarked: true,
       }
       draw(canvas.current!.getContext('2d')!, film.current, 0)
       setReady(true)
@@ -70,12 +104,27 @@ export default function FilmPage({ trip }: { trip: Trip }) {
     const context = canvas.current!.getContext('2d')!
     const from = performance.now() - at.current * 1000
     const id = ++playing.current
+    const music = audio.current!
+    if (track) {
+      // Fades out over the last two seconds of the film
+      const { context, gain } = connect()
+      const now = context.currentTime
+      void context.resume()
+      gain.gain.cancelScheduledValues(now)
+      gain.gain.setValueAtTime(1, now)
+      gain.gain.setValueAtTime(1, now + Math.max(total - at.current - 2, 0))
+      gain.gain.linearRampToValueAtTime(0, now + total - at.current)
+      music.currentTime = at.current % (music.duration || Infinity)
+      void music.play().catch(() => {})
+    }
+    const credit = TRACKS.find(({ id }) => id === track)?.credit
     const frame = (now: number) => {
-      if (!film.current || id !== playing.current) return
+      if (!film.current || id !== playing.current) return music.pause()
       at.current = Math.min((now - from) / 1000, total)
-      draw(context, { ...film.current, isStill: film.current.isStill && !recorder }, at.current)
+      draw(context, { ...film.current, credit, isStill: film.current.isStill && !recorder }, at.current)
       if (at.current < total) return void requestAnimationFrame(frame)
       at.current = 0
+      music.pause()
       setState('still')
       recorder?.stop()
     }
@@ -84,9 +133,13 @@ export default function FilmPage({ trip }: { trip: Trip }) {
 
   const save = async () => {
     // ponytail: records while it plays, so it takes as long as the film. Make the frames faster with WebCodecs if people mind
-    const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((type) => MediaRecorder.isTypeSupported(type))
-    if (!type || !canvas.current!.captureStream) return setStatus('This browser can’t save the film. Try it in Chrome or Safari.')
-    const recorder = new MediaRecorder(canvas.current!.captureStream(30), { mimeType: type, videoBitsPerSecond: 8_000_000 })
+    // H.264 plays everywhere. Not every browser can make AAC sound to go with it, so Opus next
+    const types = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1,opus', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
+    const type = types.find((type) => MediaRecorder.isTypeSupported(type))
+    if (!type) return setStatus('This browser can’t save the film. Try it in Chrome or Safari.')
+    const stream = canvas.current!.captureStream(30)
+    if (track) stream.addTrack(connect().out.stream.getAudioTracks()[0])
+    const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8_000_000 })
     const parts: Blob[] = []
     recorder.ondataavailable = ({ data }) => parts.push(data)
     recorder.onstop = async () => {
@@ -132,6 +185,19 @@ export default function FilmPage({ trip }: { trip: Trip }) {
         role="img"
         aria-label={`The film of ${titleOfTrip(trip)}: its photos in the order they were taken, and maps of the way between places`}
       />
+      {/* Not in the page's look; it only plays the music */}
+      <audio ref={audio} src={track ? `/music/${track}.m4a` : undefined} preload="auto" loop />
+      <label className="field">
+        Music
+        <select value={track} disabled={state !== 'still'} onChange={(event) => setTrack(event.target.value)}>
+          {TRACKS.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+          <option value="">No music</option>
+        </select>
+      </label>
       <p className="actions">
         <button
           className="button ink"
@@ -173,6 +239,18 @@ function accentOf(city: string) {
 }
 
 function draw(context: CanvasRenderingContext2D, film: Film, time: number) {
+  drawScene(context, film, time)
+  if (!film.isMarked) return
+  // A small label over everything, where no caption goes
+  context.font = `600 32px ${SANS}`
+  const width = context.measureText('Perambla').width + 40
+  context.fillStyle = INK
+  context.fillRect(W - MARGIN - width, MARGIN, width, 60)
+  context.fillStyle = WHITE
+  context.fillText('Perambla', W - MARGIN - width + 20, MARGIN + 41)
+}
+
+function drawScene(context: CanvasRenderingContext2D, film: Film, time: number) {
   const { scenes, parts } = film
   const scene = scenes.findLast(({ start }) => start <= time) ?? scenes[0]
   const progress = Math.min((time - scene.start) / LENGTH[scene.kind], 1)
@@ -191,7 +269,8 @@ function draw(context: CanvasRenderingContext2D, film: Film, time: number) {
   if (scene.kind === 'end') {
     const y = write(context, film.title, 84, 600, INK, H / 2 - 120)
     write(context, film.about, 40, 400, SECONDARY, y + 20)
-    write(context, 'Planned with Perambla', 40, 600, accent, H - 160)
+    write(context, 'Planned with Perambla', 40, 600, accent, H - 200)
+    if (film.credit) write(context, film.credit, 30, 400, SECONDARY, H - 130)
     return
   }
   if (scene.kind === 'map') return drawMap(context, scene, part.city, progress, accent)

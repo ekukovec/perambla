@@ -65,6 +65,12 @@ A trip keeps a copy of the city and of every place in it that isn’t from a gui
 Places, opening hours and photo credits are in `src/cities/`, one file per city. After adding or moving a place, run
 `uv run scripts/build_map.py ljubljana` to fetch the streets and walking routes again into `src/maps/`. The original screens are in `design/`.
 
+The film's music is in `public/music/`, from recordings that Musopen put in the public domain, found on Wikimedia Commons:
+[Satie, Gymnopédie No. 1](https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg)
+and [Chopin, Nocturne Op. 15 No. 1](https://commons.wikimedia.org/wiki/File:Chopin_-_Nocturne_Op._15_no._1_in_F_major.ogg)
+(CC0, played by Luke Faulkner, without its loud middle part). Any new track needs a licence that allows use in films people
+post, and must not be registered with YouTube's Content ID.
+
 ## Roadmap
 
 - [x] **Prototype:** Copenhagen only, with place cards, picks and an automatic day plan on a map
