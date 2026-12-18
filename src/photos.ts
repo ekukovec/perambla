@@ -116,3 +116,6 @@ export function sortPhotos(photos: Photo[], parts: Part[], plans: Stop[][][]): P
       .map(([, photo]) => photo),
   )
 }
+
+/** A wide photo from the trip itself, for the top of its page and the start of its film */
+export const coverOf = (sorted: Photo[][], parts: Pick<Part, 'dates'>[]) => sorted.flat().find((photo) => photo.shape > 1 && !isAway(photo, parts))

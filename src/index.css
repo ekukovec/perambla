@@ -3113,3 +3113,22 @@ h1 {
 .remember + .small {
   margin: 0 0 16px;
 }
+
+/* The trip film. The canvas is full HD, shown as large as fits */
+.film canvas {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: min(70svh, 860px);
+  aspect-ratio: 9 / 16;
+  margin-top: 16px;
+  background: var(--placeholder);
+}
+
+.story-head > .button {
+  margin-top: 20px;
+}
+
+.film .actions .quiet {
+  white-space: nowrap;
+}

@@ -4,7 +4,7 @@ import { cityOf, placeOf } from './cities/index.ts'
 import { clock, dayName, formatDate, formatRange, hasDates, lengthInWords, monthOf } from './dates.ts'
 import { prepare, upload, urlOf } from './files.ts'
 import { Map } from './Map.tsx'
-import { isAway, matchShot, readShot, sortPhotos } from './photos.ts'
+import { coverOf, isAway, matchShot, readShot, sortPhotos } from './photos.ts'
 import { walkingMinutes } from './plan.ts'
 import { RouteMap } from './RouteMap.tsx'
 import { MAX_THINGS, datesOf, type Part, type Photo, type Trip } from './trips.ts'
@@ -33,7 +33,7 @@ export function Photos({ trip }: { trip: Trip }) {
   // The planner counts minutes, at 75 metres each
   const km = Math.round((plans.flatMap((days, p) => days.map((day, i) => walkingMinutes(day, calendars[p][i]))).reduce((a, b) => a + b, 0) * 75) / 1000)
   const about = [formatRange(dates), places > 0 && count(places, 'place', 'places'), km > 0 && `${km} km on foot`]
-  const first = photos.length > 3 ? sorted.flat().find((photo) => photo.shape > 1 && !isAway(photo, parts)) : undefined
+  const first = photos.length > 3 ? coverOf(sorted, parts) : undefined
   return (
     <main className="story" data-city={parts[0].city}>
       <div className="story-head">
@@ -46,6 +46,11 @@ export function Photos({ trip }: { trip: Trip }) {
           {hasDates(dates) && ` in ${monthOf(dates.start)}`}
         </h1>
         <p className="note">{about.filter(Boolean).join(', ')}</p>
+        {sorted.flat().length >= 3 && (
+          <a className="button" href="#film">
+            Watch your trip film
+          </a>
+        )}
         <AddPhotos trip={trip} match={(shot) => matchShot(shot, parts, plans)} />
       </div>
       {parts.length > 1 ? <RouteMap parts={parts} /> : <Map city={parts[0].city} stops={stops} hotel={parts[0].hotel} />}

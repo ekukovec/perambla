@@ -1,0 +1,295 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { titleOfTrip } from './account.ts'
+import { cityOf, isGuide, placeOf } from './cities/index.ts'
+import { LENGTH, lengthOf, scenesOf, type Scene } from './film.ts'
+import { clock, dayName, formatDate, formatRange, hasDates, lengthInWords, monthOf } from './dates.ts'
+import { urlOf } from './files.ts'
+import { mapOf, pointOf } from './maps.ts'
+import { coverOf, isAway, sortPhotos } from './photos.ts'
+import { legBetween } from './plan.ts'
+import { datesOf, type Part, type Photo, type Trip } from './trips.ts'
+import { useAllPlans } from './usePlan.ts'
+
+// Full HD, tall for phones. The photo above, the words below, as on the page of a book
+const [W, H, TOP] = [1080, 1920, 1480]
+const MARGIN = 72
+const SANS = '"Schibsted Grotesk Variable", sans-serif'
+const [INK, SECONDARY, WHITE] = ['#15191a', '#5c6466', '#fff']
+
+type Film = { scenes: Scene[]; images: Map<string, HTMLImageElement>; parts: Part[]; title: string; about: string; accents: string[]; isStill: boolean }
+
+/** The film of the trip: plays here, and can be saved as a video. */
+export default function FilmPage({ trip }: { trip: Trip }) {
+  const { parts, photos = [] } = trip
+  const { plans } = useAllPlans(trip)
+  const scenes = useMemo(() => {
+    const sorted = sortPhotos(photos, parts, plans)
+    return scenesOf(sorted, parts, coverOf(sorted, parts))
+  }, [photos, parts, plans])
+  const total = lengthOf(scenes)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const film = useRef<Film>(null)
+  const [isReady, setReady] = useState(false)
+  const [state, setState] = useState<'still' | 'playing' | 'saving'>('still')
+  const [status, setStatus] = useState('')
+  const at = useRef(0)
+  // Each play has its own number; a new one, a pause or leaving the page stops the one before
+  const playing = useRef(0)
+  useEffect(() => () => void playing.current++, [])
+
+  useEffect(() => {
+    let isOpen = true
+    const shown = [...new Set(scenes.flatMap(({ photo }) => (photo ? [photo] : [])))]
+    const load = async (photo: Photo) => {
+      const image = new Image()
+      image.src = urlOf(photo)
+      // One that doesn't load stays grey
+      await image.decode().catch(() => {})
+      return [photo.id, image] as const
+    }
+    const dates = datesOf(trip)
+    void Promise.all([document.fonts.load(`600 64px ${SANS}`), document.fonts.load(`400 40px ${SANS}`), ...shown.map(load)]).then(([, , ...images]) => {
+      if (!isOpen) return
+      film.current = {
+        scenes,
+        images: new Map(images),
+        parts,
+        title: `${titleOfTrip(trip)}, ${lengthInWords(dates).toLowerCase()}${hasDates(dates) ? ` in ${monthOf(dates.start)}` : ''}`,
+        about: hasDates(dates) ? formatRange(dates) : '',
+        accents: parts.map(({ city }) => accentOf(city)),
+        isStill: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      }
+      draw(canvas.current!.getContext('2d')!, film.current, 0)
+      setReady(true)
+    })
+    return () => void (isOpen = false)
+  }, [scenes, parts, trip])
+
+  /** Plays from `at`, and records it when `recorder` is given */
+  const play = (recorder?: MediaRecorder) => {
+    const context = canvas.current!.getContext('2d')!
+    const from = performance.now() - at.current * 1000
+    const id = ++playing.current
+    const frame = (now: number) => {
+      if (!film.current || id !== playing.current) return
+      at.current = Math.min((now - from) / 1000, total)
+      draw(context, { ...film.current, isStill: film.current.isStill && !recorder }, at.current)
+      if (at.current < total) return void requestAnimationFrame(frame)
+      at.current = 0
+      setState('still')
+      recorder?.stop()
+    }
+    requestAnimationFrame(frame)
+  }
+
+  const save = async () => {
+    // ponytail: records while it plays, so it takes as long as the film. Make the frames faster with WebCodecs if people mind
+    const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((type) => MediaRecorder.isTypeSupported(type))
+    if (!type || !canvas.current!.captureStream) return setStatus('This browser can’t save the film. Try it in Chrome or Safari.')
+    const recorder = new MediaRecorder(canvas.current!.captureStream(30), { mimeType: type, videoBitsPerSecond: 8_000_000 })
+    const parts: Blob[] = []
+    recorder.ondataavailable = ({ data }) => parts.push(data)
+    recorder.onstop = async () => {
+      const file = new File(parts, `${titleOfTrip(trip)}.${type.startsWith('video/mp4') ? 'mp4' : 'webm'}`, { type: type.split(';')[0] })
+      setStatus('')
+      // On a phone, sharing is how a video gets to the photos or to a friend
+      if (navigator.canShare?.({ files: [file] })) return void navigator.share({ files: [file] }).catch(() => {})
+      const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name })
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
+    }
+    at.current = 0
+    setState('saving')
+    setStatus(`Making your film. It takes ${Math.ceil(total)} seconds. Keep this page open.`)
+    recorder.start(1000)
+    play(recorder)
+  }
+
+  const photoCount = scenes.filter(({ kind }) => kind === 'photo').length
+  if (!photoCount)
+    return (
+      <main className="settings">
+        <a className="back" href="#photos">
+          Photos
+        </a>
+        <h1>Your trip film</h1>
+        <p className="prose">Add photos from the trip first. The film shows them in the order you took them, with the way between places.</p>
+      </main>
+    )
+  return (
+    <main className="settings film" data-city={parts[0].city}>
+      <a className="back" href="#photos">
+        Photos
+      </a>
+      <h1>Your trip film</h1>
+      <p className="note">
+        {Math.round(total)} seconds, {photoCount} {photoCount === 1 ? 'photo' : 'photos'}
+      </p>
+      <canvas
+        ref={canvas}
+        width={W}
+        height={H}
+        role="img"
+        aria-label={`The film of ${titleOfTrip(trip)}: its photos in the order they were taken, and maps of the way between places`}
+      />
+      <p className="actions">
+        <button
+          className="button ink"
+          disabled={!isReady || state === 'saving'}
+          onClick={() => {
+            if (state === 'playing') {
+              playing.current++
+              return setState('still')
+            }
+            setState('playing')
+            play()
+          }}
+        >
+          {state === 'playing' ? 'Pause' : 'Play'}
+        </button>
+        <button
+          className="quiet"
+          disabled={!isReady || state === 'saving'}
+          onClick={() => void save()}
+        >
+          Save the film
+        </button>
+      </p>
+      <p className="note" role="status">
+        {isReady ? status : 'Getting the photos ready'}
+      </p>
+    </main>
+  )
+}
+
+/** The city's colour, as the style sheet has it */
+function accentOf(city: string) {
+  const probe = Object.assign(document.createElement('div'), { hidden: true })
+  probe.dataset.city = city
+  document.body.append(probe)
+  const accent = getComputedStyle(probe).getPropertyValue('--accent').trim()
+  probe.remove()
+  return accent
+}
+
+function draw(context: CanvasRenderingContext2D, film: Film, time: number) {
+  const { scenes, parts } = film
+  const scene = scenes.findLast(({ start }) => start <= time) ?? scenes[0]
+  const progress = Math.min((time - scene.start) / LENGTH[scene.kind], 1)
+  const part = parts[scene.part]
+  const accent = film.accents[scene.part]
+  context.setTransform(1, 0, 0, 1, 0, 0)
+  context.fillStyle = WHITE
+  context.fillRect(0, 0, W, H)
+  if (scene.kind === 'city') {
+    context.fillStyle = accent
+    context.fillRect(0, 0, W, H)
+    write(context, cityOf(part.city).name, 120, 600, WHITE, H / 2)
+    if (hasDates(part.dates)) write(context, formatRange(part.dates), 44, 400, WHITE, H / 2 + 90)
+    return
+  }
+  if (scene.kind === 'end') {
+    const y = write(context, film.title, 84, 600, INK, H / 2 - 120)
+    write(context, film.about, 40, 400, SECONDARY, y + 20)
+    write(context, 'Planned with Perambla', 40, 600, accent, H - 160)
+    return
+  }
+  if (scene.kind === 'map') return drawMap(context, scene, part.city, progress, accent)
+  const { photo } = scene
+  if (photo) drawPhoto(context, film.images.get(photo.id), film.isStill ? 1 : 1 + 0.06 * progress)
+  if (scene.kind === 'title') {
+    const y = write(context, film.title, 72, 600, INK, TOP + 130)
+    write(context, film.about, 40, 400, SECONDARY, y + 10)
+    return
+  }
+  const { place, date, time: minutes } = photo!
+  write(context, (place && placeOf(place)?.name) || cityOf(part.city).name, 64, 600, INK, TOP + 130)
+  const day = date && (isAway(photo!, parts) ? formatDate(date) : dayName({ start: date, end: date }, 0))
+  write(context, [day, day && minutes !== undefined && clock(minutes)].filter(Boolean).join(', '), 40, 400, SECONDARY, TOP + 200)
+}
+
+/** The whole photo area, filled, a little closer each moment */
+function drawPhoto(context: CanvasRenderingContext2D, image: HTMLImageElement | undefined, zoom: number) {
+  context.fillStyle = '#ecefef'
+  context.fillRect(0, 0, W, TOP)
+  if (!image?.naturalWidth) return
+  const ratio = Math.max(W / image.naturalWidth, TOP / image.naturalHeight) * zoom
+  const [w, h] = [image.naturalWidth * ratio, image.naturalHeight * ratio]
+  context.save()
+  context.beginPath()
+  context.rect(0, 0, W, TOP)
+  context.clip()
+  context.drawImage(image, (W - w) / 2, (TOP - h) / 2, w, h)
+  context.restore()
+}
+
+const paths = new Map<string, Record<'water' | 'parks' | 'minor' | 'main', Path2D>>()
+
+/** The city plan, with the walk from one place to the next drawn in */
+function drawMap(context: CanvasRenderingContext2D, { from, photo }: Scene, id: string, progress: number, accent: string) {
+  const to = photo!.place!
+  const city = cityOf(id)
+  const map = mapOf(city.id)
+  const leg = legBetween(from!, to)
+  const [a, b] = [pointOf(from!), pointOf(to)]
+  const route = leg.path.length > 1 ? leg.path : [a, b]
+  const xs = route.map(([x]) => x)
+  const ys = route.map(([, y]) => y)
+  // Metres per pixel: the walk with room around it, and never closer than about 1.4 km across
+  const scale = Math.max((Math.max(...xs) - Math.min(...xs)) / (W - 360), (Math.max(...ys) - Math.min(...ys)) / (TOP - 400), 1400 / W)
+  const [x0, y0] = [(Math.min(...xs) + Math.max(...xs)) / 2 - (W / 2) * scale, (Math.min(...ys) + Math.max(...ys)) / 2 - (TOP / 2) * scale]
+  if (!paths.has(city.id)) paths.set(city.id, { water: new Path2D(map.water), parks: new Path2D(map.parks), minor: new Path2D(map.minor), main: new Path2D(map.main) })
+  const { water, parks, minor, main } = paths.get(city.id)!
+  context.save()
+  context.beginPath()
+  context.rect(0, 0, W, TOP)
+  context.clip()
+  context.setTransform(1 / scale, 0, 0, 1 / scale, -x0 / scale, -y0 / scale)
+  context.fillStyle = '#e6eaea'
+  context.fill(water, isGuide(city.id) ? 'evenodd' : 'nonzero')
+  const line = (path: Path2D, color: string, width: number, dash: number[] = []) => {
+    context.strokeStyle = color
+    context.lineWidth = width * scale
+    context.setLineDash(dash.map((n) => n * scale))
+    context.stroke(path)
+  }
+  line(parks, '#cfd6d6', 2.5, [2.5, 5])
+  if (scale < 5) line(minor, '#dde1e1', 2)
+  line(main, '#c3caca', 3)
+  // The walk, drawn bit by bit in the first three quarters
+  const lengths = route.slice(1).map(([x, y], i) => Math.hypot(x - route[i][0], y - route[i][1]))
+  let left = (lengths.reduce((sum, n) => sum + n, 0) * Math.min(progress / 0.75, 1))
+  context.beginPath()
+  context.moveTo(...route[0])
+  for (const [i, [x, y]] of route.slice(1).entries()) {
+    if (left <= 0) break
+    const part = Math.min(left / lengths[i], 1)
+    context.lineTo(route[i][0] + (x - route[i][0]) * part, route[i][1] + (y - route[i][1]) * part)
+    left -= lengths[i]
+  }
+  context.setLineDash([])
+  context.strokeStyle = accent
+  context.lineWidth = 9 * scale
+  context.lineJoin = context.lineCap = 'round'
+  context.stroke()
+  context.setTransform(1, 0, 0, 1, 0, 0)
+  context.fillStyle = accent
+  for (const [x, y] of progress < 0.75 ? [a] : [a, b]) context.fillRect((x - x0) / scale - 24, (y - y0) / scale - 24, 48, 48)
+  context.restore()
+  write(context, placeOf(to)?.name ?? '', 64, 600, INK, TOP + 130)
+  write(context, `From ${placeOf(from!)?.name}, ${leg.walk + leg.ferry} min${leg.ferry ? '' : ' on foot'}`, 40, 400, SECONDARY, TOP + 200)
+}
+
+/** Left-aligned, on as many lines as it needs. Gives the baseline of the last line */
+function write(context: CanvasRenderingContext2D, text: string, size: number, weight: number, color: string, y: number) {
+  context.font = `${weight} ${size}px ${SANS}`
+  context.fillStyle = color
+  const lines: string[] = []
+  for (const word of text.split(' ')) {
+    const last = lines.at(-1)
+    if (last !== undefined && context.measureText(`${last} ${word}`).width <= W - 2 * MARGIN) lines[lines.length - 1] = `${last} ${word}`
+    else lines.push(word)
+  }
+  lines.forEach((line, i) => context.fillText(line, MARGIN, y + i * size * 1.15))
+  return y + (lines.length - 1) * size * 1.15 + size
+}
