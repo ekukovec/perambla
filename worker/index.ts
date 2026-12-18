@@ -83,7 +83,7 @@ export default {
         .bind(name, image ?? null, travel ?? null, session.user.id)
         .run()
       // A photo someone takes away is gone everywhere. A new one is only shown once it's been checked with a plan
-      if (!image) await env.DB.prepare('UPDATE published SET photo = NULL WHERE owner = ?').bind(session.user.id).run()
+      if (!image) await env.DB.prepare(`UPDATE published SET photo = NULL, next = json_set(next, '$.photo', NULL) WHERE owner = ?`).bind(session.user.id).run()
       return Response.json(describe({ ...session.user, name, image, travel }))
     }
     if (route === 'GET /api/export') {

@@ -32,7 +32,10 @@ export type Published = {
   photo?: string | null
   intro: string
   days: string[][]
+  /** Of the text above, for the maker and whoever checks it */
   status: 'waiting' | 'live' | 'refused'
+  /** The plan as it was last checked is online, whatever the status of a change to it */
+  isOnline: boolean
   updated: number
 }
 export const MAX_INTRO = 300

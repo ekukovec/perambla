@@ -5,34 +5,39 @@ import { MAX_INTRO, isIds, readTrip, type Published } from '../src/trips.ts'
 
 // Plans that people put online. A person checks each new text first; the places can only be ones from our own guides.
 
-type Row = Omit<Published, 'days'> & { days: string }
+type Row = Omit<Published, 'days' | 'isOnline'> & { days: string; isOnline?: number }
 const COLUMNS = 'id, owner AS "by", city, name, intro, days, status, updated'
-const ALL = `${COLUMNS}, photo`
-const readRow = (row: Row): Published => ({ ...row, days: JSON.parse(row.days) })
+const waits = (column: string) => `CASE WHEN next IS NULL THEN ${column} ELSE json_extract(next, '$.${column}') END AS ${column}`
+/** What the maker and whoever checks it see: the changes that wait, if there are any. */
+const OWN = `id, owner AS "by", city, ${waits('name')}, ${waits('intro')}, days, ${waits('status')}, updated, ${waits('photo')}, status = 'live' AS isOnline`
+const readRow = ({ isOnline, ...row }: Row): Published => ({ ...row, days: JSON.parse(row.days), isOnline: !!isOnline || row.status === 'live' })
 
 /** Only live plans, unless it's your own or you're the one who checks them. */
 export async function readPlans(db: D1Database, reader: { id: string; isReviewer: boolean } | null, by: URLSearchParams) {
   const read = (columns: string) => async (where: string, ...values: unknown[]) =>
     (await db.prepare(`SELECT ${columns} FROM published WHERE ${where} LIMIT 20`).bind(...values).all<Row>()).results.map(readRow)
-  const [get, getAll] = [read(COLUMNS), read(ALL)]
+  const [get, getOwn] = [read(COLUMNS), read(OWN)]
   const me = reader?.id ?? ''
   const isReviewer = reader?.isReviewer ? 1 : 0
   const [id, city, maker, trip] = ['id', 'city', 'by', 'trip'].map((key) => by.get(key))
   // ponytail: the newest 20. Add pages, or sort by how often a plan is used, once there are more
-  if (id) return get(`id = ?1 AND (status = 'live' OR owner = ?2 OR ?3)`, id, me, isReviewer)
+  if (id) {
+    const own = await getOwn('id = ?1 AND (owner = ?2 OR ?3)', id, me, isReviewer)
+    return own.length ? own : get(`id = ?1 AND status = 'live'`, id)
+  }
   if (city) return get(`status = 'live' AND city = ?1 ORDER BY updated DESC`, city)
   if (maker) return get(`status = 'live' AND owner = ?1 ORDER BY updated DESC`, maker)
   if (by.has('followed')) return get(`status = 'live' AND owner IN (SELECT followed FROM follow WHERE follower = ?1) ORDER BY updated DESC`, me)
   if (by.has('new')) return get(`status = 'live' ORDER BY updated DESC`)
-  if (trip) return getAll('owner = ?1 AND trip = ?2 AND part = ?3', me, trip, by.get('part') ?? '')
-  return getAll(`status = 'waiting' AND ?1 ORDER BY updated`, isReviewer)
+  if (trip) return getOwn('owner = ?1 AND trip = ?2 AND part = ?3', me, trip, by.get('part') ?? '')
+  return getOwn(`(status = 'waiting' OR json_extract(next, '$.status') = 'waiting') AND ?1 ORDER BY updated`, isReviewer)
 }
 
 /** Everything someone published, for their download. */
 export const plansOf = async (db: D1Database, user: string) =>
-  (await db.prepare(`SELECT ${ALL} FROM published WHERE owner = ?`).bind(user).all<Row>()).results.map(readRow)
+  (await db.prepare(`SELECT ${OWN} FROM published WHERE owner = ?`).bind(user).all<Row>()).results.map(readRow)
 
-/** Puts a plan up to be checked, or updates it. A live one stays online if only its places changed. */
+/** Puts a plan up to be checked, or updates it. A live one stays online: new places show at once, a new text once it's checked. */
 export async function publish(db: D1Database, user: { id: string; name: string; image?: string | null }, value: unknown): Promise<Published | number> {
   const { trip, part, intro, days, withPhoto } = (value ?? {}) as Record<string, unknown>
   const name = user.name.trim().split(/\s+/)[0]
@@ -53,10 +58,13 @@ export async function publish(db: D1Database, user: { id: string; name: string; 
     .prepare(
       `INSERT INTO published (id, owner, trip, city, name, intro, days, updated, part, photo, key) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
        ON CONFLICT (owner, trip, part) DO UPDATE SET
-         status = CASE WHEN status = 'live' AND name = excluded.name AND intro = excluded.intro AND photo IS excluded.photo THEN 'live' ELSE 'waiting' END,
-         city = excluded.city, name = excluded.name, intro = excluded.intro, days = excluded.days, updated = excluded.updated,
-         photo = excluded.photo, key = excluded.key
-       RETURNING ${ALL}`,
+         next = CASE WHEN status = 'live' AND NOT (name = excluded.name AND intro = excluded.intro AND photo IS excluded.photo)
+           THEN json_object('name', excluded.name, 'intro', excluded.intro, 'photo', excluded.photo, 'key', excluded.key, 'status', 'waiting') END,
+         name = iif(status = 'live', name, excluded.name), intro = iif(status = 'live', intro, excluded.intro),
+         photo = iif(status = 'live', photo, excluded.photo), key = iif(status = 'live', key, excluded.key),
+         status = iif(status = 'live', 'live', 'waiting'),
+         city = excluded.city, days = excluded.days, updated = excluded.updated
+       RETURNING ${OWN}`,
     )
     .bind(crypto.randomUUID(), user.id, trip, city, name, text, JSON.stringify(days), Date.now(), part, withPhoto === true && user.image ? user.image : null, simple(name))
     .first<Row>()
@@ -74,9 +82,11 @@ export async function unpublish(db: D1Database, user: string, value: unknown) {
 export async function review(db: D1Database, value: unknown) {
   const { id, updated, isLive } = (value ?? {}) as Record<string, unknown>
   if (typeof id !== 'string' || typeof updated !== 'number' || typeof isLive !== 'boolean') return 400
-  const { meta } = await db
-    .prepare('UPDATE published SET status = ? WHERE id = ? AND updated = ?')
-    .bind(isLive ? 'live' : 'refused', id, updated)
-    .run()
+  // A refused change leaves the plan online as it was
+  const set = isLive
+    ? `status = 'live', next = NULL, name = coalesce(json_extract(next, '$.name'), name), intro = coalesce(json_extract(next, '$.intro'), intro),
+       key = coalesce(json_extract(next, '$.key'), key), photo = iif(next IS NULL, photo, json_extract(next, '$.photo'))`
+    : `status = iif(next IS NULL, 'refused', status), next = json_set(next, '$.status', 'refused')`
+  const { meta } = await db.prepare(`UPDATE published SET ${set} WHERE id = ? AND updated = ?`).bind(id, updated).run()
   return meta.changes ? {} : 409
 }
