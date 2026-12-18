@@ -303,6 +303,8 @@ export function AddPlace({ trip, part }: { trip: Trip; part: Part }) {
   const [found, setFound] = useState<Found[]>()
   const [chosen, setChosen] = useState<Found>()
   const [error, setError] = useState('')
+  // A second tap before the next screen shows would save it twice
+  const isSaved = useRef(false)
   const [isBusy, setBusy] = useState(false)
   const search = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -317,7 +319,8 @@ export function AddPlace({ trip, part }: { trip: Trip; part: Part }) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     const [name, why, kind] = [String(data.get('name')).trim(), String(data.get('why')).trim(), data.get('kind') as Kind]
-    if (!name) return
+    if (!name || isSaved.current) return
+    isSaved.current = true
     const id = `${city.id}-${crypto.randomUUID().slice(0, 13)}`
     learn(city.id, undefined, [{ id, name, kind, at: chosen!.at, why, own: true, ...guessVisit(kind, name) }])
     changePart(trip, part, { kept: [...part.kept, id] })

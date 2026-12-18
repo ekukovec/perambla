@@ -1997,6 +1997,11 @@ h1 {
   margin: 12px 0 24px;
 }
 
+.profile header h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .profile header img,
 .photo img {
   width: 72px;

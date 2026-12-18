@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { problem } from './account.ts'
 import { cityOf, learn } from './cities/index.ts'
 import { dayName, fromField } from './dates.ts'
@@ -18,6 +18,8 @@ export default function AddStop({ trip, part, startDay }: { trip: Trip; part: Pa
   const [found, setFound] = useState<Found[]>()
   const [chosen, setChosen] = useState<Found>()
   const [error, setError] = useState('')
+  // A second tap before the next screen shows would save it twice
+  const isSaved = useRef(false)
   const [isBusy, setBusy] = useState(false)
   const isFull = kept.length >= MAX_KEPT
 
@@ -35,6 +37,8 @@ export default function AddStop({ trip, part, startDay }: { trip: Trip; part: Pa
     if (!name) return
     // An address that was typed but never looked up would be lost without a word
     if (text.trim() && !chosen) return setError('Search for the address and choose one, or leave it empty.')
+    if (isSaved.current) return
+    isSaved.current = true
     const id = `${city.id}-${crypto.randomUUID().slice(0, 13)}`
     learn(city.id, undefined, [{ id, name, kind: 'Do', at: chosen?.at ?? city.at, why: '', stay: Number(data.get('stay')), own: true, ...(!chosen && { anywhere: true }) }])
     const today = { ...calendar[day], ...(time !== undefined && { times: { ...calendar[day].times, [id]: time } }) }

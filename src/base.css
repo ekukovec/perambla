@@ -55,6 +55,8 @@ body {
 h1,
 h2 {
   font-weight: 500;
+  /* A long name without spaces would push the page sideways */
+  overflow-wrap: break-word;
 }
 
 h1 {

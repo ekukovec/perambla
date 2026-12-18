@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { changeTrip, describeGroup, isMine, newPart, newTrip, readTravellers, titleOfTrip, type User } from './account.ts'
 import { Calendar } from './Calendar.tsx'
 import { CityPhoto } from './CityPhoto.tsx'
@@ -133,6 +133,8 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
   const [people, setPeople] = useState(trip?.people ?? { adults: 2, children: 0 })
   const [pace, setPace] = useState<Pace>(trip?.pace ?? usualPace())
   const [error, setError] = useState('')
+  // A second tap before the next screen shows would save it twice
+  const isSaved = useRef(false)
   const { stops } = styleOf({ pace, people }, travel)
   const open = rows.length === 1 ? rows[0] : rows.find(({ id }) => id === opened)
   const canAdd = rows.length < MAX_PARTS && rows.every(({ city }) => city)
@@ -185,6 +187,8 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
     // Or added one
     const others = trip?.parts.filter(({ id }) => !before.some((part) => part.id === id)) ?? []
     if (!parts.length && !others.length) return setError('Someone else took this city out of the trip. Go back to see it now.')
+    if (isSaved.current) return
+    isSaved.current = true
     changeTrip(trip ?? newTrip(chosen[0].city.id), { parts: inOrder([...parts, ...others]), people, pace })
     const isTogether = user && people.adults + people.children > 1
     location.hash = trip ? '#trip' : isTogether ? '#coming' : rows.length > 1 ? '#trip' : '#places'
