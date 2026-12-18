@@ -2918,3 +2918,37 @@ h1 {
 .discover .city-field {
   margin: 16px 0 24px;
 }
+
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 4px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.remember input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  appearance: none;
+  cursor: pointer;
+}
+
+.remember input:checked {
+  background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='m4 9.5 3.2 3L14 5.5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+.remember input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.remember + .small {
+  margin: 0 0 16px;
+}

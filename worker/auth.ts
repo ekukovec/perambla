@@ -1,7 +1,9 @@
 import { betterAuth } from 'better-auth'
+import { createAuthMiddleware } from 'better-auth/api'
+import { setSessionCookie } from 'better-auth/cookies'
 import { emailOTP } from 'better-auth/plugins'
 import { sendEmail } from './email.ts'
-import { confirmEmail, loginCode, write } from './letters.ts'
+import { confirmEmail, loginCode, welcome, write } from './letters.ts'
 
 export type Env = {
   DB: D1Database
@@ -27,9 +29,9 @@ export const createAuth = (env: Env, origin: string) =>
     secret: env.BETTER_AUTH_SECRET,
     database: env.DB,
     telemetry: { enabled: false },
-    // Long, because a trip is planned months ahead and then used offline. Using the app extends it.
-    // Deleting an account asks for confirmation on screen instead of a fresh login.
-    session: { expiresIn: 90 * DAY, updateAge: DAY, freshAge: 0 },
+    // Using the app extends it, so that a trip planned months ahead still opens offline. Deleting an account asks for
+    // confirmation on screen instead of a fresh login.
+    session: { expiresIn: 30 * DAY, updateAge: DAY, freshAge: 0 },
     user: {
       additionalFields: { travel: { type: 'string', required: false, input: false } },
       deleteUser: { enabled: true },
@@ -42,12 +44,25 @@ export const createAuth = (env: Env, origin: string) =>
     disabledPaths: ['/update-user', '/get-access-token', '/refresh-token', '/account-info'],
     // Keep only what we use: no Google photo or tokens, and no IP address or browser with each login
     databaseHooks: {
-      user: { create: { before: async (user) => ({ data: { ...user, name: user.name.slice(0, 60), image: null } }) } },
+      user: {
+        create: {
+          before: async (user) => ({ data: { ...user, name: user.name.slice(0, 60), image: null } }),
+          after: async ({ email }) => void (await sendEmail(env.RESEND_API_KEY, new URL(origin).hostname === 'localhost', { to: email, ...write(welcome()) })),
+        },
+      },
       account: {
         create: { before: async (account) => ({ data: { ...account, ...NO_TOKENS } }) },
         update: { before: async (account) => ({ data: { ...account, ...NO_TOKENS } }) },
       },
       session: { create: { before: async (session) => ({ data: { ...session, ipAddress: '', userAgent: '' } }) } },
+    },
+    // Someone who didn't tick "Keep me logged in" is logged out when the browser closes
+    hooks: {
+      after: createAuthMiddleware(async (ctx) => {
+        const session = ctx.context.newSession
+        const isBrief = ctx.request && new URL(ctx.request.url).searchParams.get('remember') === 'no'
+        if (ctx.path === '/sign-in/email-otp' && session && isBrief) await setSessionCookie(ctx, session, true)
+      }),
     },
     advanced: { ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] } },
     rateLimit: {
