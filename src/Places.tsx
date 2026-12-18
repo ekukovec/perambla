@@ -3,15 +3,20 @@ import { changePart, problem, remember, titleOfTrip } from './account.ts'
 import { cityOf, cityWith, isPlace, learn, placeOf } from './cities/index.ts'
 import { findHotel, type Found } from './hotel.ts'
 import { areaAt, isOnMap, loadStreets, mapOf, namesIn, pointOf, toPoint } from './maps.ts'
-import { kinds, type City, type Kind, type Place } from './places.ts'
+import { kinds, type City, type Guide, type Kind, type Place } from './places.ts'
 import { findPictures, guessVisit, suggestPlaces, type Picture, type Suggestion } from './suggestions.ts'
 import { simple } from './towns.ts'
-import { MAX_KEPT, type Part, type Trip } from './trips.ts'
+import { MAX_KEPT, type Part, type Point, type Trip } from './trips.ts'
 
 type Props = { trip: Trip; part: Part; isVisitor: boolean }
 type Filter = Kind | 'All'
 
-const areaOf = (place: Place) => place.anywhere ? 'Your own stop' : place.area || areaAt(cityWith(place.id).id, pointOf(place.id))
+function areaOf(place: Place) {
+  if (place.anywhere) return 'Your own stop'
+  const area = place.area || areaAt(cityWith(place.id).id, pointOf(place.id))
+  // A suggestion called 'Old Town' in the old town
+  return simple(area) === simple(place.name) ? '' : area
+}
 const describe = (place: Place) => [place.kind, areaOf(place)].filter(Boolean).join(' · ')
 
 /** What's in a city, as a list and on the map: our guide if there is one, then what others wrote about and whatever was added. */
@@ -177,6 +182,7 @@ function findNames(city: City, wanted: string, shown: Place[]): Place[] {
 }
 
 const SCALES = [9, 5, 2.5] // metres a pixel
+const ROOM = 64 // pixels round the guide's places: room for their markers, and none under the zoom buttons
 
 type MapProps = { city: City; places: Place[]; kept: string[]; selected?: string; onSelect: (id: string) => void }
 
@@ -184,19 +190,41 @@ type MapProps = { city: City; places: Place[]; kept: string[]; selected?: string
 function PlaceMap({ city, places, kept, selected, onSelect }: MapProps) {
   const map = mapOf(city.id)
   const [zoom, setZoom] = useState(1)
-  const scale = SCALES[zoom]
+  // Furthest out, as far as it takes to see all of the guide at once
+  const [far, setFar] = useState(SCALES[0])
+  const scale = zoom ? SCALES[zoom] : far
   const box = useRef<HTMLDivElement>(null)
-  const centre = useRef(toPoint(map, city.at))
+  // Until the map has a size, there's no first view yet
+  const centre = useRef<Point>(undefined)
   useLayoutEffect(() => {
     const { current } = box
     if (!current) return
-    const show = () => current.scrollTo(centre.current[0] / scale - current.clientWidth / 2, centre.current[1] / scale - current.clientHeight / 2)
+    const show = () => {
+      const { clientWidth, clientHeight } = current
+      if (!clientWidth) return
+      if (!centre.current) {
+        // The first view has every place of the guide on it, as close as they fit
+        const points = city.places.filter(({ layout }) => layout).map(({ id }) => pointOf(id))
+        if (!points.length) points.push(toPoint(map, city.at))
+        const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)]
+        const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+        centre.current = [(left + right) / 2, (top + bottom) / 2]
+        if (points.length > 1) {
+          const needed = Math.max((right - left) / (clientWidth - 2 * ROOM), (bottom - top) / (clientHeight - 2 * ROOM))
+          const fits = SCALES.findLastIndex((one) => one >= needed)
+          if (fits < 0) setFar(needed)
+          // Then this runs again, at that scale
+          if (fits !== zoom) return setZoom(Math.max(fits, 0))
+        }
+      }
+      current.scrollTo(centre.current[0] / scale - clientWidth / 2, centre.current[1] / scale - clientHeight / 2)
+    }
     show()
     // On a phone it has no size until it's opened
     const observer = new ResizeObserver(show)
     observer.observe(current)
     return () => observer.disconnect()
-  }, [scale])
+  }, [scale, zoom, city, map])
   const remember = () => {
     const { scrollLeft, scrollTop, clientWidth, clientHeight } = box.current!
     if (clientWidth) centre.current = [(scrollLeft + clientWidth / 2) * scale, (scrollTop + clientHeight / 2) * scale]
@@ -262,7 +290,9 @@ export const MapCredit = ({ city }: { city: City }) => (
 )
 
 function Credits({ city, isSuggesting, pictures }: { city: City; isSuggesting: boolean; pictures: Picture[] }) {
-  const photos = city.places.flatMap(({ photo }) => photo ?? [])
+  // The guide's large photo on its first page, its photo in the list of guides, then one for each place. Each once
+  const all = [...('hero' in city ? [(city as Guide).hero] : []), ...(city.photo ? [city.photo] : []), ...city.places.flatMap(({ photo }) => photo ?? [])]
+  const photos = all.filter((photo, i) => all.findIndex(({ source }) => source === photo.source) === i)
   return (
     <details className="credits">
       <summary>Photo and map credits</summary>

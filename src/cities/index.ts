@@ -1,9 +1,12 @@
 import type { Added, City, Guide, Hours, Place, Town } from '../places.ts'
 import { copenhagen } from './copenhagen.ts'
+import { izola } from './izola.ts'
+import { koper } from './koper.ts'
 import { ljubljana } from './ljubljana.ts'
+import { piran } from './piran.ts'
 
 /** The cities with a guide */
-export const cities: Guide[] = [copenhagen, ljubljana]
+export const cities: Guide[] = [copenhagen, ljubljana, piran, izola, koper]
 
 // Any other city, and the places in it, come from someone's trip or from a search. They're kept here while the app is
 // open, so that an id is enough to find one. The ids of places never repeat, also not between cities.

@@ -53,7 +53,7 @@ export function CityField({ onChoose, isForPeople }: { onChoose: (city: City) =>
                 {city.name}, {city.country}
                 <small>Perambla guide</small>
               </span>
-              <img src={city.photo.src} alt="" />
+              <img src={`/photos/${city.photo.file}`} alt="" />
             </button>
           </li>
         ))}

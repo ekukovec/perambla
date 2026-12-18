@@ -1,5 +1,5 @@
 import { cityOf, learn } from './cities/index.ts'
-import type { Added, City, Kind } from './places.ts'
+import type { Added, City, Kind, Place } from './places.ts'
 import { AROUND, isOnMap, mapOf, toPoint } from './maps.ts'
 import { simple } from './towns.ts'
 
@@ -86,6 +86,18 @@ const words = (name: string) => simple(name).split(/\s+/).filter((word) => word.
 export const isSame = (a: { name: string; at: City['at'] }, b: { name: string; at: City['at'] }) =>
   metresApart(a.at, b.at) < 250 && (simple(a.name) === simple(b.name) || words(a.name).some((word) => words(b.name).includes(word)))
 
+/**
+ * Whether a suggestion is already in our guide: the same place, or a sight right where one of ours is, under a name in
+ * another language or of a part of it, such as 'Rundetårn' for Round Tower or 'Lighthouse' for Punta. Places to eat
+ * often are next door to each other, so they need a name in common.
+ * ponytail: names and distance only. Da Ponte Fountain on Prešeren Square or the palace the Regional Museum is in get
+ * through. Give a guide place the Wikidata ids of what it covers once that matters.
+ */
+const isOurs = (ours: Place, place: Pick<Suggestion, 'name' | 'at' | 'kind'>) =>
+  !!ours.layout &&
+  // Without the 's, 'St George’s Church' shares 'george' with 'Church of St. George'
+  (isSame({ name: ours.name.replace(/['’]s\b/g, ''), at: ours.at }, place) || (ours.kind !== 'Eat' && place.kind !== 'Eat' && metresApart(ours.at, place.at) < 15))
+
 /** Wikidata writes 'church in Trieste, Italy' */
 const sentence = (text: string) => text && `${text[0].toUpperCase()}${shorten(text.slice(1)).replace(/[.…]$/, '')}.`
 
@@ -108,7 +120,7 @@ export function combine(city: City, listings: Listing[], known: Known[]): Sugges
     .filter((one) => !used.has(one) && !listings.some((listing) => isSame(listing, one)))
     .map(({ id, name, at, text, types, links, image }) => ({ score: links, id: idOf({ name, at }, id), name: name.slice(0, 100), kind: 'See' as Kind, at, why: sentence(text), ...guessVisit('See', `${name} ${types}`), ...(image && { image }) }))
   const all = [...scored, ...others]
-    .filter((place, i, list) => list.findIndex(({ id }) => id === place.id) === i && !city.places.some((ours) => ours.layout && isSame(ours, place)))
+    .filter((place, i, list) => list.findIndex(({ id }) => id === place.id) === i && !city.places.some((ours) => isOurs(ours, place)))
     .sort((a, b) => b.score - a.score)
   const sightseeing = all.filter(({ kind }) => kind !== 'Eat').slice(0, 60)
   const food = all.filter(({ kind }) => kind === 'Eat').slice(0, 30)

@@ -68,15 +68,19 @@ export default function App() {
   // '#places/ljubljana', from the marketing page, opens that city. '#keep/round-tower' is where a visitor lands after
   // tapping Keep. Once logged in, it does just that
   const [page, part = ''] = view.split('/')
-  const isCity = cityOf(part).id === part
+  // Town ids are lower case, also when someone types '#city/Piran'
+  const asked = part.toLowerCase()
+  const isCity = cityOf(asked).id === asked
+  // A town we have no guide for, and that's in none of their trips. It shouldn't open some other city instead
+  const isUnknown = ['#places', '#city'].includes(page) && !!part && !isCity
   const wanted = page === '#keep' ? placeOf(part) : undefined
   const city = wanted ? cityWith(wanted.id) : cityOf(here.city)
   useEffect(() => {
-    if (page === '#places' && part) {
-      if (isCity) openCity(part, date)
-      location.replace('#places')
-    } else if (here.city !== city.id) openCity(city.id, date) // then this runs again, with the right trip
-  }, [page, part, isCity, city.id, here.city, date])
+    // The town stays in the address, so that a copied link opens the same town
+    if (page === '#places' && isCity) {
+      if (here.city !== asked) openCity(asked, date)
+    } else if (!isUnknown && here.city !== city.id) openCity(city.id, date) // then this runs again, with the right trip
+  }, [page, asked, isCity, isUnknown, city.id, here.city, date])
   useEffect(() => {
     if (!user || here.city !== city.id) return
     // Logging in with Google leaves the app, so Login.tsx noted which view to come back to
@@ -89,12 +93,12 @@ export default function App() {
     else if (back) location.replace(back)
   }, [user, wanted, page, trip, here, city.id])
 
-  const guide = cities.find(({ id }) => id === (isCity ? part : city.id))
+  const guide = cities.find(({ id }) => id === (isCity ? asked : city.id))
 
   // Each city has its own colour
   const isHome = ['', '#home'].includes(page)
   const isToday = page === '#today' || (user && during && isHome)
-  const onScreen = isToday && during ? during.part.city : page === '#city' && isCity ? part : city.id
+  const onScreen = isToday && during ? during.part.city : page === '#city' && isCity ? asked : city.id
   useEffect(() => void (document.documentElement.dataset.city = onScreen), [onScreen])
 
   const inTab = (tab: Tab, screen: ReactNode, isInside = false) => (
@@ -121,7 +125,19 @@ export default function App() {
   if (page === '#stay') return inTab('Trips', <Stay key={here.id} trip={trip} part={here} />, true)
   if (page === '#publish' && isMine(trip)) return inTab('Trips', <Publish key={here.id} trip={trip} part={here} />, true)
   if (page === '#way' && trip.parts[0] !== here) return inTab('Trips', <WayForm key={here.id} trip={trip} part={here} />, true)
-  if (page === '#places') return inTab('Trips', <Places key={here.id} trip={trip} part={here} isVisitor={!user} />, true)
+  if (isUnknown)
+    return inTab(
+      'Discover',
+      <main className="settings join gone">
+        <h1>We don’t have a guide for that town.</h1>
+        <a className="button ink" href="#discover">
+          Back to Discover
+        </a>
+      </main>,
+      true,
+    )
+  // Looking at a guide belongs with Discover. The places of a real trip belong with that trip
+  if (page === '#places') return inTab(trip.updated > 0 ? 'Trips' : 'Discover', <Places key={here.id} trip={trip} part={here} isVisitor={!user} />, true)
   if (page === '#add' && part) return inTab('Trips', <AddStop key={here.id} trip={trip} part={here} startDay={Number(part) - 1 || 0} />, true)
   if (page === '#add') return inTab('Trips', <AddPlace key={here.id} trip={trip} part={here} />, true)
   if (user && page === '#notes') return inTab('Trips', <Notes key={trip.id} trip={trip} atLists={part === 'lists'} />, true)
@@ -132,7 +148,7 @@ export default function App() {
   if (user && page === '#photos') return inTab('Trips', <Photos key={trip.id} trip={trip} />, true)
   if (user && page === '#film') return inTab('Trips', <FilmPage key={trip.id} trip={trip} />, true)
   if (user && page === '#photo') return inTab('Trips', <PhotoPage key={trip.id} trip={trip} id={part} />, true)
-  if (page === '#new') return inTab('Trips', <NewTrip key={part} user={user} start={isCity ? cityOf(part) : undefined} />, true)
+  if (page === '#new') return inTab('Trips', <NewTrip key={part} user={user} start={isCity ? cityOf(asked) : undefined} />, true)
   if (page === '#change') return inTab('Trips', <NewTrip key={trip.id + part} user={user} trip={trip} isAdding={part === 'add'} />, true)
   if (page === '#discover') return inTab('Discover', <Discover />)
   if (page === '#city') return inTab('Discover', <GuidePage city={guide ?? cities[0]} />, true)

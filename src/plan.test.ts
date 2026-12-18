@@ -31,6 +31,8 @@ test('every city is complete, and no id is used twice', () => {
       if (photo) assert.ok(existsSync(`public/photos/${photo.file}`), photo.file)
     }
     assert.ok(city.places[0].photo) // the opening screen shows it
+    // The photo on the list of guides and the large one on the first page, with their credits
+    for (const { file, source } of [city.photo, city.hero]) assert.ok(existsSync(`public/photos/${file}`) && source.startsWith('https://'), file)
   }
 })
 
@@ -118,7 +120,10 @@ test('the pace and children count', () => {
 test('a plan for many places is nearly as good as trying everything', () => {
   const calendar = [FRI, SAT, SUN].map((day) => ({ ...day, stops: 5 }))
   const minutes = (days: string[][]) => days.reduce((sum, ids, d) => sum + walkingMinutes(schedule(ids, calendar[d]), calendar[d]), 0)
-  for (const { places } of cities) {
+  // Two places 2 km out from the other eight, as Škocjanski zatok is from Koper: no single move gives them a day of their own
+  const out = (i: number): [number, number] => (i < 2 ? [45.5 + i * 0.001, 13.725] : [45.5 + (i % 3) * 0.002, 13.7 + Math.floor(i / 3) * 0.003])
+  learn('g2', { name: 'Town', country: 'Slovenia', at: [45.5, 13.7], zone: 'Europe/Ljubljana' }, Array.from({ length: 10 }, (_, i) => ({ id: `g2-${i}`, name: `${i}`, kind: 'See' as const, at: out(i), why: '', stay: 45 })))
+  for (const { places } of [...cities, cityOf('g2')]) {
     const ids = places.slice(0, 12).map((place) => place.id)
     const [best, quick] = [planDays(ids, calendar), improveStepByStep(ids, calendar)]
     assert.deepEqual(quick.flat().sort(), [...ids].sort())

@@ -23,6 +23,24 @@
   --tint: #f6ebe9;
 }
 
+[data-city='piran'] {
+  --accent: #1d5f8a; /* the sea on three sides */
+  --accent-dark: #184e71;
+  --tint: #e8eff3;
+}
+
+[data-city='izola'] {
+  --accent: #5a6b2a; /* the olive groves above the bay */
+  --accent-dark: #4a5822;
+  --tint: #eef0ea;
+}
+
+[data-city='koper'] {
+  --accent: #8a5a14; /* the Istrian stone of the Praetorian Palace */
+  --accent-dark: #714a10;
+  --tint: #f3eee8;
+}
+
 :root {
   --ink: #15191a;
   --secondary: #5c6466;

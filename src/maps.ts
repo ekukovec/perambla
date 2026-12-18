@@ -1,6 +1,9 @@
 import { cityOf, cityWith, isGuide, placeOf } from './cities/index.ts'
 import copenhagen from './maps/copenhagen.json' with { type: 'json' }
+import izola from './maps/izola.json' with { type: 'json' }
+import koper from './maps/koper.json' with { type: 'json' }
 import ljubljana from './maps/ljubljana.json' with { type: 'json' }
+import piran from './maps/piran.json' with { type: 'json' }
 import type { City } from './places.ts'
 import { fetchTiles, readTiles, type Named, type Streets } from './streets.ts'
 import type { Leg, Point } from './trips.ts'
@@ -18,7 +21,7 @@ export type CityMap = {
   walks: Record<string, Leg>
 }
 
-const maps = new Map(Object.entries({ copenhagen, ljubljana } as unknown as Record<string, CityMap>))
+const maps = new Map(Object.entries({ copenhagen, ljubljana, piran, izola, koper } as unknown as Record<string, CityMap>))
 const streets = new Map<string, Streets>()
 
 /** An empty map around the centre, until the streets are there */
@@ -54,13 +57,19 @@ export const namesIn = (id: string): Named[] => streets.get(id)?.names ?? []
 export const AROUND = 9000
 export const isOnMap = ({ size }: CityMap, point: Point) => point.every((value, axis) => value >= 0 && value <= size[axis])
 
-/** The neighbourhood something is in, if the map has names for them, or how far out it is */
+/** The area of the nearest place in our guide, the neighbourhood if the map has names for them, or how far out it is */
 export function areaAt(id: string, [x, y]: Point) {
   const map = mapOf(id)
   if (!isOnMap(map, [x, y])) {
     const centre = toPoint(map, cityOf(id).at)
     return `${Math.round(Math.hypot(x - centre[0], y - centre[1]) / 1000)} km out`
   }
+  // Our guide's own words, such as 'Old Town', read better than the name of a district on the map
+  const ours = cityOf(id)
+    .places.filter(({ layout, area }) => layout && area)
+    .map(({ area, at }) => ({ area, off: Math.hypot(...toPoint(map, at).map((value, axis) => value - [x, y][axis])) }))
+    .sort((a, b) => a.off - b.off)[0]
+  if (ours?.off < 250) return ours.area
   const near = map.labels
     .map(([name, lx, ly]) => ({ name, off: Math.hypot(lx - x, ly - y) }))
     .sort((a, b) => a.off - b.off)[0]

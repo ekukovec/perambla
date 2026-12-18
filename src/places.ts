@@ -3,9 +3,11 @@ export type Kind = (typeof kinds)[number]
 
 export type Hours = [open: number, close: number] | null
 
+const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
+
 /** Opening hours from Monday to Sunday. 7.5 means 7:30, null means closed. */
-export const week = (usual: Hours, except: Partial<Record<'mon' | 'thu' | 'fri' | 'sat' | 'sun', Hours>> = {}): Hours[] =>
-  (['mon', '', '', 'thu', 'fri', 'sat', 'sun'] as const).map((day) => (day && day in except ? except[day] ?? null : usual))
+export const week = (usual: Hours, except: Partial<Record<(typeof DAYS)[number], Hours>> = {}): Hours[] =>
+  DAYS.map((day) => (day in except ? except[day] ?? null : usual))
 
 export type Photo = {
   file: string
@@ -73,11 +75,11 @@ export type City = {
   /** Its time zone, such as 'Europe/Ljubljana' */
   zone: string
   /** Without a guide, the street map takes the place of a photo */
-  photo?: Pick<Photo, 'alt'> & { src: string }
+  photo?: Omit<Photo, 'focus'>
   places: Place[]
   cafes: Cafe[]
   town?: Town
 }
 
 /** A city we wrote about ourselves */
-export type Guide = City & { why: string; photo: Pick<Photo, 'alt'> & { src: string }; hero: Photo }
+export type Guide = City & { why: string; photo: Omit<Photo, 'focus'>; hero: Photo }

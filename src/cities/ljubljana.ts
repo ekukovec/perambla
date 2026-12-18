@@ -7,7 +7,15 @@ export const ljubljana: Guide = {
   at: [46.051, 14.506],
   zone: 'Europe/Ljubljana',
   why: 'Riverside bridges, morning markets and quiet stone lanes.',
-  photo: { src: '/photos/ljubljana.webp', alt: 'An empty cobbled street between old town houses in Ljubljana' },
+  photo: {
+    file: 'ljubljana.webp',
+    alt: 'An empty cobbled street between old town houses in Ljubljana',
+    title: 'An empty street in the old town center of Ljubljana, Slovenia during the Covid-19 lockdown in March 2020',
+    author: 'Bob Ramsak',
+    licence: 'CC BY-SA 4.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
+    source: 'https://commons.wikimedia.org/wiki/File:An_empty_street_in_the_old_town_center_of_Ljubljana,_Slovenia_during_the_Covid-19_lockdown_in_March_2020.jpg',
+  },
   hero: {
     file: 'lj-hero.webp',
     alt: 'The Ljubljanica between green banks and old houses, with the red Franciscan church behind',

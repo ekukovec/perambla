@@ -23,7 +23,7 @@ export default function PublishedPlan({ id, user, isUsing }: { id: string; user:
 
   if (!plan)
     return (
-      <main className="settings join">
+      <main className="settings join gone">
         <h1>{failed ? 'Nothing to see here' : 'Opening the plan'}</h1>
         <p className="prose" role="status">
           {failed}

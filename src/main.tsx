@@ -2,14 +2,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import NewVersion from './NewVersion.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <NewVersion />
     <App />
   </StrictMode>,
 )
-
-// Only in the built app: while developing, saved files would hide your changes
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js', { scope: '/app' }).catch((error) => console.warn('Not saved offline:', error))
-}

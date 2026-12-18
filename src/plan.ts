@@ -217,8 +217,8 @@ function tryEverySplit(ids: string[], calendar: Day[]): string[][] {
 }
 
 /**
- * A good plan for many places: each goes where it costs the least, and then single places move or trade days for as
- * long as that helps.
+ * A good plan for many places: each goes where it costs the least, and then single places move, trade days or get a day
+ * of their own for as long as that helps.
  */
 export function improveStepByStep(ids: string[], calendar: Day[]): string[][] {
   const days: string[][] = calendar.map(() => [])
@@ -266,8 +266,26 @@ export function improveStepByStep(ids: string[], calendar: Day[]): string[][] {
         }
     return isBetter
   }
+  // A place far from the others can end up on a day that no single move or trade empties: try it on a day of its own,
+  // with the rest of that day put back where they fit best
+  const alone = () => {
+    const count = days.flat().length
+    const total = () => days.reduce((sum, _, day) => sum + costOf(day), 0)
+    for (let a = 0; a < days.length; a++)
+      for (const id of days[a]) {
+        const [before, was] = [[...days], total()]
+        days[a] = [id]
+        fill()
+        // One that didn't fit before may fit now, which is better at any cost
+        const placed = days.flat().length
+        if (placed > count || (placed === count && total() < was - 0.01)) return true
+        days.splice(0, days.length, ...before)
+      }
+    return false
+  }
   fill()
-  for (let round = 0; round < 4 && improve(); round++) fill()
+  // Both kinds of step every round, as on a long trip single moves keep helping for all four rounds
+  for (let round = 0; round < 4 && [improve(), alone()].includes(true); round++) fill()
   return days.map((list, day) => plan(list, day).ids)
 }
 

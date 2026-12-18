@@ -2,7 +2,8 @@
 
 // Saves the whole app on the first visit and answers from that copy, so it opens without a connection.
 // A new version downloads in the background and takes over once every open tab is closed,
-// which keeps an open page from losing files it still needs.
+// which keeps an open page from losing files it still needs. Or sooner, when someone taps Reload on the line
+// the app shows for it (src/main.tsx): then every open page loads again with the new files.
 
 self.addEventListener('install', (event) => {
   const requests = FILES.map((file) => new Request(file, { cache: 'reload' }))
@@ -27,4 +28,8 @@ self.addEventListener('fetch', (event) => {
   // Servers may send "Vary: Origin", which would stop scripts and fonts matching their saved copy
   const saved = caches.match(isPage ? '/app' : request, { ignoreVary: true })
   event.respondWith(saved.then((response) => response ?? fetch(request)))
+})
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'update') self.skipWaiting()
 })

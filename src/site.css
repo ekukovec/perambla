@@ -500,3 +500,10 @@ main > section:not(.lead) {
     scroll-behavior: auto;
   }
 }
+
+/* One card for the coast, with a guide for each town */
+.coast-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}

@@ -8,8 +8,13 @@ export const copenhagen: Guide = {
   zone: 'Europe/Copenhagen',
   why: 'Bakeries, harbour swims and a tower with no stairs.',
   photo: {
-    src: '/photos/islands-brygge.webp',
+    file: 'islands-brygge.webp',
     alt: 'Swimmers on the harbour bath’s wooden diving tower, one of them mid-dive',
+    title: 'Nyhavn Canal in 2019.21',
+    author: 'CAPTAIN RAJU',
+    licence: 'CC BY-SA 4.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Nyhavn_Canal_in_2019.21.jpg',
   },
   hero: {
     file: 'hero.webp',

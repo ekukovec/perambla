@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import type { Kind } from './places.ts'
 import { network } from './streets.ts'
 import { combine, guessVisit, readListings, shorten } from './suggestions.ts'
 import { searchTowns, simple } from './towns.ts'
@@ -39,6 +40,12 @@ test('two sources become one list, the best known first', () => {
   const [listing] = readListings('{{see|name=Cattedrale di San Giusto Martire|lat=45.6501|long=13.77|content=Old mosaics.}}')
   const places = combine(city, [listing], [known('Q1', 'San Giusto Martire', 'cathedral', 20), known('Q2', 'Serbian church', 'church building', 9, 0.01), known('Q3', 'University', 'university', 90), known('Q4', 'Castle', 'castle', 99, 0.02)])
   assert.deepEqual(places.map(({ id, why }) => [id, why]), [['g1-q4', 'Church in Trieste.'], ['g1-q1', 'Old mosaics.'], ['g1-q2', 'Church in Trieste.']])
+  // What our guide has already, under another name or one in another language, isn't suggested again. A bar next door is
+  const ours = (name: string, kind: Kind, off: number) => ({ id: name, name, area: '', kind, layout: 'left' as const, at: [45.65 + off, 13.77] as [number, number], why: '', hours: [], stay: 30 })
+  const guide = { ...city, places: [ours('St George’s Church', 'See', 0), ours('Punta', 'Do', 0.01), ours('Dvorni bar', 'Eat', 0.02)] }
+  const listed = readListings(`{{see|name=Church of St. George|lat=45.6502|long=13.77}} {{see|name=Lighthouse|lat=45.6601|long=13.77}}
+    {{eat|name=Ljubljanski Dvor|lat=45.6701|long=13.77}} {{see|name=Bell tower|lat=45.6504|long=13.77}}`)
+  assert.deepEqual(combine(guide, listed, []).map(({ name }) => name), ['Bell tower', 'Ljubljanski Dvor'])
   assert.deepEqual(guessVisit('Eat', 'Caffè San Marco'), { stay: 30 })
   assert.deepEqual(guessVisit('See', 'Piazza Unità'), { stay: 20, outdoor: true })
 })

@@ -112,7 +112,7 @@ const Guides = () => (
       {cities.map(({ id, name, country, photo }) => (
         <li key={id} data-city={id}>
           <a href={`#city/${id}`}>
-            <img src={photo.src} alt={photo.alt} />
+            <img src={`/photos/${photo.file}`} alt={photo.alt} />
             <h3>{name}</h3>
             <p>{country}</p>
           </a>
