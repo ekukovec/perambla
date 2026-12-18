@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { planDays, schedule } from './plan.ts'
-import { matchShot, readShot, sortPhotos } from './photos.ts'
+import { isAway, matchShot, readShot, sortPhotos } from './photos.ts'
 import type { Part, Photo } from './trips.ts'
 
 /** What a camera writes: the date, and the place in degrees, minutes and seconds */
@@ -81,4 +81,13 @@ test('sorts photos by time, and keeps those of a city that was taken out', () =>
   const at = (id: string, time?: number, more: Partial<Photo> = {}): Photo => ({ id, part: 'b', shape: 1, ...(time && { date: '2027-05-16', time }), ...more })
   const sorted = sortPhotos([at('late', 1200), at('unknown'), at('early', 65), at('gone', 600, { part: 'x' })], parts, plans)
   assert.deepEqual(sorted.map((photos) => photos.map(({ id }) => id)), [['gone'], ['early', 'late', 'unknown']])
+})
+
+test('photos from before or after the trip go last, and a trip without dates keeps them all', () => {
+  const at = (id: string, date: string, time = 600): Photo => ({ id, part: 'b', shape: 1, date, time })
+  const photos = [at('before', '2025-01-01'), at('on', '2027-05-16'), at('later', '2027-06-01'), at('early', '2027-05-15', 65)]
+  assert.deepEqual(sortPhotos(photos, parts, plans)[1].map(({ id }) => id), ['early', 'on', 'before', 'later'])
+  assert.ok(isAway(photos[0], parts))
+  assert.ok(!isAway(photos[1], parts) && !isAway({}, parts))
+  assert.ok(!isAway(photos[0], [part('x', 'ljubljana', '2100-01-01', '2100-01-03', [])]))
 })

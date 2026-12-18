@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { changeTrip, nameOf, problem, put, syncNow, takeOut, titleOfTrip, useAccount } from './account.ts'
 import { cityOf, placeOf } from './cities/index.ts'
-import { clock, dayName, formatRange, hasDates, lengthInWords, monthOf } from './dates.ts'
+import { clock, dayName, formatDate, formatRange, hasDates, lengthInWords, monthOf } from './dates.ts'
 import { prepare, upload, urlOf } from './files.ts'
 import { Map } from './Map.tsx'
-import { matchShot, readShot, sortPhotos } from './photos.ts'
+import { isAway, matchShot, readShot, sortPhotos } from './photos.ts'
 import { walkingMinutes } from './plan.ts'
 import { RouteMap } from './RouteMap.tsx'
 import { MAX_THINGS, datesOf, type Part, type Photo, type Trip } from './trips.ts'
@@ -14,9 +14,12 @@ import { useAllPlans } from './usePlan.ts'
 const SIZE = 1920
 
 const nameOfSpot = ({ place }: Photo, { city }: Part) => (place && placeOf(place)?.name) || cityOf(city).name
-/** 'Fri 14, 10:15' */
-const taken = ({ date, time }: Photo) =>
-  [date && dayName({ start: date, end: date }, 0, 'short'), date && time !== undefined && clock(time)].filter(Boolean).join(', ')
+/** 'Fri 14, 10:15', or with the whole date when it wasn't on the trip */
+const taken = (photo: Photo, parts: Part[]) => {
+  const { date, time } = photo
+  const day = date && (isAway(photo, parts) ? formatDate(date) : dayName({ start: date, end: date }, 0, 'short'))
+  return [day, day && time !== undefined && clock(time)].filter(Boolean).join(', ')
+}
 const count = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`
 
 /** The trip to look back on: its route, and the photos in the order they were taken. */
@@ -30,7 +33,7 @@ export function Photos({ trip }: { trip: Trip }) {
   // The planner counts minutes, at 75 metres each
   const km = Math.round((plans.flatMap((days, p) => days.map((day, i) => walkingMinutes(day, calendars[p][i]))).reduce((a, b) => a + b, 0) * 75) / 1000)
   const about = [formatRange(dates), places > 0 && count(places, 'place', 'places'), km > 0 && `${km} km on foot`]
-  const first = photos.length > 3 ? sorted.flat().find(({ shape }) => shape > 1) : undefined
+  const first = photos.length > 3 ? sorted.flat().find((photo) => photo.shape > 1 && !isAway(photo, parts)) : undefined
   return (
     <main className="story" data-city={parts[0].city}>
       <div className="story-head">
@@ -58,7 +61,7 @@ export function Photos({ trip }: { trip: Trip }) {
                       {/* ponytail: the whole photo, also where it's shown small. Make smaller copies if that's ever too slow */}
                       <img className={photo.shape > 1 ? 'wide' : undefined} src={urlOf(photo)} alt="" loading="lazy" style={{ aspectRatio: photo.shape }} />
                       {nameOfSpot(photo, part)}
-                      <span>{taken(photo)}</span>
+                      <span>{taken(photo, parts)}</span>
                     </a>
                   </li>
                 ))}
@@ -98,6 +101,8 @@ function AddPhotos({ trip, match }: { trip: Trip; match: (shot: ReturnType<typeo
       for (; done < files.length; done++) {
         setProgress(`Adding ${done + 1} of ${files.length}. Keep this page open.`)
         try {
+          // The picker only offers photos, but a file can also be dragged here or shared from elsewhere
+          if (files[done].type && !files[done].type.startsWith('image/')) throw 415
           const { date, time, at } = readShot(await files[done].arrayBuffer())
           const { body, shape } = await prepare(files[done], SIZE)
           const { id } = await upload(trip, body)
@@ -160,10 +165,10 @@ export function PhotoPage({ trip, id }: { trip: Trip; id: string }) {
   const { plans } = useAllPlans(trip)
   const photos = sortPhotos(trip.photos ?? [], parts, plans).flat()
   const index = photos.findIndex((photo) => photo.id === id)
-  // Someone else may have deleted it
+  // Someone else may have deleted it. After deleting it here, the next one is already on its way
   useEffect(() => {
-    if (index < 0) location.replace('#photos')
-  }, [index])
+    if (index < 0 && location.hash === `#photo/${id}`) location.replace('#photos')
+  }, [index, id])
   if (index < 0) return null
   const photo = photos[index]
   const home = parts.find((part) => part.id === photo.part) ?? parts[0]
@@ -189,7 +194,7 @@ export function PhotoPage({ trip, id }: { trip: Trip; id: string }) {
         Photos
       </a>
       <h1>{name}</h1>
-      <p className="note">{[taken(photo), by && `added by ${by === 'You' ? 'you' : by}`].filter(Boolean).join(', ')}</p>
+      <p className="note">{[taken(photo, parts), by && `added by ${by === 'You' ? 'you' : by}`].filter(Boolean).join(', ')}</p>
       <img key={id} src={urlOf(photo)} alt={`Photo ${index + 1} of ${photos.length}, ${name}`} style={{ aspectRatio: photo.shape }} />
       <p className="actions">
         {before && (

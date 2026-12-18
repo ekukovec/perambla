@@ -1,8 +1,8 @@
 import { cities, cityOf, placeOf } from './cities/index.ts'
-import { addDays } from './dates.ts'
+import { addDays, hasDates } from './dates.ts'
 import type { Stop } from './plan.ts'
 import { metresApart } from './suggestions.ts'
-import type { Part, Photo } from './trips.ts'
+import { datesOf, type Part, type Photo } from './trips.ts'
 
 // Finds the place each photo belongs to, from what the camera wrote in the file.
 
@@ -91,15 +91,28 @@ export function matchShot({ date, time, at }: Shot, parts: Part[], plans: Stop[]
   return { part: options.toSorted((a, b) => away(a) - away(b))[0].id }
 }
 
-/** The photos of each city, in the order they were taken. One without a time goes where the plan has its place. */
+/** Taken before or after the trip, by the camera's clock. A trip without dates can't tell */
+export function isAway({ date }: Pick<Photo, 'date'>, parts: Pick<Part, 'dates'>[]) {
+  const { start, end } = datesOf({ parts })
+  return !!date && hasDates({ start, end }) && (date < start || date > end)
+}
+
+/** The photos of each city, in the order they were taken, and those from before or after the trip at the end. One without a time goes where the plan has its place. */
 export function sortPhotos(photos: Photo[], parts: Part[], plans: Stop[][][]): Photo[][] {
   const key = ({ date, time, place }: Photo, i: number) => {
     const day = plans[i].findIndex((stops) => stops.some((stop) => stop.place.id === place))
     const planned = plans[i][day]?.find((stop) => stop.place.id === place)
-    const [on, at] = date ? [date, time ?? 0] : planned ? [addDays(parts[i].dates.start, day), planned.arrive] : ['9', 0]
+    // By character, so that ~ comes after the digits
+    const [on, at] = isAway({ date }, parts) ? [`~${date}`, time ?? 0] : date ? [date, time ?? 0] : planned ? [addDays(parts[i].dates.start, day), planned.arrive] : ['9', 0]
     return `${on} ${String(at).padStart(4, '0')}`
   }
   // When a city is taken out of the trip, its photos stay
   const homeOf = (photo: Photo) => Math.max(0, parts.findIndex(({ id }) => id === photo.part))
-  return parts.map((_, i) => photos.filter((photo) => homeOf(photo) === i).toSorted((a, b) => key(a, i).localeCompare(key(b, i))))
+  return parts.map((_, i) =>
+    photos
+      .filter((photo) => homeOf(photo) === i)
+      .map((photo) => [key(photo, i), photo] as const)
+      .toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([, photo]) => photo),
+  )
 }

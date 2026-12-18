@@ -63,6 +63,9 @@ export const dayOf = (date: string) => dayName({ start: date, end: date }, 0)
 
 export const weekday = (date: string) => format({ weekday: 'long' }).format(new Date(date))
 
+/** Such as '1 January 2025' */
+export const formatDate = (date: string) => format({ day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(date))
+
 /** Such as 'Friday 14 May' */
 export const formatDay = (date: string) => format({ weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(date))
 
