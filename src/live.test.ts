@@ -58,6 +58,18 @@ test('rain in the garden moves it to the dry day', () => {
   assert.equal(suggest(make(now + 20, { wet: rain(12, 13, 14, 15) })), undefined, 'nearly done there anyway')
 })
 
+test('in the rain, every place outdoors moves along, so that nobody walks from one park to the next', () => {
+  const noon: Day = { ...THU, start: at(12) }
+  const days = [['torvehallerne', 'assistens', 'superkilen'], ['round-tower']]
+  const now = at(13, 20)
+  const trip = make(now, { days, calendar: [noon, FRI], progress: assumeProgress('2027-05-13', days[0], noon, now), wet: rain(13, 14, 15) })
+  const suggestion = suggest(trip)!
+  assert.equal(suggestion.text, 'Rain until 16:00. Move Assistens Cemetery and Superkilen to Friday?')
+  assert.deepEqual(suggestion.days[0], ['torvehallerne'])
+  assert.deepEqual([...suggestion.days[1]].sort(), ['assistens', 'round-tower', 'superkilen'])
+  assert.equal(suggestion.done, 'Moved Assistens Cemetery and Superkilen to Friday.')
+})
+
 test('short rain on the last day changes only the order', () => {
   const days = [['kings-garden', 'designmuseum']]
   const suggestion = suggest(make(at(9, 50), { days, dates: ['2027-05-13'], calendar: [THU], wet: rain(10) }))!
