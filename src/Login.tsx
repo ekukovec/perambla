@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { invitation, problem, send, syncNow, titleOfTrip, useAccount, type Invited } from './account.ts'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { invitation, keepLoggedIn, problem, send, syncNow, titleOfTrip, useAccount, type Invited } from './account.ts'
 import { CityPhoto } from './CityPhoto.tsx'
 import { formatRange } from './dates.ts'
 import type { City, Place } from './places.ts'
@@ -20,12 +20,20 @@ export function Login({ city, place, invited, back }: { city: City; place?: Plac
         <h1>Check your email</h1>
         <p className="prose">We sent a six-digit code to {email}.</p>
         <CodeForm
-          onCode={async (otp) => {
-            await send('/api/auth/sign-in/email-otp', { email, otp })
+          onCode={async (otp, form) => {
+            const isKept = form.get('remember') === 'on'
+            await send(`/api/auth/sign-in/email-otp${isKept ? '' : '?remember=no'}`, { email, otp })
+            keepLoggedIn(isKept)
             await syncNow()
           }}
           onAgain={() => sendCode(email)}
-        />
+        >
+          <label className="remember">
+            <input type="checkbox" name="remember" defaultChecked />
+            Keep me logged in for 30 days
+          </label>
+          <p className="small">On a computer you share with others, untick this.</p>
+        </CodeForm>
       </Frame>
     )
   return (
@@ -131,18 +139,19 @@ export function EmailForm({ label, button, onEmail }: EmailFormProps) {
   )
 }
 
-type CodeFormProps = { onCode: (code: string) => Promise<void>; onAgain: () => Promise<unknown> }
+type CodeFormProps = { onCode: (code: string, form: FormData) => Promise<void>; onAgain: () => Promise<unknown>; children?: ReactNode }
 
-export function CodeForm({ onCode, onAgain }: CodeFormProps) {
+export function CodeForm({ onCode, onAgain, children }: CodeFormProps) {
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
   const [isBusy, setBusy] = useState(false)
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const code = String(new FormData(event.currentTarget).get('code')).replace(/\D/g, '')
+    const form = new FormData(event.currentTarget)
+    const code = String(form.get('code')).replace(/\D/g, '')
     setBusy(true)
     setError('')
-    await onCode(code).catch((status) => {
+    await onCode(code, form).catch((status) => {
       setError(problem(status, 'That code didn’t work. Check it, or ask for a new one.'))
       setBusy(false)
     })
@@ -166,6 +175,7 @@ export function CodeForm({ onCode, onAgain }: CodeFormProps) {
       <p className="error" id="code-error" role="alert">
         {error}
       </p>
+      {children}
       <button className="button" disabled={isBusy}>
         Continue
       </button>

@@ -10,6 +10,12 @@ const STATUS = {
   live: 'Your plan is online.',
   refused: 'We didn’t put this plan online. You can change it and try again, or ask us why at support@perambla.com.',
 }
+/** When the plan is online and a change to its text is not */
+const CHANGE = {
+  waiting: 'We’re checking your changes. Until then, people see your plan as it was.',
+  live: STATUS.live,
+  refused: 'We didn’t put your changes online. People still see your plan as it was. You can change it and try again, or ask us why at support@perambla.com.',
+}
 
 /** Puts a plan online, or takes it off again. */
 export default function Publish({ trip, part }: { trip: Trip; part: Part }) {
@@ -58,7 +64,7 @@ export default function Publish({ trip, part }: { trip: Trip; part: Part }) {
       {plan && (
         <div className="chosen">
           <p role="status">
-            {STATUS[plan.status]}
+            {(plan.isOnline ? CHANGE : STATUS)[plan.status]}
             {!same(plan.days, days) && ' You’ve changed your days since.'}
           </p>
           <a className="quiet" href={`#published/${plan.id}`}>

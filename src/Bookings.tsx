@@ -93,12 +93,14 @@ export function Bookings({ trip }: { trip: Trip }) {
 export function BookingPage({ trip, id }: { trip: Trip; id: string }) {
   const booking = trip.bookings?.find((booking) => booking.id === id)
   const [isEditing, setEditing] = useState(false)
+  const start = openOnes(trip).find(({ about }) => about === id)
   // Someone else may have deleted it
-  const isGone = !booking && /^[0-9a-f]{8}-/.test(id)
+  const isGone = !booking && !start && id !== 'new'
   useEffect(() => {
     if (isGone) location.replace('#bookings')
   }, [isGone])
-  if (!booking || isEditing) return <Form trip={trip} booking={booking} start={openOnes(trip).find(({ about }) => about === id)} onDone={() => (booking ? setEditing(false) : (location.hash = '#bookings'))} />
+  if (isGone) return null
+  if (!booking || isEditing) return <Form trip={trip} booking={booking} start={start} onDone={() => (booking ? setEditing(false) : (location.hash = '#bookings'))} />
   const { name, note, file } = booking
   return (
     <main className="settings booking">

@@ -1,4 +1,4 @@
-export type Email = { to: string; subject: string; text: string }
+export type Email = { to: string; subject: string; text: string; html: string }
 
 /** Sends through Resend. Answers nothing when it went out, or the status to give the app. */
 export async function sendEmail(key: string | undefined, isLocal: boolean, email: Email): Promise<502 | 503 | undefined> {

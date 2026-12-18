@@ -2,6 +2,7 @@ import { isTravel } from '../src/travel.ts'
 import { createAuth, hasGoogle, isAllowed, unsent, type Env } from './auth.ts'
 import { sendEmail } from './email.ts'
 import { readFile, saveFile } from './files.ts'
+import { planWaiting, write } from './letters.ts'
 import { follow, readTravellers, unfollow } from './people.ts'
 import { plansOf, publish, readPlans, review, unpublish } from './plans.ts'
 import { invite, join, leave, loadTrips, readInvite, saveTrips, stopInviting } from './trips.ts'
@@ -82,7 +83,7 @@ export default {
         .bind(name, image ?? null, travel ?? null, session.user.id)
         .run()
       // A photo someone takes away is gone everywhere. A new one is only shown once it's been checked with a plan
-      if (!image) await env.DB.prepare('UPDATE published SET photo = NULL WHERE owner = ?').bind(session.user.id).run()
+      if (!image) await env.DB.prepare(`UPDATE published SET photo = NULL, next = json_set(next, '$.photo', NULL) WHERE owner = ?`).bind(session.user.id).run()
       return Response.json(describe({ ...session.user, name, image, travel }))
     }
     if (route === 'GET /api/export') {
@@ -123,8 +124,7 @@ async function tellReviewer(env: Env, origin: string) {
   if (!(await isAllowed(env.DB, 'review', 1, 3_600_000))) return
   await sendEmail(env.RESEND_API_KEY, new URL(origin).hostname === 'localhost', {
     to: 'support@perambla.com',
-    subject: 'A plan is waiting to be checked',
-    text: `Someone wants to put a plan online. Check it here:\n\n${origin}/app#review`,
+    ...write(planWaiting(`${origin}/app#review`)),
   })
 }
 

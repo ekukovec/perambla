@@ -57,7 +57,7 @@ export default function PublishedPlan({ id, user, isUsing }: { id: string; user:
               {plan.name}
             </a>
           </p>
-          {plan.status !== 'live' && <p className="note">This isn’t online yet.</p>}
+          {plan.status !== 'live' && <p className="note">{plan.isOnline ? 'Your changes aren’t online yet.' : 'This isn’t online yet.'}</p>}
           <p className="prose">{plan.intro}</p>
           <a className="button" href={`#use/${id}`}>
             Use this plan

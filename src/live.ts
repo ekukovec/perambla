@@ -102,34 +102,42 @@ export function suggest(trip: TripNow): Suggestion | undefined {
   if (!problem) return
 
   const id = problem.place.id
+  const isRain = !problem.closed && !problem.late
+  // In the rain, everything outdoors that would get wet goes along, so that nobody is sent from one park to the next
+  const wetIds = isRain ? loose.filter((stop) => wetMinutes(stop, wet) >= 20).map((stop) => stop.place.id) : []
+  const groups = wetIds.length > 1 ? [wetIds, [id]] : [[id]]
   const best = (list: string[]) =>
     orders(list)
       .map((order) => ({ order, cost: dayCost(schedule(order, day, origin), wet, day) }))
       .reduce((a, b) => (b.cost < a.cost ? b : a))
-  const others = ids.filter((other) => other !== id)
-  const without = best(others)
-  type Option = { kind: 'order' | 'move' | 'drop'; cost: number; order: string[]; to?: number; dayOrder?: string[] }
-  const options: Option[] = [{ kind: 'order', ...best(ids) }]
-  for (let to = today + 1; to < days.length; to++) {
-    if (days[to].length >= calendar[to].stops) continue
-    const there = bestOrder([...days[to], id], calendar[to])
-    if (!there) continue
-    const cost = (list: string[]) => dayCost(schedule(list, calendar[to]), trip.wet(dates[to]), calendar[to])
-    options.push({
-      kind: 'move',
-      cost: without.cost + cost(there.ids) - cost(days[to]) + 25,
-      order: without.order,
-      to,
-      dayOrder: there.ids,
-    })
+  const without = best(ids.filter((other) => other !== id))
+  type Option = { kind: 'order' | 'move' | 'drop'; cost: number; order: string[]; to?: number; dayOrder?: string[]; moved?: string[] }
+  const all: Option[] = [{ kind: 'order', ...best(ids) }]
+  for (const moved of groups) {
+    const rest = best(ids.filter((other) => !moved.includes(other)))
+    for (let to = today + 1; to < days.length; to++) {
+      if (days[to].length + moved.length > calendar[to].stops) continue
+      const there = bestOrder([...days[to], ...moved], calendar[to])
+      if (!there) continue
+      const cost = (list: string[]) => dayCost(schedule(list, calendar[to]), trip.wet(dates[to]), calendar[to])
+      all.push({ kind: 'move', cost: rest.cost + cost(there.ids) - cost(days[to]) + 25 * moved.length, order: rest.order, to, dayOrder: there.ids, moved })
+    }
   }
-  if (problem.closed || problem.late) options.push({ kind: 'drop', cost: without.cost + 150, order: without.order })
+  if (!isRain) all.push({ kind: 'drop', cost: without.cost + 150, order: without.order })
+  // Never straight out into the rain
+  const startsWet = ({ order }: Option) => {
+    const first = schedule(order, day, origin)[0]
+    return isRain && !!first && wetMinutes(first, wet) >= 20
+  }
+  const options = all.filter((option) => !startsWet(option))
+  if (!options.length) return
 
   const choice = options.reduce((a, b) => (b.cost < a.cost ? b : a))
   if (dayCost(asPlanned, wet, day) - choice.cost < 30) return
 
   const name = (other: string) => placeOf(other)!.name
   const x = problem.place.name
+  const moved = new Intl.ListFormat('en-GB').format((choice.moved ?? [id]).map(name))
   const first = choice.order[0]
   const goNow = !stays && first && first !== ids[0] ? ` and go to ${name(first)} now` : ''
   const hours = hoursOn(problem.place, day.weekday)
@@ -141,7 +149,7 @@ export function suggest(trip: TripNow): Suggestion | undefined {
       ? `You leave the city at ${clock(day.end!)}, so there’s no time for ${x}.`
       : describeRain(wet, now)
   const ask = {
-    move: `Move ${x} to ${choice.to === undefined ? '' : weekday(dates[choice.to])}${goNow}?`,
+    move: `Move ${moved} to ${choice.to === undefined ? '' : weekday(dates[choice.to])}${goNow}?`,
     drop: `Leave it out${goNow}?`,
     order:
       choice.order.indexOf(id) < ids.indexOf(id)
@@ -151,7 +159,7 @@ export function suggest(trip: TripNow): Suggestion | undefined {
           : `Keep ${x} for later?`,
   }[choice.kind]
   const finished = {
-    move: `Moved ${x} to ${choice.to === undefined ? '' : weekday(dates[choice.to])}.`,
+    move: `Moved ${moved} to ${choice.to === undefined ? '' : weekday(dates[choice.to])}.`,
     drop: `Left out ${x} today.`,
     order: 'Changed the order for today.',
   }[choice.kind]

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
-import { activeTrips, changePart, currentPart, currentTrip, isMine, openCity, startSyncing, useAccount } from './account.ts'
+import { activeTrips, changePart, currentPart, currentTrip, isMine, openCity, openTrip, startSyncing, useAccount } from './account.ts'
 import { cities, cityOf, cityWith, placeOf } from './cities/index.ts'
 import { cityNow } from './dates.ts'
 import { Discover, Home } from './Home.tsx'
@@ -45,8 +45,15 @@ export default function App() {
     const part = partNow(trip)
     return part ? [{ trip, part }] : []
   })
-  const trip = currentTrip(account, date)
+  const opened = currentTrip(account, date)
+  // Looking at the places of a city opens a draft. It isn't a trip yet, so the screens of a trip stay with a real one
+  const real = activeTrips(trips).find((trip) => datesOf(trip).end >= date) ?? activeTrips(trips)[0]
+  const isLooking = opened === account.draft && !!real && TRIP_SCREENS.includes(view.split('/')[0])
+  const trip = isLooking ? real : opened
   const here = currentPart(account, trip, date)
+  useEffect(() => {
+    if (isLooking) openTrip(trip.id)
+  }, [isLooking, trip.id])
 
   useEffect(() => {
     const onHashChange = () => {
@@ -141,6 +148,8 @@ export default function App() {
 }
 
 const planOf = (trip: Trip, part: Part, day: number) => <Plan key={`${part.id} ${day}`} trip={trip} part={part} startDay={Math.max(0, (day || 1) - 1)} />
+
+const TRIP_SCREENS = ['#trip', '#plan', '#stay', '#way', '#together', '#coming', '#publish', '#notes', '#bookings', '#booking', '#costs', '#cost', '#photos', '#photo']
 
 const NEEDS_LOGIN = ['#following', '#login', '#trips', '#plan', '#today', '#stay', '#way', '#together', '#coming', '#publish', '#add', '#notes', '#bookings', '#booking', '#costs', '#cost', '#photos', '#photo', '#review', '#profile', '#name', '#travel', '#account']
 

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { changeTrip, nameOf, put, takeOut, titleOfTrip, useAccount } from './account.ts'
 import { debtsOf, money, readAmount, totalOf, unitOf } from './costs.ts'
 import { MAX_CENTS, MAX_THINGS, type Trip } from './trips.ts'
@@ -86,11 +86,18 @@ export function Costs({ trip }: { trip: Trip }) {
 export function CostPage({ trip, id }: { trip: Trip; id: string }) {
   const me = useAccount().user!.id
   const cost = trip.costs?.find((cost) => cost.id === id)
+  // Someone else may have deleted it
+  const isGone = !cost && id !== 'new'
+  useEffect(() => {
+    if (isGone) location.replace('#costs')
+  }, [isGone])
   const people = trip.group?.people.map(({ id }) => id) ?? [me]
   // People who left still count for what they shared
   const all = [...new Set([...people, ...(cost ? [cost.by, ...cost.for] : [])])]
   const [by, setBy] = useState(cost?.by ?? me)
   const [error, setError] = useState('')
+  // A second tap before the next screen shows would save it twice
+  const isSaved = useRef(false)
   const name = (id: string) => nameOf(trip, id)
 
   const save = (event: FormEvent<HTMLFormElement>) => {
@@ -102,6 +109,8 @@ export function CostPage({ trip, id }: { trip: Trip; id: string }) {
     if (!what) return setError('What was it?')
     if (!cents || cents > MAX_CENTS) return setError('Fill in an amount, such as 12.50.')
     if (!sharers.length) return setError('Choose at least one person who shares it.')
+    if (isSaved.current) return
+    isSaved.current = true
     put(trip, 'costs', { id: cost?.id ?? crypto.randomUUID(), name: what, cents, by, for: sharers })
     location.hash = '#costs'
   }
@@ -115,6 +124,7 @@ export function CostPage({ trip, id }: { trip: Trip; id: string }) {
       Costs
     </a>
   )
+  if (isGone) return null
   if (cost?.settles)
     return (
       <main className="settings">

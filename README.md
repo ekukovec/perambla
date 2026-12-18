@@ -44,6 +44,8 @@ Every push to `main` goes live through Cloudflare, using `wrangler.jsonc`.
 - `src/photos.ts`: finds the place of each photo, from the time and spot the camera wrote in it
 - `worker/`: the server for `/api`, with accounts by [Better Auth](https://better-auth.com). `migrations/` has its tables, and
   photos and tickets are in an R2 bucket called `perambla`
+- `worker/letters.ts`: what our emails say and how they look. `node scripts/build_emails.ts` writes them to `emails/`, to
+  look at or to paste into a template at Resend
 - `privacy.html` and `terms.html`: keep these true when the app starts storing something new
 - `public/logo.svg` and `public/favicon.svg`: the logo, and a simpler one for browser tabs
 - `src/base.css`: type and colours they share

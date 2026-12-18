@@ -238,7 +238,8 @@ export function AccountForm({ user, providers }: { user: User; providers: string
         )}
         {step === 'code' && newEmail && (
           <>
-            <p className="prose">We sent a six-digit code to {newEmail}.</p>
+            {/* The server says the same when the address is taken, so that nobody can find out who has an account */}
+            <p className="prose">We sent a six-digit code to {newEmail}. If none arrives, that address may already have a Perambla account.</p>
             <CodeForm
               onCode={async (otp) => {
                 await send('/api/auth/email-otp/change-email', { newEmail, otp })

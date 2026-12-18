@@ -21,6 +21,8 @@ type Account = {
   part?: string
   /** A trip nobody has changed yet, so it isn't saved */
   draft: Trip
+  /** Logged in only until the browser closes */
+  brief?: true
   /** Other ways to log in than a code by email */
   providers: string[]
 }
@@ -52,8 +54,21 @@ function readUser(value: unknown): User | null {
 }
 
 function read(): Account {
-  const { user, owner, trips, current, part, city } = load('account', {}, isObject)
-  return { user: readUser(user), owner, trips: trips ? readTrips(trips) : oldTrip(), current, part, draft: newTrip(cityOf(city ?? '').id), providers: [] }
+  const { user, owner, trips, current, part, city, brief } = load('account', {}, isObject)
+  const all = trips ? readTrips(trips) : oldTrip()
+  // The browser was closed since, so the login is over: only what isn't saved on the server yet stays here
+  const isOver = brief && !sessionStorage.getItem('brief')
+  if (isOver) clearSaved()
+  return {
+    user: isOver ? null : readUser(user),
+    owner,
+    trips: isOver ? all.filter((trip) => trip.dirty) : all,
+    current,
+    part,
+    draft: newTrip(cityOf(city ?? '').id),
+    ...(brief && { brief }),
+    providers: [],
+  }
 }
 
 /** Before there were accounts, a device held one trip in a few separate pieces. */
@@ -72,8 +87,8 @@ const listeners = new Set<() => void>()
 function set(changes: Partial<Account>) {
   account = { ...account, ...changes }
   Object.assign(travel, account.user?.travel ?? usual)
-  const { user, owner, trips, current, part, draft } = account
-  save('account', { user, owner, trips, current, part, city: draft.parts[0].city })
+  const { user, owner, trips, current, part, draft, brief } = account
+  save('account', { user, owner, trips, current, part, city: draft.parts[0].city, brief })
   for (const listener of listeners) listener()
 }
 
@@ -163,6 +178,13 @@ function withCopies(next: Part, ids = next.kept): Part {
 
 // Server
 
+/** Whether this device keeps someone logged in, or only until the browser closes. */
+export function keepLoggedIn(isKept: boolean) {
+  if (isKept) sessionStorage.removeItem('brief')
+  else sessionStorage.setItem('brief', '1')
+  set({ brief: isKept ? undefined : true })
+}
+
 /** Sends JSON and returns the answer, or throws the status. 0 means there is no connection. */
 export async function send<T>(path: string, body: unknown, method = 'POST'): Promise<T> {
   const headers = { 'content-type': 'application/json' }
@@ -205,6 +227,8 @@ async function exchange() {
   if (!reply || account.user?.id !== user?.id) return
   const now = readUser(reply.user)
   if (!now) return set({ user: null, providers })
+  // A tab opened later, while the login still holds
+  if (account.brief) sessionStorage.setItem('brief', '1')
   // Trips made here before registering come along, but not someone else's
   const local = account.owner === undefined || account.owner === now.id ? account.trips : []
   const saved = sent.filter((trip) => reply.saved?.includes(trip.id))
@@ -313,8 +337,12 @@ export function copyPlan({ city, days }: Published, dates = someday(days.length)
 
 /** Leaves nothing behind on this device. */
 export function forget() {
-  set({ user: null, owner: undefined, trips: [], current: undefined, part: undefined, draft: newTrip('') })
-  // The maps and suggestions tell which cities someone looked at
+  set({ user: null, owner: undefined, trips: [], current: undefined, part: undefined, draft: newTrip(''), brief: undefined })
+  clearSaved()
+}
+
+/** Tickets, and the maps and suggestions, which tell which cities someone looked at */
+function clearSaved() {
   for (const name of ['streets', 'files']) void globalThis.caches?.delete(name).catch(() => {})
 }
 
