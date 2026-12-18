@@ -58,6 +58,7 @@ function read(): Account {
   const all = trips ? readTrips(trips) : oldTrip()
   // The browser was closed since, so the login is over: only what isn't saved on the server yet stays here
   const isOver = brief && !sessionStorage.getItem('brief')
+  if (isOver) clearSaved()
   return {
     user: isOver ? null : readUser(user),
     owner,
@@ -337,7 +338,11 @@ export function copyPlan({ city, days }: Published, dates = someday(days.length)
 /** Leaves nothing behind on this device. */
 export function forget() {
   set({ user: null, owner: undefined, trips: [], current: undefined, part: undefined, draft: newTrip(''), brief: undefined })
-  // The maps and suggestions tell which cities someone looked at
+  clearSaved()
+}
+
+/** Tickets, and the maps and suggestions, which tell which cities someone looked at */
+function clearSaved() {
   for (const name of ['streets', 'files']) void globalThis.caches?.delete(name).catch(() => {})
 }
 
