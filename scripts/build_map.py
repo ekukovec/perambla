@@ -1,13 +1,15 @@
 # /// script
-# dependencies = ["shapely"]
+# dependencies = ["osmium", "shapely"]
 # ///
-"""Fetches a city's street map and the walking routes between all its places.
+"""Reads a city's street map and the walking routes between all its places.
 
 Run it again after adding or moving a place in src/cities/<city>.ts:
-    uv run scripts/build_map.py ljubljana      (or: pip install shapely, then python3)
+    uv run scripts/build_map.py ljubljana [extract.osm.pbf]      (or: pip install osmium shapely, then python3)
 
+The extract is the country's file from https://download.geofabrik.de, by default in
+~/.cache/perambla-osm/<country>/<country>-latest.osm.pbf. Reading one takes about a minute and 1.2 GB.
 Writes src/maps/<city>.json. Coordinates are metres east and south of ORIGIN.
-Data: OpenStreetMap contributors, through the Overpass API. The walks are worked out here,
+Data: OpenStreetMap contributors, through Geofabrik's extracts. The walks are worked out here,
 over the same streets, paths and steps, at the walking pace the app uses.
 """
 
@@ -16,13 +18,11 @@ import json
 import math
 import re
 import sys
-import time
-import urllib.parse
-import urllib.request
 from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
 
+import osmium
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import linemerge, polygonize, unary_union
@@ -41,11 +41,16 @@ BOUNDS, LABELS = {
 }[CITY]
 # Written differently, so that it reads the same as the guide's own area
 RENAMED = {"Center": "City centre"}
+# ponytail: one country per city. Piran's frame reaches Croatia (Savudrija), whose coast is then missing and its
+# land reads as sea; read the neighbour's extract too when a frame crosses a border, as Trieste's will.
+COUNTRY = {"copenhagen": "denmark", "ljubljana": "slovenia", "piran": "slovenia", "izola": "slovenia", "koper": "slovenia"}[CITY]
+EXTRACT = sys.argv[2] if len(sys.argv) > 2 else Path.home() / f".cache/perambla-osm/{COUNTRY}/{COUNTRY}-latest.osm.pbf"
 SOUTH, WEST, NORTH, EAST = BOUNDS
 ORIGIN = (NORTH, WEST)
 M_PER_LAT = 111_320
 M_PER_LON = M_PER_LAT * math.cos(math.radians((NORTH + SOUTH) / 2))
 FRAME = box(0, 0, (EAST - WEST) * M_PER_LON, (NORTH - SOUTH) * M_PER_LAT)
+AREA = box(WEST, SOUTH, EAST, NORTH)
 
 MAIN = "motorway|trunk|primary|secondary|tertiary"
 MINOR = "unclassified|residential|living_street|pedestrian"
@@ -54,16 +59,72 @@ PATHS = "footway|path|steps|service|track|cycleway"
 PACE = 75  # metres a minute, as in src/streets.ts
 
 
-def get(url, data=None):
-    request = urllib.request.Request(url, data, {"User-Agent": "city-map-build/1.0"})
-    for attempt in range(5):
-        try:
-            with urllib.request.urlopen(request, timeout=200) as response:
-                return json.load(response)
-        except OSError as error:
-            print("retrying:", error)
-            time.sleep(15 * (attempt + 1))
-    raise SystemExit(f"gave up on {url[:80]}")
+def wanted(tags, is_way):
+    """The tags the map is drawn and walked from."""
+    highway, natural = tags.get("highway"), tags.get("natural")
+    return (
+        is_way
+        and (
+            re.fullmatch(f"{MAIN}|{MINOR}|{PATHS}", highway or "")
+            or (highway is not None and tags.get("foot") in ("yes", "designated"))
+            or tags.get("man_made") == "pier"
+            or natural == "coastline"
+        )
+        or natural in ("water", "wood")
+        or (natural == "wetland" and tags.get("wetland") == "marsh")
+        or tags.get("leisure") == "park"
+        or tags.get("landuse") in ("cemetery", "forest")
+    )
+
+
+def inside(points):
+    """Whether any part of a line of (lat, lon) points is within BOUNDS."""
+    lats, lons = [p[0] for p in points], [p[1] for p in points]
+    if max(lats) < SOUTH or min(lats) > NORTH or max(lons) < WEST or min(lons) > EAST:
+        return False  # most of a country, quickly
+    return len(points) > 1 and LineString([(lon, lat) for lat, lon in points]).intersects(AREA)
+
+
+def geometry(points):
+    return [{"lat": lat, "lon": lon} for lat, lon in points]
+
+
+def read_extract():
+    """The ways, multipolygons and neighbourhood names that touch BOUNDS, as lists and dicts like OpenStreetMap's JSON.
+
+    ponytail: reads the whole country each time, about a minute; cut an extract to BOUNDS once if that grows.
+    """
+    elements = []
+    processor = (
+        osmium.FileProcessor(str(EXTRACT))
+        # Built as areas: multipolygon relations only. Closed ways are read as ways, as before
+        .with_areas(osmium.filter.EntityFilter(osmium.osm.RELATION), osmium.filter.KeyFilter("natural", "leisure", "landuse"))
+        # So that untagged nodes, nearly all of them, never reach Python
+        .with_filter(osmium.filter.KeyFilter("highway", "man_made", "natural", "leisure", "landuse", "place"))
+    )
+    for element in processor:
+        if element.is_area():
+            if element.from_way() or not wanted(element.tags, False):
+                continue
+            rings = []
+            for outer in element.outer_rings():
+                rings.append(("outer", [(n.lat, n.lon) for n in outer]))
+                rings += [("inner", [(n.lat, n.lon) for n in inner]) for inner in element.inner_rings(outer)]
+            if any(inside(points) for _, points in rings):
+                members = [{"type": "way", "role": role, "geometry": geometry(points)} for role, points in rings]
+                elements.append({"type": "relation", "tags": dict(element.tags), "members": members})
+        elif element.is_way():
+            if not wanted(element.tags, True):
+                continue
+            nodes = element.nodes
+            # A way leaving the country can lack nodes beyond the border
+            points = [(node.lat, node.lon) for node in nodes if node.location.valid()]
+            if len(points) == len(nodes) and inside(points):
+                elements.append({"type": "way", "tags": dict(element.tags), "nodes": [node.ref for node in nodes], "geometry": geometry(points)})
+        elif element.is_node() and re.fullmatch("suburb|quarter|neighbourhood", element.tags.get("place", "")):
+            if SOUTH <= element.lat <= NORTH and WEST <= element.lon <= EAST:
+                elements.append({"type": "node", "tags": dict(element.tags), "lat": element.lat, "lon": element.lon})
+    return elements
 
 
 def project(lat, lon):
@@ -133,21 +194,9 @@ def read_places():
 
 
 def build_map():
-    bounds = f"({SOUTH},{WEST},{NORTH},{EAST})"
-    query = f"""[out:json][timeout:180];(
-      way[highway~"^({MAIN}|{MINOR}|{PATHS})$"]{bounds}; way[highway][foot~"^(yes|designated)$"]{bounds};
-      way[man_made=pier]{bounds};
-      way[natural=coastline]{bounds};
-      way[natural=water]{bounds}; relation[natural=water]{bounds};
-      way[natural=wetland][wetland=marsh]{bounds}; relation[natural=wetland][wetland=marsh]{bounds};
-      way[leisure=park]{bounds}; relation[leisure=park]{bounds};
-      way[landuse~"^(cemetery|forest)$"]{bounds}; relation[landuse~"^(cemetery|forest)$"]{bounds};
-      way[natural=wood]{bounds}; relation[natural=wood]{bounds};
-      node[place~"^(suburb|quarter|neighbourhood)$"]{bounds};
-    );out geom;"""
-    data = get("https://overpass-api.de/api/interpreter", urllib.parse.urlencode({"data": query}).encode())
+    elements = read_extract()
     streets, coast, water, parks, labels, ways = {"main": [], "minor": []}, [], [], [], [], []
-    for element in data["elements"]:
+    for element in elements:
         tags = element["tags"]
         if element["type"] == "node":
             # One name, also where the data has two languages, such as "Fiesa / Fiesso"
@@ -177,7 +226,7 @@ def build_map():
     all_water = unary_union([w for w in sea(coast) + water if w.area > 400]).intersection(FRAME)
     big_parks = unary_union([p for p in parks if p.area > 15_000]).intersection(FRAME)
     merged = {k: linemerge(unary_union(v).intersection(FRAME)) for k, v in streets.items()}
-    print(len(data["elements"]), "elements, water km²:", round(all_water.area / 1e6, 2))
+    print(len(elements), "elements, water km²:", round(all_water.area / 1e6, 2))
     return ways, {
         # To place a phone's position: north edge, west edge, metres per degree north and east
         "origin": [*ORIGIN, M_PER_LAT, round(M_PER_LON, 1)],
