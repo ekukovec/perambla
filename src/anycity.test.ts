@@ -46,6 +46,11 @@ test('two sources become one list, the best known first', () => {
   const listed = readListings(`{{see|name=Church of St. George|lat=45.6502|long=13.77}} {{see|name=Lighthouse|lat=45.6601|long=13.77}}
     {{eat|name=Ljubljanski Dvor|lat=45.6701|long=13.77}} {{see|name=Bell tower|lat=45.6504|long=13.77}}`)
   assert.deepEqual(combine(guide, listed, []).map(({ name }) => name), ['Bell tower', 'Ljubljanski Dvor'])
+  // Or one too far off for that, which our guide place names by its Wikidata id
+  const zale = { ...ours('Žale Cemetery', 'See', 0), wikidata: ['Q338245'] }
+  const cemetery = known('Q338245', 'Žale Central Cemetery', 'cemetery', 50, 0.004)
+  assert.equal(combine({ ...city, places: [zale] }, [], [cemetery]).length, 0)
+  assert.equal(combine({ ...city, places: [{ ...zale, wikidata: undefined }] }, [], [cemetery]).length, 1)
   assert.deepEqual(guessVisit('Eat', 'Caffè San Marco'), { stay: 30 })
   assert.deepEqual(guessVisit('See', 'Piazza Unità'), { stay: 20, outdoor: true })
 })

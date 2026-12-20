@@ -46,6 +46,8 @@ export type Place = {
   layout?: 'full' | 'left' | 'right' | 'text-only'
   /** Latitude and longitude, from OpenStreetMap */
   at: [number, number]
+  /** Wikidata ids of what a guide place covers, so that suggestions too far off for a name match still count as ours */
+  wikidata?: string[]
   why: string
   /**
    * The shortest hours of the year, so a plan holds in any season.

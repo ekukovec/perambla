@@ -255,6 +255,7 @@ export const ljubljana: Guide = {
       kind: 'See',
       layout: 'full',
       at: [46.06754, 14.5284],
+      wikidata: ['Q338245'],
       why: 'Go through Plečnik’s white gate and look at the small chapels. No two are alike.',
       hours: week([8, 17]),
       stay: 45,

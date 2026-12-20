@@ -89,7 +89,7 @@ export const copenhagen: Guide = {
       kind: 'Do',
       layout: 'left',
       at: [55.66859, 12.57766],
-      why: 'Swim in the middle of the city, for free. Lifeguards are there from June to September.',
+      why: 'Swim in the middle of the city, for free. Lifeguards are there from June to August.',
       hours: week([7, 21]),
       stay: 60,
       outdoor: true,

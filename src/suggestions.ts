@@ -90,13 +90,15 @@ export const isSame = (a: { name: string; at: City['at'] }, b: { name: string; a
  * Whether a suggestion is already in our guide: the same place, or a sight right where one of ours is, under a name in
  * another language or of a part of it, such as 'Rundetårn' for Round Tower or 'Lighthouse' for Punta. Places to eat
  * often are next door to each other, so they need a name in common.
- * ponytail: names and distance only. Da Ponte Fountain on Prešeren Square or the palace the Regional Museum is in get
- * through. Give a guide place the Wikidata ids of what it covers once that matters.
+ * A guide place can also name the Wikidata ids of what it covers, for one whose points are further apart, like Žale.
+ * ponytail: only Žale has them. Da Ponte Fountain on Prešeren Square or the palace the Regional Museum is in get
+ * through. Give those their ids too once that matters.
  */
-const isOurs = (ours: Place, place: Pick<Suggestion, 'name' | 'at' | 'kind'>) =>
+const isOurs = (city: City, ours: Place, place: Pick<Suggestion, 'id' | 'name' | 'at' | 'kind'>) =>
   !!ours.layout &&
-  // Without the 's, 'St George’s Church' shares 'george' with 'Church of St. George'
-  (isSame({ name: ours.name.replace(/['’]s\b/g, ''), at: ours.at }, place) || (ours.kind !== 'Eat' && place.kind !== 'Eat' && metresApart(ours.at, place.at) < 15))
+  (!!ours.wikidata?.some((qid) => place.id === `${city.id}-${qid.toLowerCase()}`) ||
+    // Without the 's, 'St George’s Church' shares 'george' with 'Church of St. George'
+    isSame({ name: ours.name.replace(/['’]s\b/g, ''), at: ours.at }, place) || (ours.kind !== 'Eat' && place.kind !== 'Eat' && metresApart(ours.at, place.at) < 15))
 
 /** Wikidata writes 'church in Trieste, Italy' */
 const sentence = (text: string) => text && `${text[0].toUpperCase()}${shorten(text.slice(1)).replace(/[.…]$/, '')}.`
@@ -120,7 +122,7 @@ export function combine(city: City, listings: Listing[], known: Known[]): Sugges
     .filter((one) => !used.has(one) && !listings.some((listing) => isSame(listing, one)))
     .map(({ id, name, at, text, types, links, image }) => ({ score: links, id: idOf({ name, at }, id), name: name.slice(0, 100), kind: 'See' as Kind, at, why: sentence(text), ...guessVisit('See', `${name} ${types}`), ...(image && { image }) }))
   const all = [...scored, ...others]
-    .filter((place, i, list) => list.findIndex(({ id }) => id === place.id) === i && !city.places.some((ours) => isOurs(ours, place)))
+    .filter((place, i, list) => list.findIndex(({ id }) => id === place.id) === i && !city.places.some((ours) => isOurs(city, ours, place)))
     .sort((a, b) => b.score - a.score)
   const sightseeing = all.filter(({ kind }) => kind !== 'Eat').slice(0, 60)
   const food = all.filter(({ kind }) => kind === 'Eat').slice(0, 30)
