@@ -4,9 +4,9 @@
 """Reads a city's street map and the walking routes between all its places.
 
 Run it again after adding or moving a place in src/cities/<city>.ts:
-    uv run scripts/build_map.py ljubljana [extract.osm.pbf]      (or: pip install osmium shapely, then python3)
+    uv run scripts/build_map.py ljubljana [extract.osm.pbf ...]      (or: pip install osmium shapely, then python3)
 
-The extract is the country's file from https://download.geofabrik.de, by default in
+The extracts are the countries' files from https://download.geofabrik.de, by default in
 ~/.cache/perambla-osm/<country>/<country>-latest.osm.pbf. Reading one takes about a minute and 1.2 GB.
 Writes src/maps/<city>.json. Coordinates are metres east and south of ORIGIN.
 Data: OpenStreetMap contributors, through Geofabrik's extracts. The walks are worked out here,
@@ -41,10 +41,10 @@ BOUNDS, LABELS = {
 }[CITY]
 # Written differently, so that it reads the same as the guide's own area
 RENAMED = {"Center": "City centre"}
-# ponytail: one country per city. Piran's frame reaches Croatia (Savudrija), whose coast is then missing and its
-# land reads as sea; read the neighbour's extract too when a frame crosses a border, as Trieste's will.
-COUNTRY = {"copenhagen": "denmark", "ljubljana": "slovenia", "piran": "slovenia", "izola": "slovenia", "koper": "slovenia"}[CITY]
-EXTRACT = sys.argv[2] if len(sys.argv) > 2 else Path.home() / f".cache/perambla-osm/{COUNTRY}/{COUNTRY}-latest.osm.pbf"
+# Every country the frame reaches, or its land beyond the border reads as sea. Piran's reaches Savudrija
+COUNTRIES = {"copenhagen": ["denmark"], "ljubljana": ["slovenia"], "piran": ["slovenia", "croatia"], "izola": ["slovenia"],
+             "koper": ["slovenia"]}[CITY]
+EXTRACTS = sys.argv[2:] or [Path.home() / f".cache/perambla-osm/{c}/{c}-latest.osm.pbf" for c in COUNTRIES]
 SOUTH, WEST, NORTH, EAST = BOUNDS
 ORIGIN = (NORTH, WEST)
 M_PER_LAT = 111_320
@@ -89,20 +89,33 @@ def geometry(points):
     return [{"lat": lat, "lon": lon} for lat, lon in points]
 
 
-def read_extract():
+def read_extracts():
     """The ways, multipolygons and neighbourhood names that touch BOUNDS, as lists and dicts like OpenStreetMap's JSON.
 
-    ponytail: reads the whole country each time, about a minute; cut an extract to BOUNDS once if that grows.
+    Extracts overlap at borders, so each one is taken once, from the first extract that has it whole. Ways from both
+    sides share their border nodes' ids, which is where the walks join up.
+    ponytail: reads whole countries each time, about a minute each; cut an extract to BOUNDS once if that grows.
     """
+    elements, taken = [], set()
+    for extract in EXTRACTS:
+        elements += read_extract(extract, taken)
+    return elements
+
+
+def read_extract(extract, taken):
     elements = []
     processor = (
-        osmium.FileProcessor(str(EXTRACT))
+        osmium.FileProcessor(str(extract))
         # Built as areas: multipolygon relations only. Closed ways are read as ways, as before
         .with_areas(osmium.filter.EntityFilter(osmium.osm.RELATION), osmium.filter.KeyFilter("natural", "leisure", "landuse"))
         # So that untagged nodes, nearly all of them, never reach Python
         .with_filter(osmium.filter.KeyFilter("highway", "man_made", "natural", "leisure", "landuse", "place"))
     )
     for element in processor:
+        # A relation's area has an id of its own, so the relation's is used
+        key = (element.type_str(), element.orig_id() if element.is_area() else element.id)
+        if key in taken:
+            continue
         if element.is_area():
             if element.from_way() or not wanted(element.tags, False):
                 continue
@@ -113,6 +126,7 @@ def read_extract():
             if any(inside(points) for _, points in rings):
                 members = [{"type": "way", "role": role, "geometry": geometry(points)} for role, points in rings]
                 elements.append({"type": "relation", "tags": dict(element.tags), "members": members})
+                taken.add(key)
         elif element.is_way():
             if not wanted(element.tags, True):
                 continue
@@ -121,9 +135,11 @@ def read_extract():
             points = [(node.lat, node.lon) for node in nodes if node.location.valid()]
             if len(points) == len(nodes) and inside(points):
                 elements.append({"type": "way", "tags": dict(element.tags), "nodes": [node.ref for node in nodes], "geometry": geometry(points)})
+                taken.add(key)
         elif element.is_node() and re.fullmatch("suburb|quarter|neighbourhood", element.tags.get("place", "")):
             if SOUTH <= element.lat <= NORTH and WEST <= element.lon <= EAST:
                 elements.append({"type": "node", "tags": dict(element.tags), "lat": element.lat, "lon": element.lon})
+                taken.add(key)
     return elements
 
 
@@ -194,7 +210,7 @@ def read_places():
 
 
 def build_map():
-    elements = read_extract()
+    elements = read_extracts()
     streets, coast, water, parks, labels, ways = {"main": [], "minor": []}, [], [], [], [], []
     for element in elements:
         tags = element["tags"]
