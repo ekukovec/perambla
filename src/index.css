@@ -3184,10 +3184,27 @@ h1 {
   margin: 8px 0 16px;
 }
 
-.season {
+.season,
+.checked {
   margin-top: 8px;
   color: var(--secondary);
   font-size: 13px;
+}
+
+/* A link inside a sentence: it stays in the line, and the padding still gives it 44 px to tap without making the line taller */
+.checked .quiet,
+.film .small .quiet {
+  display: inline;
+  min-height: 0;
+  padding-block: 14px;
+  margin-block: -14px;
+  white-space: nowrap;
+}
+
+.checked .quiet {
+  font-size: inherit;
+  color: inherit;
+  font-weight: 400;
 }
 
 /* Kept, but closed on every day of the stay: a row without anything to tap */

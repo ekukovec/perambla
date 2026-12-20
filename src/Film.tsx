@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { titleOfTrip } from './account.ts'
+import { isMine, openPart, readPlans, titleOfTrip } from './account.ts'
 import { cityOf, cityWith, isGuide, isPlace, placeOf } from './cities/index.ts'
 import { LENGTH, lengthOf, scenesOf, type Scene } from './film.ts'
 import { addDays, clock, dayName, formatDate, formatRange, hasDates, lengthInWords, monthOf } from './dates.ts'
@@ -7,7 +7,7 @@ import { urlOf } from './files.ts'
 import { mapOf, pointOf } from './maps.ts'
 import { coverOf, isAway, sortPhotos } from './photos.ts'
 import { legBetween } from './plan.ts'
-import { datesOf, type Part, type Photo, type Trip } from './trips.ts'
+import { datesOf, type Part, type Photo, type Published, type Trip } from './trips.ts'
 import { useAllPlans } from './usePlan.ts'
 
 // Full HD, tall for phones. The photo above, the words below, as on the page of a book
@@ -33,7 +33,18 @@ type Film = {
   /** ponytail: every film is free for now, so each has the mark. Leave it out for those who paid, once they can */
   isMarked: boolean
   credit?: string
+  /** Where watchers find the maker's plans online, for the end card */
+  ends: { city: string; address: string; accent: string }[]
 }
+
+/** The cities the maker can put online, as on the trip's page */
+const publishable = (trip: Trip) => (isMine(trip) ? trip.parts.filter(({ town, kept }) => !town && kept.length > 0) : [])
+/**
+ * The maker's plans that are online, even with a change waiting, in trip order. Null if they couldn't be read.
+ * ponytail: trips with more than 3 cities online show the first 3
+ */
+const onlineOf = (found: (Published | undefined)[] | null | undefined) => (found ?? []).filter((plan): plan is Published => !!plan?.isOnline).slice(0, 3)
+const addressOf = (plan: Published) => `${location.host}/p/${plan.id.slice(0, 8)}`
 
 /** The film of the trip: plays here, and can be saved as a video. */
 export default function FilmPage({ trip }: { trip: Trip }) {
@@ -58,6 +69,12 @@ export default function FilmPage({ trip }: { trip: Trip }) {
   const [status, setStatus] = useState('')
   const at = useRef(0)
   const [track, setTrack] = useState(TRACKS[0].id)
+  const credit = TRACKS.find(({ id }) => id === track)?.credit
+  // The maker's plan of each city they can put online, once read
+  const [found, setFound] = useState<(Published | undefined)[] | null>()
+  const [withAddress, setWithAddress] = useState(true)
+  const mine = publishable(trip)
+  const online = onlineOf(found)
   const audio = useRef<HTMLAudioElement>(null)
   // The music goes through here, to be heard and to be recorded with the film
   const sound = useRef<{ context: AudioContext; gain: GainNode; out: MediaStreamAudioDestinationNode }>(null)
@@ -88,8 +105,10 @@ export default function FilmPage({ trip }: { trip: Trip }) {
       return [photo.id, image] as const
     }
     const dates = datesOf(trip)
-    void Promise.all([document.fonts.load(`600 64px ${SANS}`), document.fonts.load(`400 40px ${SANS}`), ...shown.map(load)]).then(([, , ...images]) => {
-      if (!isOpen) return
+    const plans = Promise.all(publishable(trip).map((part) => readPlans({ trip: trip.id, part: part.id }).then(([plan]) => plan))).catch(() => null)
+    void Promise.all([document.fonts.load(`600 64px ${SANS}`), document.fonts.load(`400 40px ${SANS}`), plans, ...shown.map(load)]).then(([, , found, ...images]) => {
+      // Without photos there is no canvas
+      if (!isOpen || !canvas.current) return
       film.current = {
         scenes,
         images: new Map(images),
@@ -99,8 +118,10 @@ export default function FilmPage({ trip }: { trip: Trip }) {
         accents: parts.map(({ city }) => accentOf(city)),
         isStill: matchMedia('(prefers-reduced-motion: reduce)').matches,
         isMarked: true,
+        ends: onlineOf(found).map((plan) => ({ city: cityOf(plan.city).name, address: addressOf(plan), accent: accentOf(plan.city) })),
       }
       draw(canvas.current!.getContext('2d')!, film.current, 0)
+      setFound(found)
       setReady(true)
     })
     return () => void (isOpen = false)
@@ -124,11 +145,10 @@ export default function FilmPage({ trip }: { trip: Trip }) {
       music.currentTime = at.current % (music.duration || Infinity)
       void music.play().catch(() => {})
     }
-    const credit = TRACKS.find(({ id }) => id === track)?.credit
     const frame = (now: number) => {
       if (!film.current || id !== playing.current) return music.pause()
       at.current = Math.min((now - from) / 1000, total)
-      draw(context, { ...film.current, credit, isStill: film.current.isStill && !recorder }, at.current)
+      draw(context, { ...film.current, credit, isStill: film.current.isStill && !recorder, ends: withAddress ? film.current.ends : [] }, at.current)
       if (at.current < total) return void requestAnimationFrame(frame)
       at.current = 0
       music.pause()
@@ -190,7 +210,13 @@ export default function FilmPage({ trip }: { trip: Trip }) {
         width={W}
         height={H}
         role="img"
-        aria-label={`The film of ${titleOfTrip(trip)}: its photos in the order they were taken, and maps of the way between places`}
+        aria-label={`The film of ${titleOfTrip(trip)}: its photos in the order they were taken, and maps of the way between places.${
+          !withAddress || !online.length
+            ? ''
+            : online.length === 1
+              ? ` It ends with the address of your plan: ${addressOf(online[0])}.`
+              : ` It ends with the addresses of your plans: ${online.map((plan) => `${cityOf(plan.city).name}, ${addressOf(plan)}`).join('; ')}.`
+        }`}
       />
       {/* Not in the page's look; it only plays the music */}
       <audio ref={audio} src={track ? `/music/${track}.m4a` : undefined} preload="auto" loop />
@@ -205,6 +231,37 @@ export default function FilmPage({ trip }: { trip: Trip }) {
           <option value="">No music</option>
         </select>
       </label>
+      {online.length > 0 ? (
+        <div className="checks">
+          <label>
+            <input
+              type="checkbox"
+              checked={withAddress}
+              disabled={state !== 'still'}
+              onChange={({ target: { checked } }) => {
+                setWithAddress(checked)
+                // Shows the end card as it now is
+                draw(canvas.current!.getContext('2d')!, { ...film.current!, credit, ends: checked ? film.current!.ends : [] }, total)
+              }}
+            />
+            <span>{online.length === 1 ? 'End with the address of your plan' : 'End with the addresses of your plans'}</span>
+          </label>
+        </div>
+      ) : found === null ? (
+        <p className="small">We couldn’t check if your plan is online, so the film ends without its address.</p>
+      ) : found?.some((plan) => plan?.status === 'waiting') ? (
+        <p className="small">We’re checking your plan. Once it’s online, the film can end with its address.</p>
+      ) : (
+        found &&
+        mine.length > 0 && (
+          <p className="small">
+            Put your plan online and the film can end with its address, so others can walk it too.{' '}
+            <a className="quiet" href={mine.length === 1 ? '#publish' : '#trip'} onClick={() => mine.length === 1 && openPart(mine[0].id)}>
+              Put it online
+            </a>
+          </p>
+        )
+      )}
       <p className="actions">
         <button
           className="button ink"
@@ -274,9 +331,19 @@ function drawScene(context: CanvasRenderingContext2D, film: Film, time: number) 
     return
   }
   if (scene.kind === 'end') {
-    const y = write(context, film.title, 84, 600, INK, H / 2 - 120)
+    const { ends } = film
+    const n = ends.length
+    // Higher up with several cities, so a long title still fits above them
+    const y = write(context, film.title, 84, 600, INK, n > 1 ? 600 : H / 2 - 120)
     write(context, film.about, 40, 400, SECONDARY, y + 20)
-    write(context, 'Planned with Perambla', 40, 600, accent, H - 200)
+    // The address already says perambla.com
+    if (!n) write(context, 'Planned with Perambla', 40, 600, accent, H - 200)
+    else write(context, 'Walk this trip', 40, 600, INK, H - 240 - (n - 1) * 180 - (n > 1 ? 76 : 0) - 84)
+    ends.forEach(({ city, address, accent }, i) => {
+      const at = H - 240 - (n - 1 - i) * 180
+      write(context, address, 64, 600, accent, at)
+      if (n > 1) write(context, city, 40, 400, SECONDARY, at - 76)
+    })
     if (film.credit) write(context, film.credit, 30, 400, SECONDARY, H - 130)
     return
   }

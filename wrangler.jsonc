@@ -4,7 +4,7 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": { "directory": "./dist", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+  "assets": { "directory": "./dist", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/p/*"] },
   "d1_databases": [{ "binding": "DB", "database_name": "perambla", "database_id": "63d23329-d0f5-4c40-afbc-6ddbaea6fd0a", "jurisdiction": "eu" }],
   // Photos and tickets. Locally it's a folder in .wrangler
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "perambla", "jurisdiction": "eu" }]

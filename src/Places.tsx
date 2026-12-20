@@ -6,6 +6,7 @@ import { findHotel, type Found } from './hotel.ts'
 import { areaAt, isOnMap, loadStreets, mapOf, namesIn, pointOf, toPoint } from './maps.ts'
 import { describeSeason, isInSeason, kinds, type City, type Guide, type Kind, type Place } from './places.ts'
 import { findPictures, guessVisit, suggestPlaces, type Picture, type Suggestion } from './suggestions.ts'
+import { Checked } from './StopSheet.tsx'
 import { simple } from './towns.ts'
 import { styleOf, travel } from './travel.ts'
 import { MAX_KEPT, type Part, type Point, type Trip } from './trips.ts'
@@ -80,6 +81,7 @@ export default function Places({ trip, part, isVisitor }: Props) {
         <p className="area">{place.area}</p>
         <p className="prose">{place.why}</p>
         {place.months && <p className="season">{isShut(place, on) ? `Closed on your dates. ${describeSeason(place.months)}.` : describeSeason(place.months)}</p>}
+        <Checked place={place} />
       </div>
       {keepButton(place)}
     </article>

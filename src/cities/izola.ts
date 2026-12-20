@@ -43,6 +43,7 @@ export const izola: Guide = {
       at: [45.53593, 13.66258],
       why: 'The old narrow-gauge railway is a path now. Follow it through its tunnels towards Strunjan.',
       hours: week([0, 24]),
+      checked: '2026-12',
       stay: 90,
       outdoor: true,
       photo: {
@@ -65,6 +66,7 @@ export const izola: Guide = {
       at: [45.53847, 13.65817],
       why: 'A small square round a Venetian Gothic house from 1470. Its ground floor is the Manzioli Wine Bar now.',
       hours: week([0, 24]),
+      checked: '2026-12',
       stay: 20,
       outdoor: true,
     },
@@ -77,6 +79,8 @@ export const izola: Guide = {
       at: [45.53823, 13.65811],
       why: 'A small fishermen’s tavern by Manzioli Square, where the menu follows the day’s catch.',
       hours: week([11, 22], { mon: null, tue: null }),
+      checked: '2026-12',
+      source: 'https://bujol.si',
       stay: 60,
       meal: 'lunch',
     },
@@ -89,6 +93,7 @@ export const izola: Guide = {
       at: [45.54012, 13.65873],
       why: 'On the highest point of the old island, with a bell tower that stands apart from the church.',
       hours: week([0, 24]),
+      checked: '2026-12',
       stay: 20,
       outdoor: true,
       photo: {
@@ -111,6 +116,7 @@ export const izola: Guide = {
       at: [45.53952, 13.65835],
       why: 'The finest house in town, late Baroque. It’s a music school now, so you may hear someone practising.',
       hours: week([0, 24]),
+      checked: '2026-12',
       stay: 10,
       outdoor: true,
     },
@@ -124,6 +130,8 @@ export const izola: Guide = {
       why: 'Raw Adriatic scampi, sardines and fish stew, on the main square by the boats. Book a table.',
       // ponytail: Sundays 12–18 from November to March. And the planner has no dinner yet, so it's lunch until days reach into the evening
       hours: week([12, 22]),
+      checked: '2026-12',
+      source: 'https://www.hotelmarina.si/restavracija',
       stay: 90,
       meal: 'lunch',
     },
@@ -136,6 +144,7 @@ export const izola: Guide = {
       at: [45.5332, 13.647],
       why: 'A bay with shade and a place to swim, 20 minutes’ walk west of the old town. What is left of a Roman villa and harbour lies at the water’s edge.',
       hours: week([0, 24]),
+      checked: '2026-12',
       stay: 120,
       outdoor: true,
       photo: {
@@ -158,6 +167,7 @@ export const izola: Guide = {
       at: [45.54154, 13.6573],
       why: 'A small park on the point, with a beach below and an ice cream garden.',
       hours: week([0, 24]),
+      checked: '2026-12',
       stay: 60,
       outdoor: true,
     },
@@ -170,6 +180,7 @@ export const izola: Guide = {
       at: [45.53862, 13.65759],
       why: 'A fish restaurant on the harbour, where the fishing boats tie up.',
       hours: week([11, 22]),
+      checked: '2026-12',
       stay: 60,
       meal: 'lunch',
     },
@@ -181,6 +192,7 @@ export const izola: Guide = {
       at: [45.5386, 13.65825],
       why: 'A bar on Manzioli Square.',
       hours: week([8, 24], { sun: null }),
+      checked: '2026-12',
     },
     {
       id: 'degrassi',
@@ -188,6 +200,7 @@ export const izola: Guide = {
       at: [45.53542, 13.65993],
       why: 'An aperitivo bar on the way to the Parenzana.',
       hours: week([8, 22]),
+      checked: '2026-12',
     },
     {
       id: 'sladoledni-vrt',
@@ -195,6 +208,7 @@ export const izola: Guide = {
       at: [45.54163, 13.65793],
       why: 'Ice cream by the lighthouse.',
       hours: week([9, 22]),
+      checked: '2026-12',
     },
   ],
 }

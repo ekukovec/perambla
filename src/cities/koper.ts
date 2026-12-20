@@ -44,6 +44,7 @@ export const koper: Guide = {
       at: [45.54815, 13.72958],
       why: 'The Venetian heart of Koper: the Praetorian Palace, the Loggia and the cathedral, all on one square.',
       hours: week([0, 24]),
+      checked: '2026-12',
       stay: 30,
       outdoor: true,
       photo: {
@@ -66,6 +67,8 @@ export const koper: Guide = {
       at: [45.54815, 13.72983],
       why: '204 steps up, past the oldest bell in Slovenia, cast in Venice in 1333. Then the whole bay below. A ticket is €8.',
       hours: week([9, 17]),
+      checked: '2026-12',
+      source: 'https://visitkoper.si/sight/mestni-stolp-zvonik/',
       stay: 45,
     },
     {
@@ -77,6 +80,8 @@ export const koper: Guide = {
       at: [45.5483, 13.72811],
       why: 'The largest museum in Slovenian Istria, in a 17th-century palace with a garden of old stones.',
       hours: week([9, 17], { mon: null }),
+      checked: '2026-12',
+      source: 'https://visitkoper.si/sight/pokrajinski-muzej/',
       stay: 60,
     },
     {
@@ -88,6 +93,7 @@ export const koper: Guide = {
       at: [45.5484, 13.72966],
       why: 'Coffee under the arches of the Loggia, looking out over Tito Square.',
       hours: week([7, 22], { sun: [9, 22] }),
+      checked: '2026-12',
       stay: 45,
       meal: 'drinks',
       photo: {
@@ -110,6 +116,7 @@ export const koper: Guide = {
       at: [45.54529, 13.72983],
       why: 'The old way in from the sea: through the Muda Gate, then past a fountain shaped like a bridge.',
       hours: week([0, 24]),
+      checked: '2026-12',
       stay: 15,
       outdoor: true,
       photo: {
@@ -132,6 +139,8 @@ export const koper: Guide = {
       at: [45.54722, 13.72588],
       why: 'A hotel restaurant on the marina, with a terrace over the boats. Black risotto, pasta with clams and prawn tartare.',
       hours: week([12, 22], { mon: null, sun: [12, 17] }),
+      checked: '2026-12',
+      source: 'https://www.grandkoper.com/sl/restavracija-capra/',
       stay: 60,
       meal: 'lunch',
     },
@@ -144,6 +153,8 @@ export const koper: Guide = {
       at: [45.54615, 13.72604],
       why: 'Fruit, bread and cheese from the market hall, to take down to the sea. Mornings only, and closed on Sundays.',
       hours: week([7, 13], { sun: null }),
+      checked: '2026-12',
+      source: 'https://marjeticakoper.si/dejavnosti/trznica/',
       stay: 30,
       meal: 'breakfast',
       photo: {
@@ -168,6 +179,8 @@ export const koper: Guide = {
       // From mid-June to mid-September, so July and August are the whole months
       months: [7, 8],
       hours: week([9, 19]),
+      checked: '2026-12',
+      source: 'https://marjeticakoper.si/dejavnosti/mestno-kopalisce/',
       stay: 120,
       outdoor: true,
     },
@@ -181,6 +194,8 @@ export const koper: Guide = {
       why: 'A salt marsh and lagoon on the eastern edge of town, with a trail and hides to watch the birds.',
       // ponytail: the shortest of its hours, from November to February. From March to October it’s open longer
       hours: week([8, 17]),
+      checked: '2026-12',
+      source: 'https://www.skocjanski-zatok.org/en/?p=14148',
       stay: 90,
       outdoor: true,
     },
@@ -192,6 +207,7 @@ export const koper: Guide = {
       at: [45.54567, 13.72945],
       why: 'Hot chocolate by the Da Ponte fountain.',
       hours: week([7, 15], { sat: [8, 12], sun: null }),
+      checked: '2026-12',
     },
     {
       id: 'museum-bar-koper',
@@ -199,6 +215,7 @@ export const koper: Guide = {
       at: [45.5487, 13.72822],
       why: 'A small bar near the Regional Museum.',
       hours: week([6.5, 15], { sat: [7.5, 15], sun: null }),
+      checked: '2026-12',
     },
   ],
 }

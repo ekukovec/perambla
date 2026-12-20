@@ -38,6 +38,15 @@ test('every city is complete, and no id is used twice', () => {
   }
 })
 
+test('a place says it was checked only with a real month and a web page', () => {
+  const thisMonth = new Date().toISOString().slice(0, 7)
+  for (const city of cities)
+    for (const { id, checked, source } of [...city.places, ...city.cafes]) {
+      if (checked) assert.ok(/^\d{4}-(0[1-9]|1[0-2])$/.test(checked) && checked <= thisMonth, id)
+      if (source) assert.ok(source.startsWith('https://'), id)
+    }
+})
+
 test('a full long weekend visits every place once, while it is open', () => {
   const weekdays = [FRI, SAT, SUN].map((day) => ({ ...day, stops: 5 }))
   for (const city of cities) {

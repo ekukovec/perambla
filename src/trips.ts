@@ -40,6 +40,9 @@ export type Published = {
 }
 export const MAX_INTRO = 300
 
+/** The plan id, or its first 8 characters, from a short address such as /p/3f9a1c07. Phone keyboards capitalise, and a slash can end up behind it */
+export const codeOf = (path: string) => /^\/p\/([0-9a-f]{8}(?:-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?)\/?$/i.exec(path)?.[1].toLowerCase()
+
 /** Someone with a plan online, and the cities of those plans */
 export type Traveller = { id: string; name: string; photo: string | null; cities: string[]; isFollowed: boolean }
 

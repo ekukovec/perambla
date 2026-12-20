@@ -1,7 +1,7 @@
 import { cityOf } from '../src/cities/index.ts'
 import { MAX_DAYS } from '../src/dates.ts'
 import { simple } from '../src/towns.ts'
-import { MAX_INTRO, isIds, readTrip, type Published } from '../src/trips.ts'
+import { MAX_INTRO, codeOf, isIds, readTrip, type Published } from '../src/trips.ts'
 
 // Plans that people put online. A person checks each new text first; the places can only be ones from our own guides.
 
@@ -31,6 +31,20 @@ export async function readPlans(db: D1Database, reader: { id: string; isReviewer
   if (by.has('new')) return get(`status = 'live' ORDER BY updated DESC`)
   if (trip) return getOwn('owner = ?1 AND trip = ?2 AND part = ?3', me, trip, by.get('part') ?? '')
   return getOwn(`(status = 'waiting' OR json_extract(next, '$.status') = 'waiting') AND ?1 ORDER BY updated`, isReviewer)
+}
+
+/**
+ * The live plan of a short address, or 'gone'. A whole id starts with itself, so the same search finds it.
+ * ponytail: 8 characters of a UUID can collide, about n in 4.3 billion for each new plan. Store a short code column if it ever matters
+ */
+export async function shortPlan(db: D1Database, path: string) {
+  const code = codeOf(path)
+  if (!code) return 'gone'
+  const row = await db
+    .prepare(`SELECT id FROM published WHERE status = 'live' AND id >= ?1 AND id < ?1 || 'g' LIMIT 1`)
+    .bind(code)
+    .first<{ id: string }>()
+  return row?.id ?? 'gone'
 }
 
 /** Everything someone published, for their download. */

@@ -2,7 +2,7 @@ import { isAway } from './photos.ts'
 import type { Part, Photo } from './trips.ts'
 
 /** Seconds on screen */
-export const LENGTH = { title: 3, city: 1.5, photo: 2.5, map: 2, end: 3 }
+export const LENGTH = { title: 3, city: 1.5, photo: 2.5, map: 2, end: 5 }
 /** ponytail: at most 40 photos, spread evenly over the trip. Let people choose them, if they ever want others */
 export const MOST = 40
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { clock, dayName, formatDay, fromField, hasDates, toField, type Dates } from './dates.ts'
+import { clock, dayName, formatDay, formatMonth, fromField, hasDates, toField, type Dates } from './dates.ts'
 import { cityOf, cityWith } from './cities/index.ts'
-import { describeSeason, isInSeason, monthName } from './places.ts'
+import { describeSeason, isInSeason, monthName, type Place } from './places.ts'
 import { fitsOn, type Day, type Stop } from './plan.ts'
 import { MAX_NOTE, type Detail } from './trips.ts'
 
@@ -20,6 +20,27 @@ type Props = {
   onDetail: (detail: Detail) => void
   onRemove: () => void
   onClose: () => void
+}
+
+const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, '')
+
+/** When a guide place's hours and prices were last checked, and where. Nothing if nobody did */
+export function Checked({ place: { checked, source } }: { place: Place }) {
+  if (!checked) return null
+  return (
+    <p className="checked">
+      Checked in {formatMonth(checked)}
+      {source && (
+        <>
+          {' '}
+          on{' '}
+          <a className="quiet" href={source} target="_blank" rel="noreferrer" aria-label={`${hostOf(source)} (opens in a new tab)`}>
+            {hostOf(source)}
+          </a>
+        </>
+      )}
+    </p>
+  )
 }
 
 /** Everything someone can do with one stop. It slides over the plan, and Escape or a tap next to it closes it. */
@@ -62,6 +83,7 @@ export function StopSheet({ stop, detail, dates, dayDates, calendar, day, swaps,
         {place.why && <p className="prose">{place.why}</p>}
         {place.open && <p className="note">Open {place.open}</p>}
         {place.months && <p className="note">{describeSeason(place.months)}</p>}
+        <Checked place={place} />
         {dayDates.length > 1 && (
           <div role="group" aria-labelledby="move-label" aria-describedby={why ? 'move-why' : undefined}>
             <p id="move-label">Move to another day</p>

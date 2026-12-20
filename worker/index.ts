@@ -4,10 +4,10 @@ import { sendEmail } from './email.ts'
 import { readFile, saveFile } from './files.ts'
 import { planWaiting, write } from './letters.ts'
 import { follow, readTravellers, unfollow } from './people.ts'
-import { plansOf, publish, readPlans, review, unpublish } from './plans.ts'
+import { plansOf, publish, readPlans, review, shortPlan, unpublish } from './plans.ts'
 import { invite, join, leave, loadTrips, readInvite, saveTrips, stopInviting } from './trips.ts'
 
-// The app and the marketing page are static files. Only /api/* runs this code.
+// The app and the marketing page are static files. Only /api/* and the short addresses /p/* run this code.
 
 const MAX_BODY = 4_000_000
 const MAX_PHOTO = 60_000
@@ -17,6 +17,8 @@ const auths = new Map<string, ReturnType<typeof createAuth>>()
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const { origin, pathname, searchParams } = new URL(request.url)
+    // The short address at the end of a trip film
+    if (request.method === 'GET' && pathname.startsWith('/p/')) return Response.redirect(`${origin}/app#published/${await shortPlan(env.DB, pathname)}`, 302)
     if (!auths.has(origin)) auths.set(origin, createAuth(env, origin))
     const auth = auths.get(origin)!
     if (Number(request.headers.get('content-length')) > MAX_BODY) return fail(413)

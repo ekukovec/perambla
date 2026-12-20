@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mergeTrip, mergeTrips, plain, readTrip, withoutUnused, type Part, type Trip } from './trips.ts'
+import { codeOf, mergeTrip, mergeTrips, plain, readTrip, withoutUnused, type Part, type Trip } from './trips.ts'
 
 const part = (changes: Partial<Part> = {}): Part => ({
   id: 'p',
@@ -169,4 +169,10 @@ test('a day out is read one by one, never at the cost of the trip, and the last 
   // Someone on an older version doesn't know about it, and can't take it away
   assert.deepEqual(mergeTrip(trip('a', { city: 'piran' }), trip('a', { city: 'piran', kept: ['punta'] }), base).parts[0].out, out)
   assert.equal(mergeTrip(base, trip('a', { city: 'piran' }), base).parts[0].out, undefined)
+})
+
+test('a short address finds a plan by its first 8 characters or its whole id, and nothing else', () => {
+  const id = '3f9a1c07-0000-4000-8000-00000000000a'
+  for (const path of ['/p/3f9a1c07', '/p/3F9A1C07/', `/p/${id}`, `/p/${id.toUpperCase()}/`]) assert.ok(id.startsWith(codeOf(path)!), path)
+  for (const path of ['/p/3f9a1c0', '/p/3f9a1c07a', '/p/3f9a1c07-0000', '/p/3f9a1c07//', '/p/zz9a1c07', '/p/', `/p/${id}x`, '/x/3f9a1c07']) assert.equal(codeOf(path), undefined, path)
 })

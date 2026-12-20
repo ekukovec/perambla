@@ -62,6 +62,10 @@ export type Place = {
   outdoor?: true
   meal?: 'breakfast' | 'lunch' | 'drinks'
   photo?: Photo
+  /** When someone last checked the hours, months and prices against a source, as 'YYYY-MM'. Only if really checked */
+  checked?: string
+  /** Where they were checked, if one page says it all */
+  source?: string
   /** Opening hours as someone else wrote them down. The planner can't read these, so `hours` says always. */
   open?: string
   /** Added by someone on the trip */
@@ -84,7 +88,7 @@ export type Town = {
 }
 
 /** Somewhere to eat or sit down during the day. Only suggested nearby, never planned. */
-export type Cafe = Pick<Place, 'id' | 'name' | 'at' | 'why' | 'hours' | 'months'>
+export type Cafe = Pick<Place, 'id' | 'name' | 'at' | 'why' | 'hours' | 'months' | 'checked' | 'source'>
 
 export type City = {
   id: string

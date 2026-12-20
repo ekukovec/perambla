@@ -17,7 +17,7 @@ test('the film shows the way between two places, a new city, and leaves out phot
     'title a', 'city', 'photo a', 'photo b', 'map c tivoli', 'photo c', 'city', 'photo d', 'end',
   ])
   assert.equal(scenes[2].start, LENGTH.title + LENGTH.city)
-  assert.equal(lengthOf(scenes), 3 + 1.5 * 2 + 2.5 * 4 + 2 + 3)
+  assert.equal(lengthOf(scenes), 3 + 1.5 * 2 + 2.5 * 4 + 2 + 5)
 })
 
 test('a long trip keeps the film short, with photos from all of it', () => {

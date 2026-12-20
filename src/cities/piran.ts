@@ -43,6 +43,8 @@ export const piran: Guide = {
       at: [45.52853, 13.56842],
       why: 'The old inner harbour, filled in and paved with white stone. The red Venetian House on the square says “Lassa pur dir”: let them talk.',
       hours: week([0, 24]),
+      checked: '2026-12',
+      source: 'https://www.portoroz.si/en/objects/tartini-square/',
       stay: 30,
       outdoor: true,
       photo: {
@@ -65,6 +67,7 @@ export const piran: Guide = {
       at: [45.52967, 13.56831],
       why: 'On the ridge above the town, with the sea on both sides. Its bell tower is a smaller copy of the one in Venice.',
       hours: week([0, 24]),
+      checked: '2026-12',
       stay: 30,
       outdoor: true,
       photo: {
@@ -88,6 +91,8 @@ export const piran: Guide = {
       why: 'Climb the battlements for the whole town in one view: the roofs, the bell tower and the bay. A ticket is €4.',
       // ponytail: winter hours all year. In summer they stay open until 21:00; use that once hours can change with the season
       hours: week([8, 18.5]),
+      checked: '2026-12',
+      source: 'https://www.portoroz.si/en/services/climb-the-piran-town-walls/',
       stay: 45,
       outdoor: true,
       photo: {
@@ -111,6 +116,8 @@ export const piran: Guide = {
       why: 'Finds from the seabed, the old fishing life and a 16th-century world map, in the Gabrielli Palace on the harbour.',
       // ponytail: in July and August it's 9–12 and 17–21. Use that once hours can change with the season
       hours: week([9, 17], { mon: null }),
+      checked: '2026-12',
+      source: 'https://pomorskimuzej.si/en/schedules-and-price-lists',
       stay: 60,
     },
     {
@@ -123,6 +130,8 @@ export const piran: Guide = {
       why: 'A quiet cloister round an old well, where the Tartini Festival holds its concerts.',
       // ponytail: also open 9–12. A day has one opening time here, so only the afternoon counts
       hours: week([15, 19]),
+      checked: '2026-12',
+      source: 'https://www.portoroz.si/en/objects/minorite-monastery-of-st-francis-and-the-cloister/',
       stay: 30,
       photo: {
         file: 'minorite-monastery.webp',
@@ -144,6 +153,7 @@ export const piran: Guide = {
       at: [45.52937, 13.56602],
       why: 'The old main square. The steps in the middle cover a cistern that once kept rainwater for the whole town.',
       hours: week([0, 24]),
+      checked: '2026-12',
       stay: 20,
       outdoor: true,
       photo: {
@@ -166,6 +176,7 @@ export const piran: Guide = {
       at: [45.53022, 13.56321],
       why: 'The tip of the peninsula, past the lighthouse. Swim off the rocks, or wait for the sun to set over the sea.',
       hours: week([0, 24]),
+      checked: '2026-12',
       stay: 60,
       outdoor: true,
       photo: {
@@ -188,6 +199,7 @@ export const piran: Guide = {
       at: [45.52505, 13.58085],
       why: 'Twenty minutes along the coast path to a small bay with pine shade and a pebble beach.',
       hours: week([0, 24]),
+      checked: '2026-12',
       stay: 90,
       outdoor: true,
       photo: {
@@ -210,6 +222,7 @@ export const piran: Guide = {
       at: [45.52937, 13.56582],
       why: 'Fried fish and squid, at tables out on May 1st Square.',
       hours: week([11, 22]),
+      checked: '2026-12',
       stay: 45,
       meal: 'lunch',
     },
@@ -222,6 +235,7 @@ export const piran: Guide = {
       at: [45.52905, 13.56822],
       why: 'Sit out on the square with a coffee and watch Piran go by.',
       hours: week([8, 23]),
+      checked: '2026-12',
       stay: 45,
       meal: 'drinks',
     },
@@ -233,6 +247,7 @@ export const piran: Guide = {
       at: [45.52826, 13.56884],
       why: 'On the corner of Tartini Square.',
       hours: week([6, 24]),
+      checked: '2026-12',
     },
     {
       id: 'cafinho',
@@ -240,6 +255,7 @@ export const piran: Guide = {
       at: [45.52887, 13.56592],
       why: 'A small café near the harbour.',
       hours: week([7, 23]),
+      checked: '2026-12',
     },
     {
       id: 'casa-mia-piran',
@@ -247,6 +263,7 @@ export const piran: Guide = {
       at: [45.52808, 13.56862],
       why: 'A café just off Tartini Square.',
       hours: week([8, 21]),
+      checked: '2026-12',
     },
     {
       id: 'morski-val',
@@ -254,6 +271,7 @@ export const piran: Guide = {
       at: [45.52935, 13.56484],
       why: 'A bar on the sea front, on the way to Punta.',
       hours: week([8, 24]),
+      checked: '2026-12',
     },
   ],
 }

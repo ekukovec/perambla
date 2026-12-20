@@ -118,7 +118,7 @@ export default function App() {
   if (page === '#join' && /^[0-9a-f]{32}$/.test(part) && (!user || user.travel))
     return <Join key={part} invite={part} user={user} trips={trips} />
   // Anyone can read a published plan. Using it takes an account
-  if (['#published', '#use'].includes(page) && /^[0-9a-f-]{36}$/.test(part) && (!user || user.travel))
+  if (['#published', '#use'].includes(page) && (/^[0-9a-f-]{36}$/.test(part) || part === 'gone') && (!user || user.travel))
     return inTab('Discover', <PublishedPlan key={part} id={part} user={user} isUsing={page === '#use'} />, true)
   if (['#traveller', '#follow'].includes(page) && /^[\w-]{1,60}$/.test(part) && (!user || user.travel))
     return inTab('Discover', <TravellerPage key={part} id={part} user={user} isFollowing={page === '#follow'} />, true)
