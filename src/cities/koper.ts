@@ -8,6 +8,13 @@ export const koper: Guide = {
   at: [45.5482, 13.7296],
   zone: 'Europe/Ljubljana',
   why: 'The largest town on the coast, with a Venetian square at the top of its hill.',
+  between:
+    'Buses to Izola and Piran leave from the bus station, a 20-minute walk from the old town: more than 50 a day each way on weekdays, about one an hour on Saturdays. The old coast road is now for walking and cycling, about 7 km along the sea to Izola. In July and August the Zlatoperka boat sails from the outer quay by Ukmarjev trg to Izola and Piran, but not on Fridays and Saturdays. Tickets on board.',
+  // ponytail: the bus station is 20 minutes on foot from the old town. Piranska cesta (Tržnica), by the market, is much closer: use it once it's confirmed that the coast buses stop there
+  // The Zlatoperka sails from early July to late August
+  boat: [7, 8],
+  // From OpenStreetMap. Bus minutes from Arriva's timetables, in the RRC Koper study of June 2025
+  stop: { name: 'the bus station', at: [45.53864, 13.73774], bus: { izola: 10, piran: 40 } },
   photo: {
     file: 'koper.webp',
     alt: 'Koper’s bell tower and the front of the cathedral, under a cloudy sky',
@@ -157,8 +164,9 @@ export const koper: Guide = {
       kind: 'Do',
       layout: 'text-only',
       at: [45.54991, 13.72574],
-      why: 'The town’s own place to swim, with a lawn and changing huts on the promenade. Lifeguards are on duty from mid-June to mid-September.',
-      // ponytail: open mid-June to mid-September only. Set `months` once places have seasons
+      why: 'The town’s own place to swim, with a lawn and changing huts on the promenade, and lifeguards in summer.',
+      // From mid-June to mid-September, so July and August are the whole months
+      months: [7, 8],
       hours: week([9, 19]),
       stay: 120,
       outdoor: true,

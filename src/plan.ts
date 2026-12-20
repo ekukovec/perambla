@@ -1,16 +1,17 @@
-import { cityWith, placeOf } from './cities/index.ts'
-import { addDays, countDays, type Dates } from './dates.ts'
+import { cityWith, isPlace, placeOf } from './cities/index.ts'
+import { addDays, countDays, hasDates, weekdayIndex, type Dates } from './dates.ts'
 import { mapOf, onStreets, pointOf, toPoint, walkBetween } from './maps.ts'
-import type { Hours, Place } from './places.ts'
-import { travel } from './travel.ts'
-import type { Edited, Hotel, Leg } from './trips.ts'
+import { isInSeason, type Hours, type Place } from './places.ts'
+import { styleOf, travel } from './travel.ts'
+import type { Edited, Hotel, Leg, Part, Trip } from './trips.ts'
+import { daysOut, hop, limitsOf, nearbyGuides, stopOf } from './way.ts'
 
 /**
- * What a day has to work with. Without dates there's no `weekday`. `end` is when they leave the city, if that's today. `stops` and `walk` are how the
+ * What a day has to work with. Without dates there's no `weekday` or `month`, which counts from 1. `end` is when they leave the city, if that's today. `stops` and `walk` are how the
  * person who made the trip likes to travel. `times` are when to be at places with a fixed time, by id, and `not` are
- * the ones that belong on another day.
+ * the ones that belong on another day. On a day out, `city` is the town nearby, and `hotel` where the bus arrives there.
  */
-export type Day = { weekday?: number; start: number; end?: number; hotel?: Hotel; stops: number; walk: number; times?: Record<string, number>; not?: string[] }
+export type Day = { weekday?: number; month?: number; start: number; end?: number; hotel?: Hotel; stops: number; walk: number; times?: Record<string, number>; not?: string[]; city?: string }
 
 /**
  * Times are minutes after midnight. `leg` is the way here from the stop before, or from the hotel.
@@ -26,9 +27,9 @@ const FERRY_WAIT = 10
 // A good time to arrive for each kind of meal
 const MEAL_TIMES = { breakfast: [0, 10.5 * 60], lunch: [11.5 * 60, 13.5 * 60], drinks: [15 * 60, 24 * 60] }
 
-/** When a place is open. While the weekday isn't known, its usual hours. */
-export const hoursOn = ({ hours }: Pick<Place, 'hours'>, weekday?: number): Hours =>
-  weekday === undefined ? (hours.find(Boolean) ?? null) : hours[weekday]
+/** When a place is open: never outside its months. While the weekday isn't known, its usual hours. */
+export const hoursOn = (place: Pick<Place, 'hours' | 'months'>, weekday?: number, month?: number): Hours =>
+  !isInSeason(place, month) ? null : weekday === undefined ? (place.hours.find(Boolean) ?? null) : place.hours[weekday]
 
 const reversed = (leg: Leg): Leg => ({ ...leg, streets: [...leg.streets].reverse(), path: [...leg.path].reverse() })
 
@@ -94,7 +95,7 @@ function nextStop(before: Stop[], id: string, day: Day, origin: Origin): Stop {
   const leg = last.id && last.id !== id && !place.anywhere ? legBetween(last.id, id, day.hotel) : undefined
   const minutes = leg ? minutesOf(leg) : 0
   const ready = roundUp(last.leave + minutes)
-  const hours = hoursOn(place, day.weekday)
+  const hours = hoursOn(place, day.weekday, day.month)
   const fixed = day.times?.[id]
   const arrive = fixed !== undefined ? Math.max(ready, fixed) : hours ? Math.max(ready, hours[0] * 60) : ready
   const leave = arrive + place.stay
@@ -125,6 +126,12 @@ export const walkingMinutes = (stops: Stop[], day: Day) =>
 export function costHome(stops: Stop[], day: Day) {
   const back = wayBack(stops, day)
   return back ? minutesOf(back) : 0
+}
+
+/** Whether a place has time on a day at all, on its own: not when they leave too early or arrive too late */
+export function fitsOn(id: string, day: Day) {
+  const [stop] = schedule([id], day)
+  return !stop.late && stop.leave <= LATEST
 }
 
 /** The cheapest order for one day in which everything is open, or undefined if there is none. */
@@ -307,12 +314,12 @@ export function keepArranged({ for: before, days: old }: Edited, dates: Dates, k
   // A trip that moved keeps its days. One that got longer or shorter keeps what was on each date
   const shift = Number(count) === calendar.length || Number.isNaN(Date.parse(start)) ? 0 : countDays({ start, end: dates.start }) - 1
   const isSameTrip = shift < old.length && addDays(start, shift) === dates.start && shift > -calendar.length
-  const days = calendar.map((_, i) => (old[i + (isSameTrip ? shift : 0)] ?? []).filter((id) => kept.includes(id)))
+  const days = calendar.map((day, i) => (old[i + (isSameTrip ? shift : 0)] ?? []).filter((id) => kept.includes(id) && !day.not?.includes(id)))
   const wasLeftOut = (id: string) => calendar.length <= Number(count) && known.includes(id) && !old.flat().includes(id)
   for (const id of kept) {
     if (days.flat().includes(id) || wasLeftOut(id)) continue
     const options = days.flatMap((ids, i) => {
-      if (ids.length >= calendar[i].stops) return []
+      if (ids.length >= calendar[i].stops || calendar[i].not?.includes(id)) return []
       const next = putIn(ids, id, calendar[i])
       const stop = schedule(next, calendar[i]).find(({ place }) => place.id === id)!
       if (stop.closed || stop.late || stop.leave > LATEST) return []
@@ -329,7 +336,8 @@ export type Swap = { place: Place; days: string[][]; minutes: number; fromDay?: 
 
 /** Places that could take over one stop, nearest first. One from another day trades places with it. */
 export function swapsFor(days: string[][], day: number, stop: number, calendar: Day[]): Swap[] {
-  const isOpen = (ids: string[], d: number) => schedule(ids, calendar[d]).every((s) => !s.closed && !s.late)
+  // A place in another town than that day's can't go there
+  const isOpen = (ids: string[], d: number) => !calendar[d].not?.some((id) => ids.includes(id)) && schedule(ids, calendar[d]).every((s) => !s.closed && !s.late)
   const { places, town } = cityWith(days[day][stop])
   // Guides were chosen by hand. Anywhere else there can be a hundred, so a museum is swapped for something to see
   // What someone added or booked stays where it is
@@ -358,4 +366,39 @@ export function swapsFor(days: string[][], day: number, stop: number, calendar: 
 export function describeLeg({ walk, ferry }: Leg) {
   if (ferry) return `${walk} min walk and ${ferry} min on the harbour bus`
   return walk > travel.walk ? `${walk} min walk, or take a bus` : `${walk} min walk`
+}
+
+/** What the planner has to know about each day in a city */
+export function calendarOf(trip: Trip, part: Part): Day[] {
+  const { dates, hotel, details } = part
+  const { start, stops, walk } = styleOf(trip, trip.group?.travel ?? travel)
+  const times = timesOf(details)
+  const outs = daysOut(trip, part)
+  // What is kept in a town nearby is for a day out there, and never for a day here
+  const near = nearbyGuides(part.city).map(({ id }) => id)
+  const kept = part.kept.filter(isPlace)
+  const townOf = (id: string) => (near.includes(cityWith(id).id) ? cityWith(id).id : part.city)
+  return limitsOf(trip, part).map((limit, i) => {
+    const out = outs.find(({ day }) => day === i)
+    const not = kept.filter((id) => townOf(id) !== (out?.city ?? part.city))
+    const first = Math.max(start * 60, limit.start ?? 0)
+    const ride = out && hop(part.city, out.city)
+    return {
+      ...(hasDates(dates) && { weekday: weekdayIndex(addDays(dates.start, i)), month: Number(addDays(dates.start, i).slice(5, 7)) }),
+      start: ride ? first + ride.minutes + ride.after : first,
+      end: limit.end,
+      hotel: out ? stopOf(out.city) : hotel,
+      stops: limit.away ? 0 : stops,
+      walk,
+      ...(times && { times }),
+      ...(not.length > 0 && { not }),
+      ...(out && { city: out.city }),
+    }
+  })
+}
+
+/** The fixed times among what someone noted about their stops */
+export function timesOf(details: Part['details']) {
+  const fixed = Object.entries(details ?? {}).flatMap(([id, { time }]) => (time === undefined ? [] : [[id, time] as const]))
+  return fixed.length ? Object.fromEntries(fixed) : undefined
 }

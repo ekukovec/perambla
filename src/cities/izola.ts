@@ -8,6 +8,12 @@ export const izola: Guide = {
   at: [45.5385, 13.6582],
   zone: 'Europe/Ljubljana',
   why: 'A fishing town that was an island, with a harbour still full of boats.',
+  between:
+    'Buses stop on Cankarjev drevored: more than 50 a day each way to Koper and Piran on weekdays, about one an hour on Saturdays. The old coast road is now for walking and cycling, about 7 km along the sea to Koper, and the Parenzana goes about 6 km to Strunjan. You can hire bikes in town. In July and August the Zlatoperka boat sails from in front of Hotel Marina to Koper and Piran, but not on Fridays and Saturdays. Tickets on board.',
+  // The Zlatoperka sails from early July to late August
+  boat: [7, 8],
+  // From OpenStreetMap. Bus minutes from Arriva's timetables, in the RRC Koper study of June 2025
+  stop: { name: 'the bus stop', at: [45.53672, 13.66077], bus: { koper: 10, piran: 30 } },
   photo: {
     file: 'izola.webp',
     alt: 'The pink walls and pointed bell tower of St Maurus Church in Izola',

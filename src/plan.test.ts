@@ -2,12 +2,14 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import { copenhagen } from './cities/copenhagen.ts'
-import { cities, cityOf, learn } from './cities/index.ts'
+import { cities, cityOf, cityWith, learn } from './cities/index.ts'
 import { styleOf, usual } from './travel.ts'
 import { mapOf, toPoint } from './maps.ts'
-import { madeFor } from './trips.ts'
-import { HOTEL, improveStepByStep, keepArranged, legBetween, planDays, putIn, schedule, swapsFor, walkingMinutes, wayBack, type Day } from './plan.ts'
+import { madeFor, type Part, type Trip } from './trips.ts'
+import { addDayOut, daysOut, freeDays, takeOutDay, waiting } from './way.ts'
+import { HOTEL, calendarOf, fitsOn, improveStepByStep, keepArranged, legBetween, planDays, putIn, schedule, swapsFor, walkingMinutes, wayBack, type Day } from './plan.ts'
 import { clock } from './dates.ts'
+import { describeSeason, isInSeason } from './places.ts'
 
 const all = copenhagen.places.map((place) => place.id)
 const [MON, , , THU, FRI, SAT, SUN] = [0, 1, 2, 3, 4, 5, 6].map((weekday): Day => ({ weekday, start: 600, stops: 4, walk: 30 }))
@@ -188,4 +190,70 @@ test('days arranged by hand stay, whatever comes or goes', () => {
   const sooner = keepArranged(plan, { start: '2027-05-12', end: '2027-05-15' }, kept, [THU, THU, FRI, SAT])
   assert.deepEqual(sooner[1].filter((id) => id !== 'assistens'), days[0])
   assert.ok(sooner.flat().includes('assistens'))
+})
+
+test('a place out of season is left out of the plan on those days, and planned on the others', () => {
+  // The city beach in Koper is open in July and August
+  const [june, july] = [6, 7].map((month): Day => ({ ...FRI, month }))
+  assert.deepEqual(planDays(['koper-beach'], [june, july]), [[], ['koper-beach']])
+  assert.deepEqual(planDays(['koper-beach'], [june]), [[]])
+  assert.ok(schedule(['koper-beach'], june)[0].closed)
+  // Without dates, the month isn't known and it may be open
+  assert.deepEqual(planDays(['koper-beach'], [{ start: 600, stops: 4, walk: 30 }]), [['koper-beach']])
+  assert.deepEqual([[11, 3], [7, 8]].map((months) => [1, 6, 7, 11].filter((month) => isInSeason({ months: months as [number, number] }, month))), [[1, 11], [7]])
+  assert.deepEqual([[4, 10], [7, 8], [8, 8], [11, 3], [12, 1]].map((months) => describeSeason(months as [number, number])), [
+    'Open April to October',
+    'Open in July and August',
+    'Open in August',
+    'Open November to March',
+    'Open in December and January',
+  ])
+})
+
+test('a day out plans only the places of its town, from where the bus stops, and the other days only the rest', () => {
+  const part = (more: Partial<Part> = {}): Part => ({ id: 'p', city: 'piran', dates: { start: '2027-07-05', end: '2027-07-08' }, kept: ['tartini-square', 'punta', 'st-george-piran', 'fiesa'], plan: null, progress: null, dismissed: [], ...more })
+  const trip = (part: Part): Trip => ({ id: 't', parts: [part], updated: 1 })
+  // An old trip plans as it did, without anything new on its days
+  assert.ok(calendarOf(trip(part()), part()).every((day) => !day.not && !day.city))
+  const [stops, picked] = [4, { day: 2, city: 'izola' }]
+  const added = { ...part(), ...addDayOut(part(), picked, stops) }
+  assert.deepEqual(added.kept.slice(4), ['parenzana-izola', 'manzioli-square', 'gostilna-bujol', 'st-maurus'])
+  const calendar = calendarOf(trip(added), added)
+  assert.equal(calendar[2].city, 'izola')
+  assert.equal(calendar[2].hotel!.name, 'the bus stop')
+  // From 10:00, 30 minutes on the bus and 5 to get going
+  assert.equal(calendar[2].start, 10 * 60 + 35)
+  const days = planDays(added.kept, calendar)
+  assert.deepEqual([...days[2]].sort(), added.kept.slice(4).sort())
+  assert.deepEqual(days.toSpliced(2, 1).flat().sort(), added.kept.slice(0, 4).sort())
+  // By hand, a place of Piran that was on that day goes to another, and the Izola ones only there
+  const plan = { for: madeFor(added.dates, part().kept), days: [['punta'], [], ['tartini-square', 'st-george-piran', 'fiesa'], []] }
+  const arranged = keepArranged(plan, added.dates, added.kept, calendar)
+  assert.deepEqual([...arranged[2]].sort(), added.kept.slice(4).sort())
+  assert.deepEqual(arranged.toSpliced(2, 1).flat().sort(), part().kept.toSorted())
+  // Swaps stay in the town of the day
+  for (const swap of swapsFor(days, 2, 0, calendar)) assert.equal(cityWith(swap.place.id).id, 'izola')
+  // A day out that no longer fits is ignored, and its places wait
+  const moved = { ...added, arrive: 600, out: [{ day: 0, city: 'izola' }, { day: 9, city: 'koper' }] }
+  assert.deepEqual(daysOut(trip(moved), moved), [])
+  assert.ok(planDays(moved.kept, calendarOf(trip(moved), moved)).flat().every((id) => cityWith(id).id === 'piran'))
+  // Taking it out takes its places too
+  learn('izola', undefined, [{ id: 'izola-own', name: 'Ice cream', kind: 'Do', at: [45.5385, 13.6582], why: '', stay: 30, own: true }])
+  const own = { ...added, kept: [...added.kept, 'izola-own'], added: [{ id: 'izola-own', name: 'Ice cream', kind: 'Do' as const, at: [45.5385, 13.6582] as [number, number], why: '', stay: 30, own: true as const }] }
+  assert.deepEqual(takeOutDay(own, 'izola'), { out: [], kept: part().kept, added: [] })
+  // Kept there while the day out doesn't fit: not shown, so not counted
+  assert.deepEqual(waiting(trip(moved), moved), added.kept.slice(4))
+  assert.deepEqual(waiting(trip(added), added), [])
+  // On a day they arrive, there's no room for a day out
+  assert.deepEqual(freeDays(trip(moved), moved, 'izola'), { free: [1, 2, 3], why: 'You arrive on Monday 5.' })
+})
+
+test('a place can only move to a day that still has time for it', () => {
+  // Leaving at 6:00 for a 9:00 flight, from a day that starts at 10:00
+  assert.equal(fitsOn('round-tower', { ...THU, end: 6 * 60 }), false)
+  // Arriving at 21:30, too late for anything
+  assert.equal(fitsOn('round-tower', { ...THU, start: 21.5 * 60 }), false)
+  // Part of a day is enough
+  assert.ok(fitsOn('round-tower', { ...THU, end: 13 * 60 }))
+  assert.ok(fitsOn('round-tower', { ...THU, start: 16 * 60 }))
 })

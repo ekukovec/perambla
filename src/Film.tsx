@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { titleOfTrip } from './account.ts'
-import { cityOf, isGuide, placeOf } from './cities/index.ts'
+import { cityOf, cityWith, isGuide, isPlace, placeOf } from './cities/index.ts'
 import { LENGTH, lengthOf, scenesOf, type Scene } from './film.ts'
-import { clock, dayName, formatDate, formatRange, hasDates, lengthInWords, monthOf } from './dates.ts'
+import { addDays, clock, dayName, formatDate, formatRange, hasDates, lengthInWords, monthOf } from './dates.ts'
 import { urlOf } from './files.ts'
 import { mapOf, pointOf } from './maps.ts'
 import { coverOf, isAway, sortPhotos } from './photos.ts'
@@ -38,11 +38,18 @@ type Film = {
 /** The film of the trip: plays here, and can be saved as a video. */
 export default function FilmPage({ trip }: { trip: Trip }) {
   const { parts, photos = [] } = trip
-  const { plans } = useAllPlans(trip)
+  const { plans, calendars } = useAllPlans(trip)
   const scenes = useMemo(() => {
-    const sorted = sortPhotos(photos, parts, plans)
+    // ponytail: a day out stays out of the film, as its map is another town's. Add it once a film can show more than one map in a city
+    const shown = photos.filter(({ part: id, date, place }) => {
+      const p = parts.findIndex((part) => part.id === id)
+      if (p < 0) return true
+      const isOut = calendars[p].some((day, i) => day.city && date === addDays(parts[p].dates.start, i))
+      return !isOut && !(place && isPlace(place) && cityWith(place).id !== parts[p].city)
+    })
+    const sorted = sortPhotos(shown, parts, plans)
     return scenesOf(sorted, parts, coverOf(sorted, parts))
-  }, [photos, parts, plans])
+  }, [photos, parts, plans, calendars])
   const total = lengthOf(scenes)
   const canvas = useRef<HTMLCanvasElement>(null)
   const film = useRef<Film>(null)

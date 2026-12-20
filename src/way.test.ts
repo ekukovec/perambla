@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { learn } from './cities/index.ts'
 import { dayName, someday } from './dates.ts'
 import type { Part, Trip, Way } from './trips.ts'
-import { describeJourney, journeyTo, kmBetween, limitsOf, notesFor } from './way.ts'
+import { describeJourney, hop, journeyTo, kmBetween, limitsOf, lookUp, notesFor, usualWay, waysFor } from './way.ts'
 
 learn('t1', { name: 'Trieste', country: 'Italy', at: [45.65, 13.777], zone: 'Europe/Rome' })
 learn('t2', { name: 'New York City', country: 'United States', at: [40.714, -74.006], zone: 'America/New_York' })
@@ -47,4 +47,34 @@ test('days without dates count on from city to city', () => {
   const { start } = someday(1)
   assert.equal(dayName({ start, end: start }, 2), 'Day 3')
   assert.equal(dayName({ start: '2100-01-04', end: '2100-01-05' }, 0), 'Day 4')
+})
+
+test('a short hop is by bus, with the published minutes between the coast towns', () => {
+  assert.equal(usualWay(7), 'bus')
+  assert.equal(usualWay(82), 'train')
+  assert.equal(usualWay(900), 'flight')
+  assert.deepEqual([hop('piran', 'izola'), hop('izola', 'koper'), hop('koper', 'piran')].map(({ by, minutes }) => [by, minutes]), [['bus', 30], ['bus', 10], ['bus', 40]])
+  assert.equal(hop('koper', 'ljubljana').by, 'train')
+  // Without times, the day is split by the local bus: 30 minutes, and 10 before and 5 after it
+  const coast = to(undefined, 'izola', '16', 'piran')
+  const [[, , { end }], [{ start }]] = limits(coast)
+  assert.equal(start! - end!, 45)
+  // Walking, cycling and the boat
+  const ways = ['walk', 'bike', 'boat'] as const
+  const [walk, bike, boat] = ways.map((by) => to({ by, leaves: 600 }, 'izola', '16', 'piran'))
+  assert.deepEqual(ways.map((_, i) => describeJourney(journeyTo([walk, bike, boat][i], 1)!)), ['Walk to Izola, 10:00', 'Cycle to Izola, 10:00', 'Boat to Izola, 10:00'])
+  assert.deepEqual([walk, bike, boat].map((trip) => notesFor(trip, trip.parts[0], '2027-05-16')[0].text), [
+    'You walk to Izola at 10:00.',
+    'You cycle to Izola at 10:00.',
+    'Your boat to Izola leaves at 10:00, so go to the pier at 9:45.',
+  ])
+  assert.deepEqual([walk, bike, boat].map((trip) => limits(trip)[1][0].start), [600 + 115, 600 + 35, 600 + 35 + 5])
+  assert.match(lookUp('bike', { city: 'piran' }, { city: 'izola' }), /travelmode=bicycling/)
+})
+
+test('only the ways that make sense this far are offered, the usual one first', () => {
+  assert.deepEqual(waysFor(7, 'bus'), ['bus', 'train', 'car', 'walk', 'bike', 'boat'])
+  assert.deepEqual(waysFor(82, 'train'), ['train', 'bus', 'car', 'boat'])
+  assert.deepEqual(waysFor(82, 'train', 'walk'), ['train', 'bus', 'car', 'walk', 'boat'])
+  assert.deepEqual(waysFor(900, 'flight'), ['flight', 'train', 'bus', 'car', 'boat'])
 })

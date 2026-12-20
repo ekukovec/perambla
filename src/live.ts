@@ -140,7 +140,7 @@ export function suggest(trip: TripNow): Suggestion | undefined {
   const moved = new Intl.ListFormat('en-GB').format((choice.moved ?? [id]).map(name))
   const first = choice.order[0]
   const goNow = !stays && first && first !== ids[0] ? ` and go to ${name(first)} now` : ''
-  const hours = hoursOn(problem.place, day.weekday)
+  const hours = hoursOn(problem.place, day.weekday, day.month)
   const reason = problem.closed
     ? hours
       ? `You’d reach ${x} too late: it closes at ${clock(hours[1] * 60)}.`
@@ -190,11 +190,11 @@ export function describeRain(wet: WetHours, now: number): string {
 export type Nearby = { place: Cafe & Pick<Place, 'open'>; minutes: number; closes: number }
 
 /** The two nearest places to eat that stay open for at least another half hour. */
-export function nearbyFood(city: City, from: Point, weekday: number, now: number, planned: string[]): Nearby[] {
+export function nearbyFood(city: City, from: Point, weekday: number, now: number, planned: string[], month?: number): Nearby[] {
   const food: Nearby['place'][] = [...city.places.filter((place) => place.meal && !planned.includes(place.id)), ...city.cafes]
   const isOpen = (hours: Hours) => !!hours && hours[0] * 60 <= now && now + 30 <= hours[1] * 60
   return food
-    .filter((place) => isOpen(place.hours[weekday]))
+    .filter((place) => isOpen(hoursOn(place, weekday, month)))
     .map((place) => ({ place, minutes: roughMinutes(from, toPoint(mapOf(city.id), place.at)), closes: place.hours[weekday]![1] * 60 }))
     .filter(({ minutes }) => minutes <= 20)
     .sort((a, b) => a.minutes - b.minutes)

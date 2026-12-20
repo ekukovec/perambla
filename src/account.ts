@@ -43,7 +43,12 @@ const isObject = (value: unknown): value is Partial<Account> & { city?: string }
 
 function readTrips(value: unknown) {
   const trips = Array.isArray(value) ? value.flatMap((trip) => readTrip(trip) ?? []) : []
-  for (const { city, town, added } of trips.flatMap(({ parts }) => parts)) learn(city, town, added)
+  for (const { city, town, added = [], out = [] } of trips.flatMap(({ parts }) => parts)) {
+    // A stop of their own on a day out has the id of that town
+    const townOf = (id: string) => out.find((other) => id.startsWith(`${other.city}-`))?.city ?? city
+    learn(city, town, added.filter(({ id }) => townOf(id) === city))
+    for (const other of out) learn(other.city, undefined, added.filter(({ id }) => townOf(id) === other.city))
+  }
   return trips
 }
 

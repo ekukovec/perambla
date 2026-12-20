@@ -8,6 +8,12 @@ export const piran: Guide = {
   at: [45.5285, 13.5684],
   zone: 'Europe/Ljubljana',
   why: 'A walled Venetian town on a point of land, with the sea on three sides.',
+  between:
+    'Buses leave from the bus station on Dantejeva: more than 50 a day each way to Izola and Koper on weekdays, about one an hour on Saturdays. In July and August the Zlatoperka boat sails from the Punta lighthouse to Izola and Koper, but not on Fridays and Saturdays. Tickets on board, and bikes can come too. The old town is closed to cars: park at the Fornače garage and take the electric shuttle to Tartini Square.',
+  // The Zlatoperka sails from early July to late August
+  boat: [7, 8],
+  // From OpenStreetMap. Bus minutes from Arriva's timetables, in the RRC Koper study of June 2025
+  stop: { name: 'the bus station', at: [45.52466, 13.56708], bus: { izola: 30, koper: 40 } },
   photo: {
     file: 'piran.webp',
     alt: 'St George’s bell tower in scaffolding, above the pastel houses of Tartini Square',
@@ -80,7 +86,7 @@ export const piran: Guide = {
       layout: 'full',
       at: [45.52741, 13.57158],
       why: 'Climb the battlements for the whole town in one view: the roofs, the bell tower and the bay. A ticket is €4.',
-      // ponytail: winter hours all year. In summer they stay open until 21:00; use that once places have seasons
+      // ponytail: winter hours all year. In summer they stay open until 21:00; use that once hours can change with the season
       hours: week([8, 18.5]),
       stay: 45,
       outdoor: true,
@@ -103,7 +109,7 @@ export const piran: Guide = {
       layout: 'text-only',
       at: [45.52765, 13.5681],
       why: 'Finds from the seabed, the old fishing life and a 16th-century world map, in the Gabrielli Palace on the harbour.',
-      // ponytail: in July and August it's 9–12 and 17–21. Use that once places have seasons
+      // ponytail: in July and August it's 9–12 and 17–21. Use that once hours can change with the season
       hours: week([9, 17], { mon: null }),
       stay: 60,
     },

@@ -53,7 +53,7 @@ export function Photos({ trip }: { trip: Trip }) {
         )}
         <AddPhotos trip={trip} match={(shot) => matchShot(shot, parts, plans)} />
       </div>
-      {parts.length > 1 ? <RouteMap parts={parts} /> : <Map city={parts[0].city} stops={stops} hotel={parts[0].hotel} />}
+      {parts.length > 1 ? <RouteMap parts={parts} /> : <Map city={parts[0].city} stops={plans[0].filter((_, i) => !calendars[0][i].city).flat()} hotel={parts[0].hotel} />}
       <div className="story-photos">
         {parts.map((part, i) =>
           sorted[i].length ? (

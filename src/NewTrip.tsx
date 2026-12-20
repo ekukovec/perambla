@@ -5,6 +5,7 @@ import { CityPhoto } from './CityPhoto.tsx'
 import { cities, cityOf, learn } from './cities/index.ts'
 import { MAX_DAYS, addDays, countDays, daysFrom, formatRange, hasDates, someday, type Dates } from './dates.ts'
 import type { City } from './places.ts'
+import { takeOutDay } from './way.ts'
 import { findTowns, simple, type FoundTown } from './towns.ts'
 import { TravellerLink } from './Traveller.tsx'
 import { paces, styleOf, travel, type Pace } from './travel.ts'
@@ -178,9 +179,13 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
     const clash = chosen.findIndex(({ dates }, i) => i > 0 && dates.start < chosen[i - 1].dates.end)
     if (clash > 0)
       return setError(`${chosen[clash].city.name} starts before you leave ${chosen[clash - 1].city.name}. The last day in one city can be the first in the next, but not more.`)
+    // A day out past the end of a shorter stay goes, with what was kept there
+    const lostIn = (id: string, dates: Dates) => (trip?.parts.find((part) => part.id === id)?.out ?? []).filter(({ day }) => day >= countDays(dates))
+    const lost = chosen.flatMap(({ id, dates }) => lostIn(id, dates))
+    if (!lost.every(({ city }) => confirm(`Take the day out in ${cityOf(city).name} off the trip? Its places go too, once you save.`))) return
     const parts = chosen.flatMap(({ id, city, dates }) => {
       const part = trip?.parts.find((part) => part.id === id)
-      if (part) return [{ ...part, dates }]
+      if (part) return [lostIn(id, dates).reduce((next, { city }) => ({ ...next, ...takeOutDay(next, city) }), { ...part, dates })]
       // Someone else can have taken it out in the meantime
       return before.some((part) => part.id === id) ? [] : [newPart(city.id, dates)]
     })

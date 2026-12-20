@@ -335,7 +335,7 @@ h1 {
   list-style: none;
 }
 
-.places li:not(.credits li) {
+.places li:not(.credits li, .nearby li) {
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -2226,6 +2226,7 @@ h1 {
 
   .intro,
   .peek,
+  .opening .nearby,
   .opening .others {
     grid-column: 2;
   }
@@ -2623,6 +2624,10 @@ h1 {
 
   .peek {
     max-width: 520px;
+  }
+
+  .opening .nearby {
+    max-width: 640px;
   }
 }
 
@@ -3164,4 +3169,104 @@ h1 {
 
 .film .actions .quiet {
   white-space: nowrap;
+}
+
+/* Coast: short hops, a day out, seasons */
+
+.way h2 {
+  margin-top: 24px;
+  font-size: 19px;
+  line-height: 23px;
+  letter-spacing: -0.2px;
+}
+
+.way h2 + .prose {
+  margin: 8px 0 16px;
+}
+
+.season {
+  margin-top: 8px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+
+/* Kept, but closed on every day of the stay: a row without anything to tap */
+.rows > li > p {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* The towns nearby, on a guide's first page and with the places of a trip */
+
+.nearby .prose {
+  margin: 8px 0 12px;
+}
+
+.places .nearby {
+  padding-inline: 0;
+}
+
+.nearby li b {
+  display: block;
+  padding-top: 10px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.nearby li div span {
+  display: block;
+}
+
+.nearby li .out {
+  margin-top: 2px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.nearby li .quiet {
+  align-self: center;
+  white-space: nowrap;
+}
+
+.nearby .days,
+.nearby li > p {
+  grid-column: 1 / -1;
+}
+
+.nearby li > p {
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+[data-city] > h2 span {
+  color: var(--accent);
+}
+
+/* A day out, at the top of its day in the plan */
+.day-out {
+  margin-bottom: 4px;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 24px;
+  letter-spacing: -0.2px;
+}
+
+.day-out span {
+  color: var(--accent);
+}
+
+/* Focused from a link to another town, for screen readers */
+.hero h1:focus {
+  outline: none;
+}
+
+.pace [role='status'] {
+  flex-basis: 100%;
 }

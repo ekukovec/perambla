@@ -23,10 +23,9 @@ const nameOf = (id: string) => placeOf(id)!.name
 
 /** During the trip: where to go now, readable at a glance outdoors. */
 export default function Today({ trip, part }: { trip: Trip; part: Part }) {
-  const { dates, dismissed, hotel } = part
+  const { dates, dismissed } = part
   const city = cityOf(part.city)
   const { days, dayDates, calendar, setDays } = usePlan(trip, part)
-  const map = mapOf(city.id)
   const offline = useOffline()
   const [{ date, minutes: now }, setNow] = useState(() => cityNow(city.zone))
   const [forecast, setForecast] = useState(() => savedForecast(city))
@@ -67,6 +66,12 @@ export default function Today({ trip, part }: { trip: Trip; part: Part }) {
   }
 
   const ids = days[today]
+  // On a day out, the town nearby, and where the bus back leaves from instead of the hotel
+  const { hotel, city: out } = calendar[today]
+  const town = cityOf(out ?? city.id)
+  const map = mapOf(town.id)
+  const goBack = (leg: Leg, then = '') =>
+    out ? `${then ? 'Then the' : 'The'} bus back to ${city.name}: ${describeLeg(leg)} to ${hotel!.name}.` : `${then ? 'Then back' : 'Back'} to ${hotel!.name}${then ? ',' : ':'} ${describeLeg(leg)}.`
   const { progress: last } = part
   const saved = last && [...last.done, last.from ?? ids[0]].every((id) => !id || isPlace(id)) ? last : null
   const setSaved = (progress: Progress | null) => changePart(trip, part, { progress })
@@ -94,7 +99,7 @@ export default function Today({ trip, part }: { trip: Trip; part: Part }) {
   // How they leave the city, until they have
   const leaves = journeyTo(trip, index + 1)?.way?.leaves ?? end
   const leaving = end !== undefined && now < leaves! ? notesFor(trip, part, date).at(-1)?.text : undefined
-  const food = here ? nearbyFood(city, here, calendar[today].weekday!, now, ids) : []
+  const food = here ? nearbyFood(town, here, calendar[today].weekday!, now, ids, calendar[today].month) : []
   const tomorrow = days[today + 1]?.length ? schedule(days[today + 1], calendar[today + 1])[0] : undefined
 
   const tickets = (trip.bookings ?? []).filter((booking) => booking.date === date).toSorted((a, b) => (a.time ?? 0) - (b.time ?? 0))
@@ -148,7 +153,7 @@ export default function Today({ trip, part }: { trip: Trip; part: Part }) {
               ) : (
                 back && (
                   <p>
-                    Then back to {hotel!.name}, {describeLeg(back)}. {describeStreets(back)}
+                    {goBack(back, 'then')} {describeStreets(back)}
                   </p>
                 )
               )
@@ -184,7 +189,7 @@ export default function Today({ trip, part }: { trip: Trip; part: Part }) {
             <h1>{ids.length ? 'That’s all for today' : 'Nothing planned today'}</h1>
             {back && (
               <p>
-                Back to {hotel!.name}: {describeLeg(back)}. {describeStreets(back)}
+                {goBack(back)} {describeStreets(back)}
               </p>
             )}
             {tomorrow && (
@@ -200,7 +205,7 @@ export default function Today({ trip, part }: { trip: Trip; part: Part }) {
           </>
         )}
       </section>
-      <Map city={city.id} stops={onMap} walkTo={goingHome ? onMap.length : walkTo} here={position} hotel={hotel} back={goingHome} />
+      <Map city={town.id} stops={onMap} walkTo={goingHome ? onMap.length : walkTo} here={position} hotel={hotel} back={goingHome} />
       <div className="day">
         {leaving && <p className="rain prose">{leaving}</p>}
         {trip.notes?.filter(({ day }) => day === date).map(({ id, text }) => (

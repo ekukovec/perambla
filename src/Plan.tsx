@@ -1,20 +1,21 @@
-import { useEffect, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { changePart, openPart, titleOfTrip } from './account.ts'
 import { cityOf, cityWith, placeOf } from './cities/index.ts'
 import { clock, cityNow, dayName, hasDates } from './dates.ts'
 import { Map } from './Map.tsx'
 import { areaAt, pointOf } from './maps.ts'
-import { describeLeg, hoursOn, minutesOf, planDays, putIn, roundUp, schedule, startOf, swapsFor, walkingMinutes, wayBack, type Stop, type Swap } from './plan.ts'
+import { describeSeason, isInSeason, monthName } from './places.ts'
+import { describeLeg, hoursOn, minutesOf, planDays, putIn, roundUp, schedule, startOf, swapsFor, timesOf, walkingMinutes, wayBack, type Day, type Stop, type Swap } from './plan.ts'
 import { StopSheet } from './StopSheet.tsx'
 import type { Detail, Part, Trip } from './trips.ts'
 import { suggestPlaces } from './suggestions.ts'
-import { timesOf, useOffline, usePlan } from './usePlan.ts'
-import { notesFor } from './way.ts'
+import { useOffline, usePlan } from './usePlan.ts'
+import { hop, lookUp, notesFor, takeOutDay } from './way.ts'
 
 export default function Plan({ trip, part, startDay }: { trip: Trip; part: Part; startDay: number }) {
   const [chosen, setDay] = useState(startDay)
   const [selected, setSelected] = useState<string>()
-  const [undo, setUndo] = useState<{ text: string; before: Pick<Part, 'kept' | 'plan' | 'details'> }>()
+  const [undo, setUndo] = useState<{ text: string; before: Pick<Part, 'kept' | 'plan' | 'details' | 'out' | 'added'> }>()
   const [spoken, setSpoken] = useState('')
   const { kept, days, dayDates, calendar, setDays } = usePlan(trip, part)
   const offline = useOffline()
@@ -27,11 +28,21 @@ export default function Plan({ trip, part, startDay }: { trip: Trip; part: Part;
   const stops = schedule(ids, today)
   const walking = walkingMinutes(stops, today)
   const back = wayBack(stops, today)
-  const left = kept.filter((id) => !days.flat().includes(id)).map((id) => placeOf(id)!)
+  // Only what belongs in the town of this day
+  const notPlanned = kept.filter((id) => !days.flat().includes(id) && !today.not?.includes(id)).map((id) => placeOf(id)!)
+  // Out of season on every day of the stay
+  const shut = notPlanned.filter((place) => place.months && calendar.every(({ month }) => !isInSeason(place, month)))
+  const left = notPlanned.filter((place) => !shut.includes(place))
   const open = stops.find(({ place }) => place.id === selected)
   const city = cityOf(part.city)
+  // On a day out, the town nearby, with the bus there and back
+  const town = cityOf(today.city ?? part.city)
+  const ride = today.city ? hop(part.city, today.city) : undefined
   // To have something to swap with. Without a connection, that's only what is on the trip already
   useEffect(() => void (city.town && suggestPlaces(city.id).catch(() => {})), [city])
+  // After a change the stop or the button that was tapped can be gone, so the focus goes to Undo
+  const undoButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => undoButton.current?.focus(), [undo])
 
   const openDay = (index: number) => {
     setDay(index)
@@ -39,7 +50,7 @@ export default function Plan({ trip, part, startDay }: { trip: Trip; part: Part;
   }
   /** Changes the plan in a way that one tap takes back */
   const change = (text: string, next: string[][], more?: Partial<Part>) => {
-    setUndo({ text, before: { kept: part.kept, plan: part.plan, details: part.details } })
+    setUndo({ text, before: { kept: part.kept, plan: part.plan, details: part.details, out: part.out, added: part.added } })
     setDays(next, more)
     setSelected(undefined)
   }
@@ -73,9 +84,13 @@ export default function Plan({ trip, part, startDay }: { trip: Trip; part: Part;
   const planAgain = () => {
     // What has a fixed time or was added by hand stays on its day
     const fixed = days.map((list, i) => list.filter((id) => calendar[i].times?.[id] !== undefined || placeOf(id)!.own))
-    const fresh = planDays(kept, calendar.map((one, i) => ({ ...one, not: fixed.flatMap((list, other) => (other === i ? [] : list)) })))
+    const fresh = planDays(kept, calendar.map((one, i) => ({ ...one, not: [...(one.not ?? []), ...fixed.flatMap((list, other) => (other === i ? [] : list))] })))
     change('Planned the days again.', fresh)
     if (!fixed.flat().length) changePart(trip, part, { plan: null })
+  }
+  const stayHere = () => {
+    setUndo({ text: `${dayName(dates, day)} is a day in ${city.name} again.`, before: { kept: part.kept, plan: part.plan, details: part.details, out: part.out, added: part.added } })
+    changePart(trip, part, takeOutDay(part, town.id))
   }
   const { drag, startDrag } = useDrag(move)
   const onKey = (index: number) => (event: KeyboardEvent) => {
@@ -86,23 +101,31 @@ export default function Plan({ trip, part, startDay }: { trip: Trip; part: Part;
   }
 
   return (
-    <main className="plan">
+    <main className="plan" data-city={today.city}>
       <a className="on-map" href="#trip">
         {titleOfTrip(trip)}
       </a>
-      <Map city={city.id} stops={stops} hotel={hotel} back={back} />
+      <Map city={town.id} stops={stops} hotel={today.hotel} back={back} />
       <div className="day">
-        <h1>{city.name}</h1>
+        <h1>
+          {town.name}
+          {ride && <span className="hidden">, a day out from {city.name}</span>}
+        </h1>
         <div className="plan-nav">
           <div className="filters" role="group" aria-label="Choose a day">
             {dayDates.map((date, i) => (
-              <button key={date} aria-pressed={i === day} aria-label={dayName(dates, i)} onClick={() => openDay(i)}>
+              <button key={date} aria-pressed={i === day} aria-label={dayName(dates, i) + (calendar[i].city ? `, a day out in ${cityOf(calendar[i].city!).name}` : '')} onClick={() => openDay(i)}>
                 {dayName(dates, i, 'short')}
               </button>
             ))}
           </div>
         </div>
         <header className="day-head">
+          {ride && (
+            <p className="day-out">
+              A day out in <span>{town.name}</span>
+            </p>
+          )}
           <p className="note">
             {stops.length === 0
               ? 'Nothing planned yet.'
@@ -124,10 +147,13 @@ export default function Plan({ trip, part, startDay }: { trip: Trip; part: Part;
               <p className="undo">
                 {undo.text}
                 <button
+                  ref={undoButton}
                   className="quiet"
                   onClick={() => {
                     changePart(trip, part, undo.before)
                     setUndo(undefined)
+                    // The day it was about
+                    document.querySelector<HTMLElement>('.plan-nav [aria-pressed="true"]')?.focus()
                   }}
                 >
                   Undo
@@ -137,7 +163,21 @@ export default function Plan({ trip, part, startDay }: { trip: Trip; part: Part;
           </div>
         </header>
         <ol className="timeline">
-          {hotel && stops.length > 0 && (
+          {ride && stops.length > 0 && (
+            <li className="stop home">
+              <span className="time">{clock(today.start - ride.minutes - ride.after)}</span>
+              <div>
+                <p>Bus to {town.name}</p>
+                <p className="leg">
+                  About {ride.minutes} min from {city.name}.{' '}
+                  <a href={lookUp('bus', part, { city: town.id }, hasDates(dates) ? dayDates[day] : undefined)} target="_blank" rel="noreferrer">
+                    Look up connections
+                  </a>
+                </p>
+              </div>
+            </li>
+          )}
+          {!ride && hotel && stops.length > 0 && (
             <li className="stop home">
               <span className="time">{clock(startOf(today).leave)}</span>
               <p>From {hotel.name}</p>
@@ -158,7 +198,7 @@ export default function Plan({ trip, part, startDay }: { trip: Trip; part: Part;
                   <p className="leg">{about.filter(Boolean).join(' · ')}</p>
                   {details[place.id]?.note && <p className="own-note">{details[place.id].note}</p>}
                   {missed > 0 && <p className="closed">You can’t be there at {clock(fixed!)}, only {count(missed, 'minute')} later.</p>}
-                  {closed && <p className="closed">{describeHours(stop, today.weekday)}</p>}
+                  {closed && <p className="closed">{describeHours(stop, today)}</p>}
                   {late && !closed && <p className="closed">Too late: you leave the city at {clock(today.end!)}.</p>}
                 </div>
                 {stops.length > 1 && (
@@ -167,12 +207,21 @@ export default function Plan({ trip, part, startDay }: { trip: Trip; part: Part;
               </li>
             )
           })}
-          {hotel && back && (
+          {today.hotel && back && (
             <li className="stop home">
               <span className="time">{clock(roundUp(stops.at(-1)!.leave + minutesOf(back)))}</span>
               <div>
-                <p>Back at {hotel.name}</p>
-                <p className="leg">{describeLeg(back)}</p>
+                <p>{ride ? `Bus back to ${city.name}` : `Back at ${today.hotel.name}`}</p>
+                {ride ? (
+                  <p className="leg">
+                    {back.walk} min walk to {today.hotel.name}, then about {ride.minutes} min.{' '}
+                    <a href={lookUp('bus', { city: town.id }, part, hasDates(dates) ? dayDates[day] : undefined)} target="_blank" rel="noreferrer">
+                      Look up connections
+                    </a>
+                  </p>
+                ) : (
+                  <p className="leg">{describeLeg(back)}</p>
+                )}
               </div>
             </li>
           )}
@@ -183,6 +232,21 @@ export default function Plan({ trip, part, startDay }: { trip: Trip; part: Part;
           </a>
         )}
         <footer className="plan-foot">
+          {shut.length > 0 && (
+            <section className="left">
+              <p>Closed on your dates</p>
+              <ul className="rows">
+                {shut.map(({ id, name, months }) => (
+                  <li key={id}>
+                    <p>
+                      {name}
+                      <span>{describeSeason(months!)}</span>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {left.length > 0 && (
             <section className="left">
               <p>No room for these. Add a day, swap something out, or put them here yourself.</p>
@@ -211,6 +275,11 @@ export default function Plan({ trip, part, startDay }: { trip: Trip; part: Part;
           <a className="quiet" href="#places">
             Change your places
           </a>
+          {ride && (
+            <button className="quiet" onClick={stayHere}>
+              Spend this day in {city.name} instead
+            </button>
+          )}
           <a className="quiet" href="#stay">
             {hotel ? 'Change your hotel or times' : 'Add your hotel and arrival times'}
           </a>
@@ -240,6 +309,7 @@ export default function Plan({ trip, part, startDay }: { trip: Trip; part: Part;
               onSwap={(choice) => swap(open.place.id, choice)}
             />
           )}
+          travel={(index) => notesFor(trip, part, dayDates[index]).map(({ text }) => text).join(' ')}
           onMove={(index) => moveTo(open.place, index)}
           onDetail={(detail) => setDetail(open.place.id, detail)}
           onRemove={() => change(`Took out ${open.place.name}.`, without(open.place.id), { kept: kept.filter((id) => id !== open.place.id) })}
@@ -313,8 +383,9 @@ function Swaps({ swaps, dayName, onSwap }: SwapsProps) {
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-function describeHours({ place, arrive }: Stop, day?: number) {
-  const hours = hoursOn(place, day)
+function describeHours({ place, arrive }: Stop, { weekday, month }: Day) {
+  if (place.months && !isInSeason(place, month)) return `Closed in ${monthName(month!)}. ${describeSeason(place.months)}.`
+  const hours = hoursOn(place, weekday, month)
   if (hours && arrive < hours[0] * 60) return `Closed then: it opens at ${clock(hours[0] * 60)}.`
   return hours ? `Too late: it closes at ${clock(hours[1] * 60)}.` : 'Closed all day.'
 }

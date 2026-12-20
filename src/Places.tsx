@@ -1,12 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { changePart, problem, remember, titleOfTrip } from './account.ts'
-import { cityOf, cityWith, isPlace, learn, placeOf } from './cities/index.ts'
+import { cityOf, cityWith, guideOf, isPlace, learn, placeOf } from './cities/index.ts'
+import { addDays, countDays, dayName, hasDates } from './dates.ts'
 import { findHotel, type Found } from './hotel.ts'
 import { areaAt, isOnMap, loadStreets, mapOf, namesIn, pointOf, toPoint } from './maps.ts'
-import { kinds, type City, type Guide, type Kind, type Place } from './places.ts'
+import { describeSeason, isInSeason, kinds, type City, type Guide, type Kind, type Place } from './places.ts'
 import { findPictures, guessVisit, suggestPlaces, type Picture, type Suggestion } from './suggestions.ts'
 import { simple } from './towns.ts'
+import { styleOf, travel } from './travel.ts'
 import { MAX_KEPT, type Part, type Point, type Trip } from './trips.ts'
+import { addDayOut, daysOut, freeDays, hop, nearbyGuides, takeOutDay, waiting } from './way.ts'
 
 type Props = { trip: Trip; part: Part; isVisitor: boolean }
 type Filter = Kind | 'All'
@@ -55,13 +58,49 @@ export default function Places({ trip, part, isVisitor }: Props) {
   const wanted = simple(text)
   const isShown = (place: Place) => (filter === 'All' || place.kind === filter) && (!wanted || simple(place.name).includes(wanted))
   const ours = city.town ? [] : city.places
-  const added = (part.added ?? []).map(({ id }) => id).filter((id) => !suggestions?.some((other) => other.id === id))
+  // Each in its own town: what was added on a day out is listed with it
+  const isIn = (id: string, town: string) => isPlace(id) && cityWith(id).id === town
+  const added = (part.added ?? []).map(({ id }) => id).filter((id) => !suggestions?.some((other) => other.id === id) && (!isPlace(id) || isIn(id, city.id)))
   const others = [...added, ...(suggestions ?? []).map(({ id }) => id)].flatMap((id) => placeOf(id) ?? [])
   const onMap = wanted.length > 1 ? findNames(city, wanted, [...ours, ...others]) : []
   const guide = ours.filter(isShown)
   const more = [...others, ...onMap].filter(isShown)
   const chosen = selected ? placeOf(selected) : undefined
   const isOurTrip = trip.updated > 0
+  // Not those of a day out that doesn't fit now, as they aren't on this screen
+  const shown = kept.length - waiting(trip, part).length
+  const months = hasDates(part.dates) ? Array.from({ length: countDays(part.dates) }, (_, i) => Number(addDays(part.dates.start, i).slice(5, 7))) : []
+  const isShut = (place: Place, on = months) => on.length > 0 && on.every((month) => !isInSeason(place, month))
+  /** One of our guide's places. `on` are the months it can be planned in, if the trip has dates */
+  const card = (place: Place, on = months) => (
+    <article key={place.id} className="card">
+      {place.photo && <img src={`/photos/${place.photo.file}`} alt={place.photo.alt} loading="lazy" style={{ objectPosition: place.photo.focus }} />}
+      <div>
+        <h3>{place.name}</h3>
+        <p className="area">{place.area}</p>
+        <p className="prose">{place.why}</p>
+        {place.months && <p className="season">{isShut(place, on) ? `Closed on your dates. ${describeSeason(place.months)}.` : describeSeason(place.months)}</p>}
+      </div>
+      {keepButton(place)}
+    </article>
+  )
+
+  /** A place someone else wrote about, or one that was added */
+  const row = (place: Place) => (
+    <li key={place.id}>
+      <Thumb src={pictures[place.id]?.src} />
+      <details>
+        <summary>
+          <b>{place.name}</b>
+          <small>{describe(place)}</small>
+        </summary>
+        {place.why && <p className="prose">{place.why}</p>}
+        {place.open && <p className="note">Open {place.open}</p>}
+      </details>
+      {keepButton(place)}
+    </li>
+  )
+  const ownIn = (town: string) => (part.added ?? []).flatMap(({ id }) => (isIn(id, town) ? [placeOf(id)!] : [])).filter(isShown)
 
   return (
     <>
@@ -85,33 +124,24 @@ export default function Places({ trip, part, isVisitor }: Props) {
             ))}
           </div>
           {guide.length > 0 && <h2>From our guide</h2>}
-          {guide.map((place) => (
-            <article key={place.id} className="card">
-              {place.photo && <img src={`/photos/${place.photo.file}`} alt={place.photo.alt} loading="lazy" style={{ objectPosition: place.photo.focus }} />}
-              <div>
-                <h3>{place.name}</h3>
-                <p className="area">{place.area}</p>
-                <p className="prose">{place.why}</p>
-              </div>
-              {keepButton(place)}
-            </article>
-          ))}
+          {guide.map((place) => card(place))}
+          {nearbyGuides(city.id).length > 0 && <DaysOut trip={trip} part={part} isOffered={isOurTrip && !isVisitor && countDays(part.dates) > 1} />}
+          {daysOut(trip, part).map(({ day, city: id }) => {
+            const town = cityOf(id)
+            return (
+              <section key={id} data-city={id}>
+                <h2>
+                  <span>{town.name}</span>, a day out
+                </h2>
+                <p className="note">{dayName(part.dates, day)}. What you keep here is planned for that day.</p>
+                {town.places.filter(isShown).map((place) => card(place, months.slice(day, day + 1)))}
+                {ownIn(id).length > 0 && <ul>{ownIn(id).map(row)}</ul>}
+              </section>
+            )
+          })}
           {guide.length > 0 && more.length > 0 && <h2>More places</h2>}
           <ul>
-            {more.map((place) => (
-              <li key={place.id}>
-                <Thumb src={pictures[place.id]?.src} />
-                <details>
-                  <summary>
-                    <b>{place.name}</b>
-                    <small>{describe(place)}</small>
-                  </summary>
-                  {place.why && <p className="prose">{place.why}</p>}
-                  {place.open && <p className="note">Open {place.open}</p>}
-                </details>
-                {keepButton(place)}
-              </li>
-            ))}
+            {more.map(row)}
           </ul>
           <p className="note" role="status">
             {failed || (!suggestions ? `Looking for ${city.town ? '' : 'more '}places in ${city.name}` : !guide.length && !more.length && 'Nothing found.')}
@@ -145,15 +175,101 @@ export default function Places({ trip, part, isVisitor }: Props) {
       </main>
       <footer className="bar">
         <span aria-live="polite">
-          {kept.length === 0 ? 'Keep the places you like' : `${kept.length} ${kept.length === 1 ? 'place' : 'places'} kept`}
+          {shown === 0 ? 'Keep the places you like' : `${shown} ${shown === 1 ? 'place' : 'places'} kept`}
         </span>
-        {kept.length > 0 && (
+        {shown > 0 && (
           <a className="button" href="#plan">
             Plan my days
           </a>
         )}
       </footer>
     </>
+  )
+}
+
+type DaysOutProps = { trip: Trip; part: Part; isOffered: boolean }
+
+/** The towns nearby: a day out in one of them on a real trip, or else a link to its guide */
+function DaysOut({ trip, part, isOffered }: DaysOutProps) {
+  const city = guideOf(part.city)!
+  const [picking, setPicking] = useState<string>()
+  const [status, setStatus] = useState('')
+  // The day button that was tapped is gone once it's added, so the row's own button takes the focus
+  const [focus, setFocus] = useState<{ id: string }>()
+  useEffect(() => document.getElementById(`out-${focus?.id}-button`)?.focus(), [focus])
+  const outs = daysOut(trip, part)
+  const { stops } = styleOf(trip, trip.group?.travel ?? travel)
+  const add = (id: string, day: number) => {
+    changePart(trip, part, addDayOut(part, { day, city: id }, stops))
+    setPicking(undefined)
+    setStatus(`${cityOf(id).name} added to ${dayName(part.dates, day)}.`)
+    setFocus({ id })
+  }
+  const takeOut = (id: string, day: number) => {
+    const name = dayName(part.dates, day)
+    if (!confirm(`Take the day out in ${cityOf(id).name} off ${name}? Its places go too.`)) return
+    changePart(trip, part, takeOutDay(part, id))
+    setStatus(`${name} is a day in ${city.name} again.`)
+  }
+  return (
+    <section className="nearby" aria-labelledby="between">
+      <h2 id="between">Getting between the towns</h2>
+      {city.between && <p className="prose">{city.between}</p>}
+      <ul>
+        {nearbyGuides(city.id).map((town) => {
+          const ride = `about ${hop(city.id, town.id).minutes} min by bus`
+          if (!isOffered)
+            return (
+              <li key={town.id}>
+                <a href={`#city/${town.id}`} onClick={() => sessionStorage.setItem('focus', 'heading')}>
+                  {town.name}
+                </a>
+                <span>{ride}</span>
+              </li>
+            )
+          const out = outs.find(({ city }) => city === town.id)
+          const { free, why } = freeDays(trip, part, town.id)
+          const isPicking = picking === town.id
+          return (
+            <li key={town.id}>
+              <div>
+                <b>{town.name}</b>
+                <span>{ride}</span>
+                {out && <p className="out">Day out on {dayName(part.dates, out.day)}</p>}
+              </div>
+              {(out || free.length > 0) && (
+                <button
+                  id={`out-${town.id}-button`}
+                  className="quiet"
+                  aria-label={out ? `Take out the day out in ${town.name}` : `Add a day out in ${town.name}`}
+                  {...(!out && free.length > 1 && { 'aria-expanded': isPicking })}
+                  onClick={() => (out ? takeOut(town.id, out.day) : free.length === 1 ? add(town.id, free[0]) : setPicking(isPicking ? undefined : town.id))}
+                >
+                  {out ? 'Take it out' : 'Add a day out'}
+                </button>
+              )}
+              {!out && !free.length && <p className="note">No free day in {city.name} for this.</p>}
+              {!out && isPicking && (
+                <>
+                  <p id={`out-${town.id}`}>Which day?</p>
+                  <div className="days" role="group" aria-labelledby={`out-${town.id}`} aria-describedby={why ? `out-${town.id}-why` : undefined}>
+                    {Array.from({ length: countDays(part.dates) }, (_, i) => (
+                      <button key={i} aria-label={dayName(part.dates, i)} disabled={!free.includes(i)} onClick={() => add(town.id, i)}>
+                        {dayName(part.dates, i, 'short')}
+                      </button>
+                    ))}
+                  </div>
+                  {why && <p id={`out-${town.id}-why`}>{why}</p>}
+                </>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <p className="note" role="status">
+        {status}
+      </p>
+    </section>
   )
 }
 

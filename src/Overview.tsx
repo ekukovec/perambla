@@ -10,7 +10,7 @@ import { RouteMap } from './RouteMap.tsx'
 import type { People } from './travel.ts'
 import { datesOf, type Part, type Trip } from './trips.ts'
 import { usePlan } from './usePlan.ts'
-import { describeJourney, journeyTo, limitsOf, partNow } from './way.ts'
+import { describeJourney, journeyTo, limitsOf, partNow, tripWord, waiting } from './way.ts'
 
 const count = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`
 
@@ -73,14 +73,18 @@ export default function Overview({ trip }: { trip: Trip }) {
               </a>
             </li>
           )}
-          {parts.map((part) => (
-            <li key={part.id}>
-              <a href="#places" onClick={() => openPart(part.id)}>
-                {inCity('Places', 'Places in', part)}
-                <span>{part.kept.length ? `${part.kept.length} kept` : 'Choose some'}</span>
-              </a>
-            </li>
-          ))}
+          {parts.map((part) => {
+            // Not those of a day out that doesn't fit now
+            const kept = part.kept.length - waiting(trip, part).length
+            return (
+              <li key={part.id}>
+                <a href="#places" onClick={() => openPart(part.id)}>
+                  {inCity('Places', 'Places in', part)}
+                  <span>{kept ? `${kept} kept` : 'Choose some'}</span>
+                </a>
+              </li>
+            )
+          })}
           <li>
             <a href="#photos">
               Photos<span>{photos?.length}</span>
@@ -156,6 +160,8 @@ function Days({ trip, part }: { trip: Trip; part: Part }) {
   const [there, on] = [journeyTo(trip, index), journeyTo(trip, index + 1)]
   const describe = (i: number) => {
     if (limits[i].away) return 'On the way'
+    const out = calendar[i].city && `Day out in ${cityOf(calendar[i].city!).name}`
+    if (out) return plans[i].length ? `${out}, ${count(plans[i].length, 'place', 'places')}` : out
     const arriving = limits[i].start === undefined ? undefined : there
     const leaving = limits[i].end === undefined || !on?.way ? undefined : on
     if (!plans[i].length) {
@@ -163,7 +169,7 @@ function Days({ trip, part }: { trip: Trip; part: Part }) {
       return leaving ? `You leave for ${cityOf(leaving.to.city).name}` : 'Nothing planned yet'
     }
     const places = count(plans[i].length, 'place', 'places')
-    if (leaving) return `${places}, then ${leaving.by === 'car' ? 'the drive' : `the ${leaving.by}`}`
+    if (leaving) return `${places}, then ${tripWord(leaving.by)}`
     // The planner counts minutes, at 75 metres each
     const km = Math.round((walkingMinutes(plans[i], calendar[i]) * 75) / 1000)
     return `${places}${km ? `, ${km} km on foot` : ''}`
@@ -178,6 +184,8 @@ function Days({ trip, part }: { trip: Trip; part: Part }) {
   ))
 }
 
-const DaysOnMap = ({ trip, part }: { trip: Trip; part: Part }) => (
-  <Map city={part.city} stops={usePlans(trip, part).plans.flat()} hotel={part.hotel} />
-)
+function DaysOnMap({ trip, part }: { trip: Trip; part: Part }) {
+  const { plans, calendar } = usePlans(trip, part)
+  // A day out is on another town's map
+  return <Map city={part.city} stops={plans.filter((_, i) => !calendar[i].city).flat()} hotel={part.hotel} />
+}

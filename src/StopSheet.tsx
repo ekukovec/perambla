@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { clock, dayName, formatDay, fromField, hasDates, toField, type Dates } from './dates.ts'
-import type { Day, Stop } from './plan.ts'
+import { cityOf, cityWith } from './cities/index.ts'
+import { describeSeason, isInSeason, monthName } from './places.ts'
+import { fitsOn, type Day, type Stop } from './plan.ts'
 import { MAX_NOTE, type Detail } from './trips.ts'
 
 type Props = {
@@ -12,6 +14,8 @@ type Props = {
   day: number
   /** What it could be swapped for */
   swaps: () => ReactNode
+  /** How they arrive or leave on a day, if they do */
+  travel: (day: number) => string
   onMove: (day: number) => void
   onDetail: (detail: Detail) => void
   onRemove: () => void
@@ -19,11 +23,22 @@ type Props = {
 }
 
 /** Everything someone can do with one stop. It slides over the plan, and Escape or a tap next to it closes it. */
-export function StopSheet({ stop, detail, dates, dayDates, calendar, day, swaps, onMove, onDetail, onRemove, onClose }: Props) {
+export function StopSheet({ stop, detail, dates, dayDates, calendar, day, swaps, travel, onMove, onDetail, onRemove, onClose }: Props) {
   const [open, setOpen] = useState<'time' | 'swap' | 'note'>()
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => dialog.current?.showModal(), [])
   const { place } = stop
+  /** Why it can't go on another day, if it can't */
+  const whyNot = (i: number) => {
+    const { stops, not, city, month } = calendar[i]
+    if (!stops) return `You’re on the way on ${dayName(dates, i)}.`
+    if (not?.includes(place.id)) return city ? `${dayName(dates, i)} is a day out in ${cityOf(city).name}.` : `${cityWith(place.id).name}’s places stay on the day out.`
+    // The season is on the line above
+    if (!isInSeason(place, month)) return `Closed in ${monthName(month!)}.`
+    // A day they arrive late or leave early, with no time left for it
+    if (!fitsOn(place.id, calendar[i])) return travel(i) || `There’s no time for it on ${dayName(dates, i)}.`
+  }
+  const why = [...new Set(dayDates.flatMap((_, i) => (i === day ? [] : (whyNot(i) ?? []))))].join(' ')
   const toggle = (part: typeof open) => setOpen(open === part ? undefined : part)
   const save = (read: (data: FormData) => Partial<Detail>) => (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -46,16 +61,22 @@ export function StopSheet({ stop, detail, dates, dayDates, calendar, day, swaps,
         </header>
         {place.why && <p className="prose">{place.why}</p>}
         {place.open && <p className="note">Open {place.open}</p>}
+        {place.months && <p className="note">{describeSeason(place.months)}</p>}
         {dayDates.length > 1 && (
-          <div role="group" aria-labelledby="move-label">
+          <div role="group" aria-labelledby="move-label" aria-describedby={why ? 'move-why' : undefined}>
             <p id="move-label">Move to another day</p>
             <div className="days">
               {dayDates.map((date, i) => (
-                <button key={date} aria-label={dayName(dates, i)} aria-pressed={i === day} disabled={i !== day && !calendar[i].stops} onClick={() => i !== day && onMove(i)}>
+                <button key={date} aria-label={dayName(dates, i)} aria-pressed={i === day} disabled={i !== day && !!whyNot(i)} onClick={() => i !== day && onMove(i)}>
                   {dayName(dates, i, 'short')}
                 </button>
               ))}
             </div>
+            {why && (
+              <p id="move-why" className="note">
+                {why}
+              </p>
+            )}
           </div>
         )}
         <ul className="rows">

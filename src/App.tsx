@@ -1,9 +1,9 @@
-import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import { activeTrips, changePart, currentPart, currentTrip, isMine, openCity, openTrip, startSyncing, useAccount } from './account.ts'
 import { cities, cityOf, cityWith, placeOf } from './cities/index.ts'
 import { cityNow } from './dates.ts'
 import { Discover, Home } from './Home.tsx'
-import type { Guide, Photo, Place } from './places.ts'
+import { describeSeason, type Guide, type Photo, type Place } from './places.ts'
 import { Login } from './Login.tsx'
 import { AccountForm, NameForm, Profile, TravelForm } from './Profile.tsx'
 import { Join, Together } from './Together.tsx'
@@ -13,7 +13,7 @@ import { NewTrip } from './NewTrip.tsx'
 import { Following, TravellerPage } from './Traveller.tsx'
 import { Tabs, type Tab } from './Tabs.tsx'
 import { Trips } from './Trips.tsx'
-import { partNow } from './way.ts'
+import { hop, nearbyGuides, partNow } from './way.ts'
 
 // Loaded on demand, because it brings the whole street map with it
 const Plan = lazy(() => import('./Plan.tsx'))
@@ -93,6 +93,13 @@ export default function App() {
     else if (back) location.replace(back)
   }, [user, wanted, page, trip, here, city.id])
 
+  // A guide's page doesn't change which city is open, so Log in remembers it to go back to
+  useEffect(() => {
+    if (page === '#city' && isCity) sessionStorage.setItem('guide', asked)
+    else if (page !== '#login') sessionStorage.removeItem('guide')
+  }, [page, isCity, asked])
+  const lastGuide = sessionStorage.getItem('guide')
+
   const guide = cities.find(({ id }) => id === (isCity ? asked : city.id))
 
   // Each city has its own colour
@@ -115,7 +122,7 @@ export default function App() {
     return inTab('Discover', <PublishedPlan key={part} id={part} user={user} isUsing={page === '#use'} />, true)
   if (['#traveller', '#follow'].includes(page) && /^[\w-]{1,60}$/.test(part) && (!user || user.travel))
     return inTab('Discover', <TravellerPage key={part} id={part} user={user} isFollowing={page === '#follow'} />, true)
-  if (!user && (wanted || NEEDS_LOGIN.includes(page))) return <Login city={city} place={wanted} />
+  if (!user && (wanted || NEEDS_LOGIN.includes(page))) return <Login city={page === '#login' && lastGuide ? cityOf(lastGuide) : city} place={wanted} />
   // Asked once, right after registering
   if (user && !user.travel) return <TravelForm user={user} isFirst />
 
@@ -175,11 +182,19 @@ const NEEDS_LOGIN = ['#following', '#login', '#trips', '#plan', '#today', '#stay
 function GuidePage({ city }: { city: Guide }) {
   const { id, name, why, hero, places } = city
   const first = places[0]
+  const heading = useRef<HTMLHeadingElement>(null)
+  // A link to another town asks for this, so that a screen reader starts at the heading
+  useEffect(() => {
+    if (sessionStorage.getItem('focus') === 'heading') heading.current?.focus()
+    sessionStorage.removeItem('focus')
+  }, [id])
   return (
     <main className="opening">
       <header className="hero">
         <Picture photo={hero} eager />
-        <h1>{name}</h1>
+        <h1 ref={heading} tabIndex={-1}>
+          {name}
+        </h1>
       </header>
       <section className="intro">
         <p className="prose">{why}</p>
@@ -194,8 +209,33 @@ function GuidePage({ city }: { city: Guide }) {
         <PlaceText place={first} />
         {first.photo && <Picture photo={first.photo} />}
       </a>
+      <Towns city={city} />
       <CityPlans key={id} city={id} />
     </main>
+  )
+}
+
+/** How to get to the guides nearby, with a link to each */
+function Towns({ city }: { city: Guide }) {
+  const near = nearbyGuides(city.id)
+  if (!near.length && !city.between) return null
+  return (
+    <section className="nearby" aria-labelledby="between">
+      <h2 id="between">Getting between the towns</h2>
+      {city.between && <p className="prose">{city.between}</p>}
+      {near.length > 0 && (
+        <ul>
+          {near.map((town) => (
+            <li key={town.id}>
+              <a href={`#city/${town.id}`} onClick={() => sessionStorage.setItem('focus', 'heading')}>
+                {town.name}
+              </a>
+              <span>about {hop(city.id, town.id).minutes} min by bus</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 
@@ -205,6 +245,7 @@ function PlaceText({ place }: { place: Place }) {
       <h2>{place.name}</h2>
       <p className="area">{place.area}</p>
       <p className="prose">{place.why}</p>
+      {place.months && <p className="season">{describeSeason(place.months)}</p>}
     </div>
   )
 }

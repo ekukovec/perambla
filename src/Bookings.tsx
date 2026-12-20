@@ -3,7 +3,7 @@ import { changeTrip, problem, put, syncNow, takeOut, titleOfTrip } from './accou
 import { clock, formatRange, fromField, hasDates, toField, today } from './dates.ts'
 import { isSaved, load, prepare, upload } from './files.ts'
 import { MAX_THINGS, datesOf, type Attached, type Booking, type Trip } from './trips.ts'
-import { describeJourney, journeyTo } from './way.ts'
+import { describeJourney, isTicketed, journeyTo } from './way.ts'
 
 /** '14 to 16 May', or '16 May, 14:10' */
 const when = ({ date, end, time }: Booking) =>
@@ -17,7 +17,7 @@ function openOnes(trip: Trip): Booking[] {
     const { way, leave } = journey ?? {}
     const isSet = hasDates(part.dates)
     return [
-      ...(journey && way && way.by !== 'car'
+      ...(journey && way && isTicketed(way.by)
         ? [{ id: '', about: `way-${part.id}`, name: describeJourney(journey).split(',')[0], ...(isSet && { date: leave?.date ?? part.dates.start }), ...(way.leaves !== undefined && { time: way.leaves }) }]
         : []),
       ...(part.hotel ? [{ id: '', about: `hotel-${part.id}`, name: part.hotel.name, ...(isSet && { date: part.dates.start, end: part.dates.end }) }] : []),

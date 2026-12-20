@@ -33,3 +33,5 @@ export function learn(id: string, town: Town | undefined, added: Added[] = []) {
     if (city.town) city.places.push(place)
   }
 }
+
+export const guideOf = (id: string) => cities.find((city) => city.id === id)

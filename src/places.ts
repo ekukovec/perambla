@@ -9,6 +9,22 @@ const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 export const week = (usual: Hours, except: Partial<Record<(typeof DAYS)[number], Hours>> = {}): Hours[] =>
   DAYS.map((day) => (day in except ? except[day] ?? null : usual))
 
+/** Whether it is open in a month, 1 to 12. Without a month, as on a trip without dates, it may be */
+export function isInSeason({ months }: Pick<Place, 'months'>, month?: number) {
+  if (!months || month === undefined) return true
+  const [from, to] = months
+  return from <= to ? from <= month && month <= to : month >= from || month <= to
+}
+
+export const monthName = (month: number) => new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' }).format(Date.UTC(2000, month - 1))
+
+/** 'April to October', 'in July and August' or 'in August' */
+export function monthsIn([from, to]: [number, number]) {
+  if (from === to) return `in ${monthName(from)}`
+  return (to - from + 12) % 12 === 1 ? `in ${monthName(from)} and ${monthName(to)}` : `${monthName(from)} to ${monthName(to)}`
+}
+export const describeSeason = (months: [number, number]) => `Open ${monthsIn(months)}`
+
 export type Photo = {
   file: string
   alt: string
@@ -36,6 +52,8 @@ export type Place = {
    * From OpenStreetMap and official sites, December 2026. Public holidays differ.
    */
   hours: Hours[]
+  /** The months it is open, 1 to 12, both included. [11, 3] is November to March. Without it, all year. */
+  months?: [from: number, to: number]
   /** Minutes a visit takes */
   stay: number
   /** Not somewhere to be in the rain */
@@ -64,7 +82,7 @@ export type Town = {
 }
 
 /** Somewhere to eat or sit down during the day. Only suggested nearby, never planned. */
-export type Cafe = Pick<Place, 'id' | 'name' | 'at' | 'why' | 'hours'>
+export type Cafe = Pick<Place, 'id' | 'name' | 'at' | 'why' | 'hours' | 'months'>
 
 export type City = {
   id: string
@@ -82,4 +100,14 @@ export type City = {
 }
 
 /** A city we wrote about ourselves */
-export type Guide = City & { why: string; photo: Omit<Photo, 'focus'>; hero: Photo }
+export type Guide = City & {
+  why: string
+  photo: Omit<Photo, 'focus'>
+  hero: Photo
+  /** How to get to the guides nearby, as plain text */
+  between?: string
+  /** The months the coast boat sails from here at all, for a warning outside them */
+  boat?: [from: number, to: number]
+  /** Where the bus from a town nearby arrives, and its published minutes to the other guides, by id. Without it, the centre */
+  stop?: { name: string; at: [lat: number, lon: number]; bus?: Record<string, number> }
+}

@@ -64,10 +64,12 @@ test('trips are copied clean, and broken ones refused', () => {
   const way = { from: 'o', by: 'train' as const, leaves: 850, arrives: 965, note: 'IC 311' }
   const stay = trip('a', { hotel, way, arrive: 0, depart: 1020 }, { people: { adults: 2, children: 0 }, pace: 'calm' })
   assert.deepEqual(readTrip(copy(change(stay, { hotel: { ...hotel, extra: 1 } as Part['hotel'] }))), stay)
-  for (const bad of [{ hotel: {} }, { hotel: { ...hotel, at: ['x', 1] } }, { hotel: { ...hotel, at: [95, 1] } }, { arrive: 1440 }, { depart: '17:00' }, { way: { ...way, by: 'balloon' } }, { way: { ...way, leaves: -1 } }, { kept: [1] }, { dates: { start: 'x', end: 'y' } }, { plan: {} }])
+  for (const bad of [{ hotel: {} }, { hotel: { ...hotel, at: ['x', 1] } }, { hotel: { ...hotel, at: [95, 1] } }, { arrive: 1440 }, { depart: '17:00' }, { kept: [1] }, { dates: { start: 'x', end: 'y' } }, { plan: {} }])
     assert.equal(readTrip(change(good, bad as object)), undefined)
   for (const bad of [{ pace: 'fast' }, { pace: 'toString' }, { people: {} }, { people: { adults: 0, children: 1 } }, { people: { adults: 1, children: 99 } }, { id: 'A b' }, { updated: '1' }, { parts: [] }, { parts: [part(), part()] }, { parts: [part(), null] }])
     assert.equal(readTrip({ ...good, ...bad }), undefined)
+  // A way it can't read, such as one a later version knows, is left out, and the rest of the trip stays
+  for (const bad of [{ ...way, by: 'balloon' }, { ...way, leaves: -1 }]) assert.deepEqual(readTrip(copy(change(stay, { way: bad as never }))), copy(change(stay, { way: undefined })))
   const shared = trip('a', {}, { ...dirty, base: trip('a'), group: { people: [{ id: 'X1', name: 'Anna' }], travel: { start: 9, stops: 3, walk: 15 }, invite: 'abc' } })
   assert.deepEqual(readTrip(copy(shared)), shared)
   assert.deepEqual(readTrip({ ...shared, base: { id: 5 }, group: { people: [{ id: 'X1' }] } }), trip('a', {}, dirty))
@@ -137,4 +139,34 @@ test('notes, lists, bookings and costs are merged one by one, and cleaned', () =
   assert.deepEqual(readTrip(copy(full)), full)
   const bad = { notes: [{ id: 'n', text: '' }, null], items: [{ id: 'a', list: 'x', text: 'Shoes' }], costs: [{ ...cost, cents: 1.5 }, { ...cost, cents: -5 }, { ...cost, for: [] }], bookings: [{ ...booking, time: 2000, file: { id: '../x', type: 'a' }, date: 'soon' }], currency: 'euro' }
   assert.deepEqual(readTrip({ ...trip('a'), ...bad }), trip('a', {}, { bookings: [{ id: 'h', name: 'Hotel Park', about: 'hotel-p', end: '2027-05-16', note: '48213' }] }))
+})
+
+test('a trip saved before short hops, day outs and seasons reads exactly as it was', () => {
+  // As localStorage and the server had it on 18 December 2026
+  const saved = {
+    id: 'b8f0',
+    parts: [
+      { id: 'p1', city: 'ljubljana', dates: { start: '2027-06-01', end: '2027-06-03' }, kept: ['preseren-square', 'tivoli'], details: { tivoli: { time: 600, note: 'Picnic' } }, hotel: { name: 'Hotel Cubo', at: [46.05, 14.5] }, arrive: 660, plan: { for: '2027-06-01 3 preseren-square tivoli', days: [['tivoli'], ['preseren-square'], []] }, progress: null, dismissed: [] },
+      { id: 'p2', city: 'piran', dates: { start: '2027-06-03', end: '2027-06-06' }, kept: ['punta', 'koper-beach', 'gostilna-bujol'], way: { from: 'p1', by: 'bus', leaves: 900, note: 'Arriva' }, depart: 1020, plan: null, progress: { date: '2027-06-04', done: ['punta'], at: 700 }, dismissed: ['rain-1'] },
+    ],
+    people: { adults: 2, children: 0 },
+    pace: 'calm',
+    notes: [{ id: 'n1', text: 'Swim', day: '2027-06-04' }],
+    updated: 1765000000000,
+  }
+  const read = readTrip(copy(saved))!
+  assert.deepEqual(copy(read), saved)
+  assert.deepEqual(readTrip(copy({ ...saved, dirty: true, base: saved }))!.base, read)
+})
+
+test('a day out is read one by one, never at the cost of the trip, and the last change wins', () => {
+  const out = [{ day: 2, city: 'izola' }]
+  const base = trip('a', { city: 'piran', out })
+  assert.deepEqual(readTrip(copy(base)), base)
+  const broken = [null, { day: -1, city: 'koper' }, { day: 1.5, city: 'koper' }, { day: 2, city: 'koper' }, { day: 3, city: 'izola' }, { day: 3, city: 'Koper!' }, { day: 4, city: 'koper', extra: 1 }]
+  assert.deepEqual(readTrip(change(base, { out: [...out, ...broken] as never }))!.parts[0].out, [...out, { day: 4, city: 'koper' }])
+  for (const bad of [[], 'izola', [null]]) assert.deepEqual(readTrip(change(base, { out: bad as never })), trip('a', { city: 'piran' }))
+  // Someone on an older version doesn't know about it, and can't take it away
+  assert.deepEqual(mergeTrip(trip('a', { city: 'piran' }), trip('a', { city: 'piran', kept: ['punta'] }), base).parts[0].out, out)
+  assert.equal(mergeTrip(base, trip('a', { city: 'piran' }), base).parts[0].out, undefined)
 })

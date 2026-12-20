@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { problem, publish, readPlans, saveMe, titleOfTrip, unpublish, useAccount } from './account.ts'
-import { cityOf, placeOf } from './cities/index.ts'
+import { cityOf, cityWith, placeOf } from './cities/index.ts'
 import { NameField } from './Profile.tsx'
 import { MAX_INTRO, same, type Part, type Published, type Trip } from './trips.ts'
 import { usePlan } from './usePlan.ts'
@@ -20,10 +20,10 @@ const CHANGE = {
 /** Puts a plan online, or takes it off again. */
 export default function Publish({ trip, part }: { trip: Trip; part: Part }) {
   const user = useAccount().user!
-  // Only places from our own guide, because anything else would have to be checked first
+  // Only places from our own guide, because anything else would have to be checked first, and only in this city, so a day out stays off
   const all = usePlan(trip, part).days
-  const days = all.map((ids) => ids.filter((id) => placeOf(id)?.layout)).filter((ids) => ids.length > 0)
-  const isPart = all.flat().length > days.flat().length
+  const days = all.map((ids) => ids.filter((id) => placeOf(id)?.layout && cityWith(id).id === part.city)).filter((ids) => ids.length > 0)
+  const isPart = all.flat().some((id) => !placeOf(id)?.layout)
   const [plan, setPlan] = useState<Published | null>()
   const [error, setError] = useState('')
   const [isBusy, setBusy] = useState(false)

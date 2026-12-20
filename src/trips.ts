@@ -55,7 +55,8 @@ export type Progress = { date: string; done: string[]; at: number; from?: string
  */
 export type Group = { people: { id: string; name: string }[]; travel?: Travel; invite?: string }
 
-export const ways = ['train', 'bus', 'flight', 'car'] as const
+// New ones go at the end, so that what is saved keeps its meaning
+export const ways = ['train', 'bus', 'flight', 'car', 'walk', 'bike', 'boat'] as const
 export type By = (typeof ways)[number]
 /**
  * How someone gets to a city from the one before it. It only counts while that is still the part it came `from`.
@@ -70,6 +71,9 @@ export type Way = {
   early?: true
   note?: string
 }
+
+/** A day spent in a town near this one, without a hotel there. `day` counts from 0, like the plan's days. */
+export type Out = { day: number; city: string }
 
 /** Something to remember on the trip. `by` is who wrote it, and `day` the date it's about */
 export type Note = { id: string; text: string; by?: string; day?: string }
@@ -106,6 +110,8 @@ export type Part = {
   details?: Record<string, Detail>
   hotel?: Hotel
   way?: Way
+  /** At most one a day, and one for each town */
+  out?: Out[]
   /**
    * When they reach the first city on its first day, and leave the last one on its last, in minutes after midnight.
    * In between, `way` says that.
@@ -281,12 +287,25 @@ export function readWay({ from, by, leaves, arrives, early, note }: Way): Way | 
   }
 }
 
+/** Broken ones and a second one on the same day or for the same town are left out, one by one */
+function readOut(list: unknown[]): Out[] {
+  const read: Out[] = []
+  for (const value of list.slice(0, MAX_DAYS)) {
+    const { day, city } = (value ?? {}) as Out
+    const isValid = Number.isInteger(day) && day >= 0 && day < MAX_DAYS && isId(city)
+    if (isValid && !read.some((other) => other.day === day || other.city === city)) read.push({ day, city })
+  }
+  return read
+}
+
 function readPart(value: unknown): Part | undefined {
   const part = (value ?? {}) as Part
   const { id, city, dates, kept, arrive, depart, plan, progress, dismissed } = part
   const hotel = part.hotel && readHotel(part.hotel)
+  // A way this version doesn't know, such as one added later, is left out rather than the whole trip
   const way = part.way && readWay(part.way)
   const town = part.town && readTown(part.town)
+  const out = Array.isArray(part.out) ? readOut(part.out) : []
   const added = Array.isArray(part.added) ? part.added.slice(0, MAX_ADDED).flatMap((place) => readAdded(place) ?? []) : []
   const details = typeof part.details === 'object' && part.details ? readDetails(part.details) : undefined
   const isValid =
@@ -297,7 +316,6 @@ function readPart(value: unknown): Part | undefined {
     isDates(dates) &&
     isIds(kept) &&
     !part.hotel === !hotel &&
-    !part.way === !way &&
     !part.town === !town &&
     isTime(arrive) &&
     isTime(depart) &&
@@ -319,6 +337,7 @@ function readPart(value: unknown): Part | undefined {
     ...(details && { details }),
     ...(hotel && { hotel }),
     ...(way && { way }),
+    ...(out.length > 0 && { out }),
     ...(arrive !== undefined && { arrive }),
     ...(depart !== undefined && { depart }),
     plan: plan && { for: plan.for, days: plan.days },
@@ -402,7 +421,7 @@ function take<T>(merged: T, base: T, mine: T, keys: readonly (keyof T)[]) {
 
 function mergePart(base: Part, mine: Part, theirs: Part): Part {
   const merged = { ...theirs }
-  take(merged, base, mine, ['dates', 'hotel', 'way', 'arrive', 'depart', 'plan', 'progress'])
+  take(merged, base, mine, ['dates', 'hotel', 'way', 'out', 'arrive', 'depart', 'plan', 'progress'])
   merged.kept = mergeList(base.kept, mine.kept, theirs.kept)
   // Nothing is ever taken out here, so that a place someone keeps always has its name
   const added = [...(theirs.added ?? []), ...(mine.added ?? []).filter(({ id }) => !theirs.added?.some((other) => other.id === id))]

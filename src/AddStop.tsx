@@ -11,9 +11,10 @@ const LENGTHS = [[15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [90, '1
 
 /** A stop of one's own on one day, such as lunch with a friend. An address is optional. */
 export default function AddStop({ trip, part, startDay }: { trip: Trip; part: Part; startDay: number }) {
-  const city = cityOf(part.city)
   const { kept, days, calendar, setDays } = usePlan(trip, part)
   const [day, setDay] = useState(Math.max(0, Math.min(startDay, days.length - 1)))
+  // On a day out, it's in that town
+  const city = cityOf(calendar[day].city ?? part.city)
   const [text, setText] = useState('')
   const [found, setFound] = useState<Found[]>()
   const [chosen, setChosen] = useState<Found>()
@@ -60,7 +61,15 @@ export default function AddStop({ trip, part, startDay }: { trip: Trip; part: Pa
         </label>
         <label className="field">
           Day
-          <select value={day} onChange={(event) => setDay(Number(event.target.value))}>
+          <select value={day} onChange={(event) => {
+              const next = Number(event.target.value)
+              // An address in another town doesn't belong to that day
+              if (calendar[next].city !== calendar[day].city) {
+                setChosen(undefined)
+                setFound(undefined)
+              }
+              setDay(next)
+            }}>
             {days.map((_, i) => (
               <option key={i} value={i} disabled={!calendar[i].stops}>
                 {dayName(part.dates, i)}
