@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Ask } from './Ask.tsx'
 import { activeTrips, forget, logOut, saveMe, send, type User } from './account.ts'
 import { cityOf } from './cities/index.ts'
 import { cityNow } from './dates.ts'
@@ -11,6 +12,16 @@ const OFFLINE = 'That needs an internet connection. Try again when you’re onli
 
 export function Profile({ user, trips }: { user: User; trips: Trip[] }) {
   const [error, setError] = useState('')
+  // Unsaved trips are only on this device. Logging out asks first, in the page; undefined until then, so nothing takes the focus
+  const [isAsking, setAsking] = useState<boolean>()
+  const out = useRef<HTMLButtonElement>(null)
+  useEffect(() => void (isAsking === false && out.current?.focus()), [isAsking])
+  const unsaved = activeTrips(trips).filter((trip) => trip.unsaved).length
+  const leave = () =>
+    logOut().then(
+      () => (location.hash = ''),
+      () => setError('Logging out needs an internet connection, so that your trips are saved first.'),
+    )
   const { start, stops } = user.travel ?? usual
   const past = activeTrips(trips).flatMap(({ parts }) => parts).filter(({ kept, dates }) => kept.length > 0 && dates.end < cityNow().date)
   const visited = [...new Set(past.map(({ city }) => city))].map(cityOf)
@@ -48,18 +59,20 @@ export function Profile({ user, trips }: { user: User; trips: Trip[] }) {
           </li>
         )}
         <li>
-          <button
-            onClick={() =>
-              logOut().then(
-                () => (location.hash = ''),
-                () => setError('Logging out needs an internet connection, so that your trips are saved first.'),
-              )
-            }
-          >
+          <button ref={out} onClick={() => (unsaved ? setAsking(true) : leave())}>
             Log out
           </button>
         </li>
       </ul>
+      {isAsking && (
+        <Ask
+          question={`You have ${unsaved === 1 ? '1 unsaved trip' : `${unsaved} unsaved trips`}. Logging out deletes ${unsaved === 1 ? 'it' : 'them'}.`}
+          yes="Log out"
+          no="Stay logged in"
+          onYes={leave}
+          onNo={() => setAsking(false)}
+        />
+      )}
       <p className="error" role="alert">
         {error}
       </p>

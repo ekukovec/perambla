@@ -1,5 +1,9 @@
 import { useState } from 'react'
 import { FIRST_WEEKDAY, MAX_DAYS, addDays, countDays, daysFrom, formatDay, formatMonth, today, weekday, weekdayIndex, type Dates } from './dates.ts'
+import { isSharing } from './trips.ts'
+
+/** A trip someone already has on some of these days */
+export type Taken = { name: string; dates: Dates }
 
 type Props = {
   dates?: Dates
@@ -8,10 +12,13 @@ type Props = {
   length?: number
   /** The day to show first, while there are no dates */
   near?: string
+  /** Other trips. Their days are marked, and a choice that shares one goes to `onRefuse` instead */
+  taken?: Taken[]
+  onRefuse?: (other: Taken) => void
 }
 
 /** The first tap is the first day, the second tap the last one. After that it starts again. */
-export function Calendar({ dates, onChange, length, near }: Props) {
+export function Calendar({ dates, onChange, length, near, taken = [], onRefuse }: Props) {
   const [month, setMonth] = useState(() => (dates?.start ?? near ?? today()).slice(0, 7))
   const [isEndNext, setEndNext] = useState(false)
   const first = `${month}-01`
@@ -20,12 +27,16 @@ export function Calendar({ dates, onChange, length, near }: Props) {
   const place = (date: string) => ((weekdayIndex(date) - FIRST_WEEKDAY + 7) % 7) + 1
 
   const choose = (date: string) => {
-    if (length) return onChange(daysFrom(date, length))
     const range = dates && { start: dates.start, end: date }
-    const isEnd = isEndNext && range && date >= range.start && countDays(range) <= MAX_DAYS
-    onChange(isEnd ? range : { start: date, end: date })
+    const isEnd = !length && isEndNext && range && date >= range.start && countDays(range) <= MAX_DAYS
+    const next = length ? daysFrom(date, length) : isEnd ? range : { start: date, end: date }
+    // One trip per date: the range stays as it was
+    const other = taken.find((other) => isSharing(other.dates, next))
+    if (other) return onRefuse?.(other)
+    onChange(next)
     setEndNext(!isEnd)
   }
+  const takenOn = (date: string) => taken.find((other) => isSharing(other.dates, { start: date, end: date }))
 
   return (
     <div className="calendar">
@@ -48,13 +59,14 @@ export function Calendar({ dates, onChange, length, near }: Props) {
         {Array.from({ length: days }, (_, i) => addDays(first, i)).map((date, i) => {
           const isIn = !!dates && dates.start <= date && date <= dates.end
           const isEdge = date === dates?.start || date === dates?.end
+          const other = takenOn(date)
           return (
             <button
               key={date}
               type="button"
-              aria-label={formatDay(date)}
+              aria-label={formatDay(date) + (other ? `, you have a trip: ${other.name}` : '')}
               aria-pressed={isIn}
-              className={isEdge ? 'edge' : undefined}
+              className={[isEdge && 'edge', other && 'taken'].filter(Boolean).join(' ') || undefined}
               disabled={date < today()}
               style={i ? undefined : { gridColumnStart: place(date) }}
               onClick={() => choose(date)}
@@ -64,6 +76,8 @@ export function Calendar({ dates, onChange, length, near }: Props) {
           )
         })}
       </div>
+      {/* Only for a month with a marked day */}
+      {taken.some((other) => isSharing(other.dates, { start: first, end: addDays(`${next}-01`, -1) })) && <p className="legend">A trip you already have</p>}
     </div>
   )
 }

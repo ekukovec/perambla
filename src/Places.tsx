@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { changePart, problem, remember, titleOfTrip } from './account.ts'
+import { changePart, problem, titleOfTrip } from './account.ts'
 import { cityOf, cityWith, guideOf, isPlace, learn, placeOf } from './cities/index.ts'
 import { addDays, countDays, dayName, hasDates } from './dates.ts'
 import { findHotel, type Found } from './hotel.ts'
@@ -31,6 +31,15 @@ export default function Places({ trip, part, isVisitor }: Props) {
   const [text, setText] = useState('')
   const [selected, setSelected] = useState<string>()
   const [isMap, setMap] = useState(false)
+  // The map takes the list's place on a phone. The list comes back where it was
+  const listAt = useRef<number>(undefined)
+  const switchView = () => {
+    if (!isMap) listAt.current = scrollY
+    setMap(!isMap)
+  }
+  useLayoutEffect(() => {
+    if (listAt.current !== undefined) scrollTo(0, isMap ? 0 : listAt.current)
+  }, [isMap])
   const [suggestions, setSuggestions] = useState<Suggestion[]>()
   const [pictures, setPictures] = useState<Record<string, Picture>>({})
   const [failed, setFailed] = useState('')
@@ -48,12 +57,8 @@ export default function Places({ trip, part, isVisitor }: Props) {
     return () => void (isOpen = false)
   }, [city])
 
-  const onToggle = (id: string) => {
-    if (isVisitor) {
-      remember(trip, part, id)
-      location.hash = `#keep/${id}`
-    } else changePart(trip, part, { kept: kept.includes(id) ? kept.filter((other) => other !== id) : [...kept, id] })
-  }
+  // The first Keep makes an unsaved trip, for visitors too
+  const onToggle = (id: string) => changePart(trip, part, { kept: kept.includes(id) ? kept.filter((other) => other !== id) : [...kept, id] })
   const keepButton = (place: Place) => <Keep place={place} isKept={kept.includes(place.id)} isFull={kept.length >= MAX_KEPT} onToggle={onToggle} />
 
   const wanted = simple(text)
@@ -171,13 +176,14 @@ export default function Places({ trip, part, isVisitor }: Props) {
             </div>
           )}
         </div>
-        <button className="switch" onClick={() => setMap(!isMap)}>
+        <button className="switch" onClick={switchView}>
           {isMap ? 'List' : 'Map'}
         </button>
       </main>
       <footer className="bar">
         <span aria-live="polite">
           {shown === 0 ? 'Keep the places you like' : `${shown} ${shown === 1 ? 'place' : 'places'} kept`}
+          {trip.unsaved && shown === 1 && <span className="hidden">. {city.name} is now an unsaved trip. Save it to keep it.</span>}
         </span>
         {shown > 0 && (
           <a className="button" href="#plan">
@@ -310,7 +316,10 @@ function PlaceMap({ city, places, kept, selected, onSelect }: MapProps) {
   const [zoom, setZoom] = useState(1)
   // Furthest out, as far as it takes to see all of the guide at once
   const [far, setFar] = useState(SCALES[0])
-  const scale = zoom ? SCALES[zoom] : far
+  // Never so far out that the drawing ends inside its box
+  const [most, setMost] = useState(Infinity)
+  const scaleAt = (zoom: number) => Math.min(zoom ? SCALES[zoom] : far, most)
+  const scale = scaleAt(zoom)
   const box = useRef<HTMLDivElement>(null)
   // Until the map has a size, there's no first view yet
   const centre = useRef<Point>(undefined)
@@ -320,6 +329,8 @@ function PlaceMap({ city, places, kept, selected, onSelect }: MapProps) {
     const show = () => {
       const { clientWidth, clientHeight } = current
       if (!clientWidth) return
+      const fills = Math.min(map.size[0] / clientWidth, map.size[1] / clientHeight)
+      if (fills !== most) return setMost(fills) // then this runs again
       if (!centre.current) {
         // The first view has every place of the guide on it, as close as they fit
         const points = city.places.filter(({ layout }) => layout).map(({ id }) => pointOf(id))
@@ -342,7 +353,7 @@ function PlaceMap({ city, places, kept, selected, onSelect }: MapProps) {
     const observer = new ResizeObserver(show)
     observer.observe(current)
     return () => observer.disconnect()
-  }, [scale, zoom, city, map])
+  }, [scale, zoom, city, map, most])
   const remember = () => {
     const { scrollLeft, scrollTop, clientWidth, clientHeight } = box.current!
     if (clientWidth) centre.current = [(scrollLeft + clientWidth / 2) * scale, (scrollTop + clientHeight / 2) * scale]
@@ -388,10 +399,10 @@ function PlaceMap({ city, places, kept, selected, onSelect }: MapProps) {
         </div>
       </div>
       <div className="zoom">
-        <button aria-label="Closer" disabled={zoom === SCALES.length - 1} onClick={() => setZoom(zoom + 1)}>
+        <button aria-label="Closer" disabled={zoom === SCALES.length - 1 || scaleAt(zoom + 1) === scale} onClick={() => setZoom(zoom + 1)}>
           +
         </button>
-        <button aria-label="Further away" disabled={!zoom} onClick={() => setZoom(zoom - 1)}>
+        <button aria-label="Further away" disabled={!zoom || scaleAt(zoom - 1) === scale} onClick={() => setZoom(zoom - 1)}>
           −
         </button>
       </div>

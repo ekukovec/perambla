@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { changePart } from './account.ts'
 import { cityOf, isPlace, placeOf } from './cities/index.ts'
-import { cityNow, formatDay, weekday, clock } from './dates.ts'
+import { cityNow, formatDay, hasDates, weekday, clock } from './dates.ts'
 import {
   assumeProgress,
   describeRain,
@@ -50,6 +50,17 @@ export default function Today({ trip, part }: { trip: Trip; part: Part }) {
     }
   }, [isTripDay, city])
 
+  // Undated trips sit on a placeholder day, far ahead
+  if (!hasDates(dates))
+    return (
+      <main className="today-off">
+        <h1>Your trip has no dates yet.</h1>
+        <p className="prose">On the day, this page shows where to go next.</p>
+        <a className="quiet" href="#change">
+          Choose your dates
+        </a>
+      </main>
+    )
   if (!isTripDay) {
     const { end } = datesOf(trip)
     return (

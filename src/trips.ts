@@ -1,4 +1,4 @@
-import { MAX_DAYS, countDays, isDates, type Dates } from './dates.ts'
+import { MAX_DAYS, countDays, hasDates, isDates, type Dates } from './dates.ts'
 import { kinds, type Added, type Town } from './places.ts'
 import { isTravel, paces, type Pace, type People, type Travel } from './travel.ts'
 
@@ -145,6 +145,8 @@ export type Trip = {
   deleted?: boolean
   /** Not on the server yet */
   dirty?: boolean
+  /** Not saved: it stays on this device until "Save trip", and goes a day after its last change */
+  unsaved?: true
   /** The server's version from before the changes made here. A trip the server has never seen has none. */
   base?: Trip
   group?: Group
@@ -155,6 +157,29 @@ export const datesOf = ({ parts }: { parts: Pick<Part, 'dates'>[] }): Dates => (
   start: parts[0].dates.start,
   end: parts.reduce((end, { dates }) => (dates.end > end ? dates.end : end), ''),
 })
+
+// One trip per date
+
+/** Whether two stretches share a day. A trip can't start on the day another one ends */
+export const isSharing = (a: Dates, b: Dates) => a.start <= b.end && b.start <= a.end
+
+/** The trips that already have a day in `dates`, unsaved ones too, leaving out `except`. Trips without dates never clash. */
+export function overlapping(trips: Trip[], dates: Dates, except?: string) {
+  if (!hasDates(dates)) return []
+  return trips.filter((trip) => !trip.deleted && trip.id !== except && hasDates(datesOf(trip)) && isSharing(dates, datesOf(trip)))
+}
+
+// Unsaved trips
+
+const HOUR = 3_600_000
+/** A day from the last change */
+export const UNSAVED_FOR = 24 * HOUR
+export const isExpired = (trip: Trip, now: number) => !!trip.unsaved && now - trip.updated >= UNSAVED_FOR
+/** 'Deleted in 23 h', 'Deleted in 40 min', 'Deleted in a minute' */
+export function timeLeft(trip: Trip, now: number) {
+  const minutes = Math.ceil((trip.updated + UNSAVED_FOR - now) / 60_000)
+  return `Deleted in ${minutes <= 1 ? 'a minute' : minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60)} h`}`
+}
 
 export const MAX_TRIPS = 200
 export const MAX_PARTS = 20
@@ -377,6 +402,7 @@ export function readTrip(value: unknown): Trip | undefined {
     updated,
     ...(deleted === true && { deleted }),
     ...(dirty === true && { dirty }),
+    ...(trip.unsaved === true && { unsaved: true }),
     ...(base && { base }),
     ...(group && { group }),
   }
@@ -386,6 +412,7 @@ export function readTrip(value: unknown): Trip | undefined {
 export function plain(trip: Trip): Trip {
   const copy = { ...trip }
   delete copy.dirty
+  delete copy.unsaved
   delete copy.base
   delete copy.group
   return copy

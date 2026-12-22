@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { changeTrip, nameOf, problem, put, syncNow, takeOut, titleOfTrip, useAccount } from './account.ts'
+import { nameOf, problem, put, saveTrip, syncNow, takeOut, titleOfTrip, useAccount } from './account.ts'
 import { cityOf, placeOf } from './cities/index.ts'
 import { clock, dayName, formatDate, formatRange, hasDates, lengthInWords, monthOf } from './dates.ts'
 import { prepare, upload, urlOf } from './files.ts'
@@ -101,7 +101,7 @@ function AddPhotos({ trip, match }: { trip: Trip; match: (shot: ReturnType<typeo
     setProgress(`Adding 1 of ${files.length}. Keep this page open.`)
     try {
       // The trip has to be on the server before its files
-      if (!trip.updated) changeTrip(trip, {})
+      if (!trip.updated || trip.unsaved) saveTrip(trip)
       await syncNow()
       for (; done < files.length; done++) {
         setProgress(`Adding ${done + 1} of ${files.length}. Keep this page open.`)

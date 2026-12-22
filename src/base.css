@@ -51,8 +51,11 @@
   --margin: 20px;
   --gutter: 12px;
   --top: 56px;
-  /* The line at the very top, while it shows (NewVersion.tsx) */
+  /* The line at the very top while it shows (NewVersion.tsx), and an unsaved trip's bar (Drafts.tsx). Pages that fill
+     the window leave room for both */
   --strip: 0px;
+  --draft: 0px;
+  --above: calc(var(--strip) + var(--draft));
   --sans: 'Schibsted Grotesk Variable', sans-serif;
   --serif: 'Newsreader Variable', serif;
 }

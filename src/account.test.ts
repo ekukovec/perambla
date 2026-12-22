@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { phaseOf, tripRows } from './account.ts'
+import { nameOfTrip, phaseOf, tripRows, withChanges } from './account.ts'
 import { someday } from './dates.ts'
-import type { Part, Trip } from './trips.ts'
+import { UNSAVED_FOR, isExpired, type Part, type Trip } from './trips.ts'
 
 const part = (id: string, city: string, start: string, end: string, kept: string[] = []): Part => ({
   id,
@@ -45,4 +45,18 @@ test('rows in the order of the phase', () => {
   assert.equal(labels('2027-07-20').length, 9, 'nothing is left out')
   const [places] = tripRows(trip, '2027-07-01')
   assert.deepEqual(places, { id: 'places', label: 'Places in Piran', href: '#places', detail: '1 kept', part: 'a' })
+})
+
+test('a new trip is unsaved until it is saved, and every change restarts its day', () => {
+  const draft = { ...trip, updated: 0 }
+  const kept = withChanges(draft, {}, 1000, true)
+  assert.equal(kept.unsaved, true, 'the first change makes it')
+  assert.equal(nameOfTrip(kept), 'Piran and Izola (not saved)')
+  const later = withChanges(kept, { people: { adults: 2, children: 0 } }, 1000 + UNSAVED_FOR - 1, false)
+  assert.equal(later.unsaved, true)
+  assert.equal(isExpired(later, 1000 + UNSAVED_FOR + 60_000), false, 'a day from the last change, not the first')
+  const saved = withChanges(later, { unsaved: undefined }, 2000 + UNSAVED_FOR, false)
+  assert.equal('unsaved' in saved, false)
+  assert.equal(nameOfTrip(saved), 'Piran and Izola')
+  assert.equal(withChanges(trip, {}, 5, false).unsaved, undefined, 'trips people already have count as saved')
 })

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import { changeTrip, describeGroup, isMine, newPart, newTrip, readTravellers, titleOfTrip, type User } from './account.ts'
-import { Calendar } from './Calendar.tsx'
+import { Suspense, lazy, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { Ask } from './Ask.tsx'
+import { activeTrips, changeTrip, deleteTrip, describeGroup, isMine, nameOfTrip, newPart, newTrip, readTravellers, titleOfTrip, useAccount, type User } from './account.ts'
+import { Calendar, type Taken } from './Calendar.tsx'
 import { CityPhoto } from './CityPhoto.tsx'
 import { cities, cityOf, learn } from './cities/index.ts'
 import { MAX_DAYS, addDays, countDays, daysFrom, formatRange, hasDates, someday, type Dates } from './dates.ts'
@@ -9,7 +10,10 @@ import { takeOutDay } from './way.ts'
 import { findTowns, simple, type FoundTown } from './towns.ts'
 import { TravellerLink } from './Traveller.tsx'
 import { paces, styleOf, travel, type Pace } from './travel.ts'
-import { MAX_PARTS, MAX_PEOPLE, datesOf, inOrder, type Traveller, type Trip } from './trips.ts'
+import { MAX_PARTS, MAX_PEOPLE, datesOf, inOrder, overlapping, type Traveller, type Trip } from './trips.ts'
+
+// It brings the street tiles with it
+const RouteMap = lazy(() => import('./RouteMap.tsx').then(({ RouteMap }) => ({ default: RouteMap })))
 
 /** Any city in the world, the ones with a guide first. When it `isForPeople`, travellers too. */
 export function CityField({ onChoose, isForPeople }: { onChoose: (city: City) => void; isForPeople?: boolean }) {
@@ -102,8 +106,8 @@ const Stepper = ({ label, value, min, max, onChange }: StepperProps) => (
 
 const usualPace = () => (Object.keys(paces) as Pace[]).find((pace) => paces[pace] === travel.stops)!
 
-/** A city in the form. While there are no dates, only its `days` count. */
-type Row = { id: string; city?: City; dates?: Dates; days: number }
+/** A city in the form. While there are no dates, only its `days` count. One that `isOut` goes when the form is saved. */
+type Row = { id: string; city?: City; dates?: Dates; days: number; isOut?: boolean }
 const emptyRow = (city?: City): Row => ({ id: crypto.randomUUID(), city, days: 3 })
 
 const inDays = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`
@@ -122,6 +126,7 @@ type Props = { user: User | null; trip?: Trip; start?: City; isAdding?: boolean 
 
 /** Where, when and who. The same form makes a trip and changes one. `isAdding` opens it with room for another city. */
 export function NewTrip({ user, trip, start, isAdding }: Props) {
+  const { trips } = useAccount()
   const [before] = useState(trip?.parts ?? [])
   const [rows, setRows] = useState<Row[]>(() => {
     const now = before.map(({ id, city, dates }) => ({ id, city: cityOf(city), dates, days: countDays(dates) }))
@@ -134,15 +139,31 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
   const [people, setPeople] = useState(trip?.people ?? { adults: 2, children: 0 })
   const [pace, setPace] = useState<Pace>(trip?.pace ?? usualPace())
   const [error, setError] = useState('')
+  const [refused, setRefused] = useState<Taken>()
+  const [isDeleting, setDeleting] = useState(false)
+  // After Remove, Undo and Delete, the button that takes their place
+  const [focus, setFocus] = useState<{ id: string }>()
+  useEffect(() => document.getElementById(focus?.id ?? '')?.focus(), [focus])
   // A second tap before the next screen shows would save it twice
   const isSaved = useRef(false)
   const { stops } = styleOf({ pace, people }, travel)
-  const open = rows.length === 1 ? rows[0] : rows.find(({ id }) => id === opened)
-  const canAdd = rows.length < MAX_PARTS && rows.every(({ city }) => city)
+  const live = rows.filter(({ isOut }) => !isOut)
+  const open = rows.length === 1 ? rows[0] : live.find(({ id }) => id === opened)
+  const canAdd = live.length < MAX_PARTS && live.every(({ city }) => city)
+  const isDraft = !!trip && (!!trip.unsaved || !trip.updated)
+
+  // One trip per date. On a shared trip, these are the trips of whoever is changing it
+  const others = activeTrips(trips).filter(({ id }) => id !== trip?.id)
+  const taken = others.flatMap((other) => (hasDates(datesOf(other)) ? [{ name: nameOfTrip(other), dates: datesOf(other) }] : []))
+  const dated = live.flatMap(({ dates }) => dates ?? [])
+  const span = !isUndated && dated.length && dated.length === live.length && { start: dated.map(({ start }) => start).sort()[0], end: dated.map(({ end }) => end).sort().at(-1)! }
+  // Made before the rule, or by someone else on a shared trip. It can still be saved, and the dates can be moved away
+  const [old] = span ? overlapping(others, span) : []
 
   const change = (id: string, changes: Partial<Row>) => {
     setRows(rows.map((row) => (row.id === id ? { ...row, ...changes } : row)))
     setError('')
+    setRefused(undefined)
   }
   const show = (row: Row) => {
     setOpened(row.id)
@@ -153,11 +174,10 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
     setRows([...rows, row])
     show(row)
   }
-  const remove = ({ id, city }: Row) => {
-    const kept = trip?.parts.find((part) => part.id === id)?.kept.length
-    if (kept && !confirm(`Take ${city!.name} out of the trip? What you kept and planned there goes too, once you save.`)) return
-    setRows(rows.filter((row) => row.id !== id))
-    setError('')
+  // Nothing goes before the form is saved, so it can be undone
+  const remove = ({ id }: Row, isOut = true) => {
+    change(id, { isOut })
+    setFocus({ id: `${isOut ? 'undo' : 'remove'}-${id}` })
   }
   const forgetDates = () => {
     setRows(rows.map((row) => ({ ...row, days: row.dates ? countDays(row.dates) : row.days })))
@@ -167,7 +187,7 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
 
   const save = () => {
     // Someone who tapped "Add another city" and then thought better of it
-    const filled = rows.filter(({ city }, i) => city || (!i && rows.length === 1))
+    const filled = live.filter(({ city }, i) => city || (!i && live.length === 1))
     if (filled.some(({ city }) => !city)) return setError('Choose a city first.')
     const missing = !isUndated && filled.find(({ dates }) => !dates)
     if (missing) {
@@ -198,18 +218,23 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
     const isTogether = user && people.adults + people.children > 1
     location.hash = trip ? '#trip' : isTogether ? '#coming' : rows.length > 1 ? '#trip' : '#places'
   }
-  const deleteTrip = () => {
-    if (!trip || !confirm(`Delete this trip? It will be gone ${describeGroup(trip) ? 'for everyone on it' : 'from all your devices'}.`)) return
-    changeTrip(trip, { deleted: true })
+  const confirmDelete = (isOn: boolean) => {
+    setDeleting(isOn)
+    if (!isOn) setFocus({ id: 'delete' })
+  }
+  const deleteNow = () => {
+    if (!trip) return
+    deleteTrip(trip)
     location.hash = user ? '#trips' : '#home'
   }
 
-  const pictured = open?.city ?? rows.find(({ city }) => city)?.city
+  const pictured = open?.city ?? live.find(({ city }) => city)?.city
+  const onMap = live.flatMap(({ id, city }) => (city ? [trip?.parts.find((part) => part.id === id) ?? { ...newPart(city.id), id }] : []))
   const cityForm = (row: Row) => {
     const { id, city, dates, days } = row
     const isOnTrip = before.some((part) => part.id === id)
-    const total = rows.reduce((sum, { days }) => sum + days, 0)
-    const last = rows[rows.indexOf(row) - 1]?.dates?.end
+    const total = live.reduce((sum, { days }) => sum + days, 0)
+    const last = live[live.indexOf(row) - 1]?.dates?.end
     return (
       <>
         {city && rows.length === 1 && (
@@ -236,7 +261,7 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
         )}
         <section aria-label={city && rows.length > 1 ? `When in ${city.name}` : 'When'}>
           <div className="when">
-            <h2>When?</h2>
+            <h3>When?</h3>
             {!isUndated && (
               <button className="quiet" aria-expanded={isChoosing} onClick={() => setChoosing(!isChoosing)}>
                 {dates ? `${formatRange(dates)}, ${inDays(countDays(dates))}` : 'Add dates'}
@@ -262,7 +287,8 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
           ) : (
             isChoosing && (
               <>
-                <Calendar dates={dates} near={last} onChange={(dates) => change(id, { dates, days: countDays(dates) })} />
+                <Calendar dates={dates} near={last} taken={taken} onRefuse={setRefused} onChange={(dates) => change(id, { dates, days: countDays(dates) })} />
+                <Refused other={refused} onClear={() => change(id, { dates: undefined })} />
                 <button className="quiet" onClick={forgetDates}>
                   I don’t know the dates yet
                 </button>
@@ -275,18 +301,23 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
             <summary>Choose the first day of the trip</summary>
             <Calendar
               length={total}
+              taken={taken}
+              onRefuse={setRefused}
               onChange={({ start }) => {
-                setRows(layOut(rows, start))
+                setRows([...layOut(live, start), ...rows.filter(({ isOut }) => isOut)])
                 setUndated(false)
                 setChoosing(false)
+                setRefused(undefined)
               }}
             />
+            <Refused other={refused} onClear={() => setRefused(undefined)} />
           </details>
         )}
       </>
     )
   }
 
+  const kept = (row: Row) => trip?.parts.find((part) => part.id === row.id)?.kept.length ?? 0
   return (
     <main className="new-trip" data-city={pictured?.id}>
       <div className="form">
@@ -294,27 +325,49 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
           {trip ? titleOfTrip(trip) : user ? 'Trips' : 'Home'}
         </a>
         <h1>{trip ? 'Change the trip' : 'Plan a new trip'}</h1>
+        {old && (
+          <p className="overlap">
+            This trip overlaps with {nameOfTrip(old)}, {formatRange(datesOf(old))}. Change the dates of one.
+          </p>
+        )}
+        <h2>Where and when</h2>
         {rows.length === 1 ? (
           cityForm(rows[0])
         ) : (
           <ul className="cities" aria-label="Cities">
             {rows.map((row) => (
               <li key={row.id} data-city={row.city?.id ?? ''} aria-current={row === open || undefined}>
-                <div className="city-row">
-                  <p>
-                    <b>{row.city?.name ?? 'Another city'}</b>
-                    {row.city && (isUndated ? inDays(row.days) : row.dates ? formatRange(row.dates) : 'No dates yet')}
-                  </p>
-                  {row !== open && (
-                    <button className="quiet" aria-label={`Change ${row.city?.name ?? 'the new city'}`} onClick={() => show(row)}>
-                      Change
+                {row.isOut ? (
+                  <div className="city-row">
+                    <p role="status">
+                      {row.city?.name ?? 'The new city'} is out of the trip.
+                      {kept(row) > 0 && ` Its ${kept(row)} kept ${kept(row) === 1 ? 'place goes' : 'places go'} when you save.`}
+                    </p>
+                    <button id={`undo-${row.id}`} className="quiet" onClick={() => remove(row, false)}>
+                      Undo
                     </button>
-                  )}
-                  <button className="quiet" aria-label={`Remove ${row.city?.name ?? 'the new city'}`} onClick={() => remove(row)}>
-                    Remove
-                  </button>
-                </div>
-                {row === open && cityForm(row)}
+                  </div>
+                ) : (
+                  <>
+                    <div className="city-row">
+                      <p>
+                        <b>{row.city?.name ?? 'Another city'}</b>
+                        {row.city && (isUndated ? inDays(row.days) : row.dates ? formatRange(row.dates) : 'No dates yet')}
+                      </p>
+                      {row !== open && (
+                        <button className="quiet" aria-label={`Change ${row.city?.name ?? 'the new city'}`} onClick={() => show(row)}>
+                          Change
+                        </button>
+                      )}
+                      {live.length > 1 && (
+                        <button id={`remove-${row.id}`} className="quiet" aria-label={`Remove ${row.city?.name ?? 'the new city'}`} onClick={() => remove(row)}>
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    {row === open && cityForm(row)}
+                  </>
+                )}
               </li>
             ))}
           </ul>
@@ -325,19 +378,7 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
           </button>
         )}
 
-        <fieldset className="pace">
-          <legend>Pace</legend>
-          {(Object.keys(paces) as Pace[]).map((name) => (
-            <label key={name}>
-              <input type="radio" name="pace" checked={pace === name} onChange={() => setPace(name)} />
-              <span>{name[0].toUpperCase() + name.slice(1)}</span>
-            </label>
-          ))}
-          <p className="note">
-            About {stops} stops a day{people.children > 0 && ', with shorter walks for the children'}
-          </p>
-        </fieldset>
-
+        <h2>Who’s coming</h2>
         <Stepper
           label="Adults"
           value={people.adults}
@@ -352,20 +393,87 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
           max={MAX_PEOPLE - people.adults}
           onChange={(children) => setPeople({ ...people, children })}
         />
+        {trip && describeGroup(trip) && (
+          <p className="together">
+            {describeGroup(trip)!.replace('With', 'Planning with')}.{' '}
+            <a className="quiet" href="#together">
+              Plan together
+            </a>
+          </p>
+        )}
+
+        <fieldset className="pace">
+          <legend>
+            <h2>Pace</h2>
+          </legend>
+          {(Object.keys(paces) as Pace[]).map((name) => (
+            <label key={name}>
+              <input type="radio" name="pace" checked={pace === name} onChange={() => setPace(name)} />
+              <span>{name[0].toUpperCase() + name.slice(1)}</span>
+            </label>
+          ))}
+          <p className="note">
+            About {stops} stops a day{people.children > 0 && ', with shorter walks for the children'}
+          </p>
+        </fieldset>
 
         <p className="error" role="alert">
           {error}
         </p>
-        <button className={rows.length === 1 && rows[0].city ? 'button' : 'button ink'} onClick={save}>
-          {trip ? 'Save' : 'Start planning'}
+        <button className={live.length === 1 && live[0].city ? 'button' : 'button ink'} onClick={save}>
+          {!trip ? 'Start planning' : isDraft ? 'Done' : 'Save changes'}
         </button>
+        {isDraft && <p className="small">Trips you don’t save are deleted a day after your last change.</p>}
         {trip && isMine(trip) && (
-          <button className="quiet" onClick={deleteTrip}>
-            Delete this trip
-          </button>
+          <div className="delete">
+            {isDeleting ? (
+              <Ask
+                question={`Delete ${titleOfTrip(trip)}? It’s gone ${describeGroup(trip) ? 'for everyone on it' : 'from all your devices'}.`}
+                yes="Delete the trip"
+                no="Keep it"
+                onYes={deleteNow}
+                onNo={() => confirmDelete(false)}
+              />
+            ) : (
+              <button id="delete" className="quiet" onClick={() => confirmDelete(true)}>
+                Delete this trip
+              </button>
+            )}
+          </div>
         )}
       </div>
-      <div className="picture">{pictured && <CityPhoto key={pictured.id} city={pictured} />}</div>
+      <div className="picture">
+        {onMap.length > 1 ? (
+          <Suspense fallback={<div className="map" />}>
+            <RouteMap parts={onMap} />
+          </Suspense>
+        ) : (
+          pictured && <CityPhoto key={pictured.id} city={pictured} />
+        )}
+      </div>
     </main>
+  )
+}
+
+/** Dates that would share a day with another trip, and the way out */
+function Refused({ other, onClear }: { other?: Taken; onClear: () => void }) {
+  // Back to the calendar just above, on its first day that can be chosen
+  const choose = (event: MouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.closest('.refused')?.previousElementSibling?.querySelector<HTMLElement>('.month-days button:not(:disabled)')?.focus()
+    onClear()
+  }
+  return (
+    <div className="refused" role="status">
+      {other && (
+        <>
+          <p>
+            You already have a trip on these dates: {other.name}, {formatRange(other.dates)}.
+          </p>
+          <button className="quiet" onClick={choose}>
+            Change the dates
+          </button>
+        </>
+      )}
+    </div>
   )
 }

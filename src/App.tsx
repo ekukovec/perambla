@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
-import { activeTrips, changePart, currentPart, currentTrip, isMine, openCity, openTrip, startSyncing, titleOfTrip, useAccount } from './account.ts'
+import { activeTrips, changePart, currentPart, currentTrip, isMine, openCity, openTrip, saveTrip, startSyncing, titleOfTrip, useAccount } from './account.ts'
 import { cities, cityOf, cityWith, placeOf } from './cities/index.ts'
 import { cityNow } from './dates.ts'
+import { DraftBar } from './Drafts.tsx'
 import { Discover, Home } from './Home.tsx'
 import { describeSeason, type Guide, type Photo, type Place } from './places.ts'
 import { Login } from './Login.tsx'
@@ -44,7 +45,9 @@ export default function App() {
   // And the one before it, for Log in's back link
   const [[view, from], setView] = useState([location.hash, ''])
   const { date } = cityNow()
-  const [during] = activeTrips(trips).flatMap((trip) => {
+  // Unsaved trips have their own rows, and Home only turns into Today for a saved one
+  const saved = activeTrips(trips).filter((trip) => !trip.unsaved)
+  const [during] = saved.flatMap((trip) => {
     const part = partNow(trip)
     return part ? [{ trip, part }] : []
   })
@@ -67,8 +70,7 @@ export default function App() {
     return () => removeEventListener('hashchange', onHashChange)
   }, [])
 
-  // '#places/ljubljana', from the marketing page, opens that city. '#keep/round-tower' is where a visitor lands after
-  // tapping Keep. Once logged in, it does just that
+  // '#places/ljubljana', from the marketing page, opens that city. '#keep/round-tower', from there too, keeps a place
   const [page, part = ''] = view.split('/')
   // Town ids are lower case, also when someone types '#city/Piran'
   const asked = part.toLowerCase()
@@ -84,15 +86,27 @@ export default function App() {
     } else if (!isUnknown && here.city !== city.id) openCity(city.id, date) // then this runs again, with the right trip
   }, [page, asked, isCity, isUnknown, city.id, here.city, date])
   useEffect(() => {
-    if (!user || here.city !== city.id) return
+    if (here.city !== city.id) return
+    // Keeping makes an unsaved trip, for visitors too. They log in when they save it
+    if (wanted) {
+      if (!here.kept.includes(wanted.id)) changePart(trip, here, { kept: [...here.kept, wanted.id] })
+      return location.replace('#places')
+    }
+    if (!user) return
     // Logging in with Google leaves the app, so Login.tsx noted which view to come back to
     const back = sessionStorage.getItem('view')
     sessionStorage.removeItem('view')
-    if (wanted) {
-      if (!here.kept.includes(wanted.id)) changePart(trip, here, { kept: [...here.kept, wanted.id] })
-      location.replace('#places')
-    } else if (page === '#login') location.replace('#home')
-    else if (back) location.replace(back)
+    if (page === '#login') location.replace('#home')
+    else if (page === '#save') {
+      // Logged in to save it: done, and back on the screen where they tapped "Save trip". The saved trip runs this
+      // again before the address changes, and that time it must not send them to #trip. A new account's travel
+      // question shows first (below), then that screen
+      if (!trip.unsaved) return
+      saveTrip(trip)
+      sessionStorage.setItem('saved', trip.id)
+      location.replace(sessionStorage.getItem('after') || '#trip')
+      sessionStorage.removeItem('after')
+    } else if (back) location.replace(back)
   }, [user, wanted, page, trip, here, city.id])
 
   const guide = cities.find(({ id }) => id === (isCity ? asked : city.id))
@@ -109,6 +123,8 @@ export default function App() {
     return (
       <>
         <Tabs tab={tab} user={user} isTask={kind === 'task'} />
+        {/* Not on the login page that a visitor gets instead */}
+        {DRAFT_SCREENS.includes(page) && (user || !NEEDS_LOGIN.includes(page)) && <DraftBar key={page + trip.id} trip={trip} />}
         {kind === 'rail' ? (
           <div className="with-rail">
             <TripRail trip={trip} part={here.id} view={view} today={date} />
@@ -128,12 +144,12 @@ export default function App() {
     return inTab('Discover', <PublishedPlan key={part} id={part} user={user} isUsing={page === '#use'} />)
   if (['#traveller', '#follow'].includes(page) && /^[\w-]{1,60}$/.test(part) && (!user || user.travel))
     return inTab('Discover', <TravellerPage key={part} id={part} user={user} isFollowing={page === '#follow'} />)
-  if (!user && (wanted || NEEDS_LOGIN.includes(page))) {
+  if (!user && NEEDS_LOGIN.includes(page)) {
     // Back to the town, guide or Discover they came from. A guide's page doesn't change which city is open
     const [fromPage, fromPart = ''] = from.split('/')
     const isGuide = ['#city', '#places'].includes(fromPage) && cityOf(fromPart).id === fromPart.toLowerCase()
-    const tab = wanted ? 'Discover' : ['#login', '#profile', '#name', '#travel', '#account', '#following', '#review'].includes(page) ? 'Profile' : 'Trips'
-    return inTab(tab, <Login city={isGuide ? cityOf(fromPart.toLowerCase()) : city} place={wanted} back={wanted ? undefined : from} />, 'task')
+    const tab = ['#login', '#profile', '#name', '#travel', '#account', '#following', '#review'].includes(page) ? 'Profile' : 'Trips'
+    return inTab(tab, <Login city={isGuide ? cityOf(fromPart.toLowerCase()) : city} saving={page === '#save' ? trip : undefined} back={from} />, 'task')
   }
   // Asked once, right after registering
   if (user && !user.travel) return <TravelForm user={user} isFirst />
@@ -181,15 +197,19 @@ export default function App() {
   if (user && page === '#name') return inTab('Profile', <NameForm user={user} />)
   if (user && page === '#travel') return inTab('Profile', <TravelForm user={user} />)
   if (user && page === '#account') return inTab('Profile', <AccountForm user={user} providers={account.providers} />)
-  const next = activeTrips(trips).find((trip) => datesOf(trip).end >= date)
-  return inTab('Home', <Home next={next} today={date} user={user} />)
+  const next = saved.find((trip) => datesOf(trip).end >= date)
+  return inTab('Home', <Home next={next} drafts={activeTrips(trips).filter((trip) => trip.unsaved)} today={date} user={user} />)
 }
 
 const planOf = (trip: Trip, part: Part, day: number) => <Plan key={`${part.id} ${day}`} trip={trip} part={part} startDay={Math.max(0, (day || 1) - 1)} />
 
 const TRIP_SCREENS = ['#trip', '#plan', '#stay', '#way', '#together', '#coming', '#publish', '#notes', '#bookings', '#booking', '#costs', '#cost', '#photos', '#photo', '#film']
 
-const NEEDS_LOGIN = ['#following', '#login', '#trips', '#plan', '#today', '#stay', '#way', '#together', '#coming', '#publish', '#add', '#notes', '#bookings', '#booking', '#costs', '#cost', '#photos', '#photo', '#film', '#review', '#profile', '#name', '#travel', '#account']
+// The screens that show the bar of an unsaved trip. Change the trip says it in its own way
+const DRAFT_SCREENS = [...TRIP_SCREENS, '#places', '#add', '#today']
+
+// Visitors can keep places and plan their days. Saving the trip asks them to log in (#save)
+const NEEDS_LOGIN = ['#following', '#login', '#save', '#trips', '#today', '#stay', '#way', '#together', '#coming', '#publish', '#add', '#notes', '#bookings', '#booking', '#costs', '#cost', '#photos', '#photo', '#film', '#review', '#profile', '#name', '#travel', '#account']
 
 /** The first page of a city's guide */
 function GuidePage({ city }: { city: Guide }) {

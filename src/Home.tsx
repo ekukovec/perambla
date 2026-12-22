@@ -1,5 +1,6 @@
 import { describeGroup, openPart, openTrip, titleOfTrip, type User } from './account.ts'
 import { CityPhoto } from './CityPhoto.tsx'
+import { Drafts } from './Drafts.tsx'
 import { cities, cityOf } from './cities/index.ts'
 import { countDays, formatRange, hasDates } from './dates.ts'
 import { CityField } from './NewTrip.tsx'
@@ -33,13 +34,16 @@ function toDo({ parts, people, group }: Trip) {
     .slice(0, 2)
 }
 
-/** The next trip, or the start of a first one, and below that what others planned. */
-export function Home({ next, today, user }: { next?: Trip; today: string; user: User | null }) {
+type Props = { next?: Trip; drafts: Trip[]; today: string; user: User | null }
+
+/** Unsaved trips, the next trip or the start of a first one, and below that what others planned. */
+export function Home({ next, drafts, today, user }: Props) {
   const plans = user ? <FollowedPlans /> : <NewPlans />
   if (!next)
     return (
       <main className="home">
         <section className="first">
+          <Drafts trips={drafts} />
           <h1>Where to first?</h1>
           <CityField onChoose={(city) => (location.hash = `#new/${city.id}`)} />
           <a className="button ink" href="#new">
@@ -59,6 +63,7 @@ export function Home({ next, today, user }: { next?: Trip; today: string; user: 
   return (
     <main className="home" data-city={city.id}>
       <section className="next-trip">
+        <Drafts trips={drafts} />
         <a href="#trip" onClick={open}>
           <CityPhoto city={city} />
           <h1>{titleOfTrip(next)}</h1>

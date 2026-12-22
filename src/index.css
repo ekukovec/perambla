@@ -271,7 +271,7 @@ h1 {
 }
 
 .places {
-  min-height: calc(100svh - var(--strip) - 65px);
+  min-height: calc(100svh - var(--above) - 65px);
 }
 
 .places .list {
@@ -427,13 +427,22 @@ h1 {
 /* On a phone the map takes the whole screen, above the bar */
 .places .side {
   display: none;
-  position: fixed;
-  z-index: 1;
-  inset: 0 0 calc(65px + env(safe-area-inset-bottom));
+}
+
+/* On a phone the map takes the list's place, in the page, so that the strip and the draft bar above it stay in sight */
+.places[data-view='map'] {
+  position: relative;
 }
 
 .places[data-view='map'] .side {
   display: block;
+  height: calc(100svh - var(--above) - 65px - env(safe-area-inset-bottom));
+}
+
+@media (max-width: 699.98px) {
+  .places[data-view='map'] .list {
+    display: none;
+  }
 }
 
 .places .switch {
@@ -450,6 +459,7 @@ h1 {
 }
 
 .places[data-view='map'] .switch {
+  position: absolute;
   top: 12px;
   right: var(--margin);
   bottom: auto;
@@ -2086,7 +2096,11 @@ h1 {
   display: none;
 }
 
-/* The way back to the trip, on top of the map */
+/* The way back to the trip, on top of the map, and under the strip and the draft bar */
+.plan {
+  position: relative;
+}
+
 .on-map {
   position: absolute;
   z-index: 1;
@@ -2306,7 +2320,7 @@ h1 {
     display: grid;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: 1fr auto auto;
-    min-height: calc(100svh - var(--top) - var(--strip));
+    min-height: calc(100svh - var(--top) - var(--above));
   }
 
   .hero {
@@ -2318,7 +2332,7 @@ h1 {
     grid-row: 1 / -1;
     position: sticky;
     top: var(--top);
-    height: calc(100svh - var(--top) - var(--strip));
+    height: calc(100svh - var(--top) - var(--above));
     min-height: 0;
   }
 
@@ -2377,7 +2391,7 @@ h1 {
     inset: auto;
     top: var(--top);
     display: block;
-    height: calc(100svh - var(--top) - var(--strip) - 65px);
+    height: calc(100svh - var(--top) - var(--above) - 65px);
     border-left: 1px solid var(--hairline);
   }
 
@@ -2401,7 +2415,7 @@ h1 {
   .map {
     position: sticky;
     top: var(--top);
-    height: calc(100svh - var(--top) - var(--strip));
+    height: calc(100svh - var(--top) - var(--above));
     border-right: 1px solid var(--hairline);
     border-bottom: 0;
   }
@@ -2436,7 +2450,7 @@ h1 {
 
   .today.plan .map {
     grid-area: 1 / 1 / -1 / 1;
-    height: calc(100svh - var(--top) - var(--strip));
+    height: calc(100svh - var(--top) - var(--above));
     border-top: 0;
   }
 
@@ -2454,13 +2468,13 @@ h1 {
     display: block;
     position: sticky;
     top: 0;
-    height: calc(100svh - var(--strip));
+    height: calc(100svh - var(--above));
     object-position: 32% 70%;
   }
 
   .tabs ~ .login > img {
     top: var(--top);
-    height: calc(100svh - var(--top) - var(--strip));
+    height: calc(100svh - var(--top) - var(--above));
   }
 
   .login .form {
@@ -2641,7 +2655,7 @@ h1 {
   .new-trip {
     display: grid;
     grid-template-columns: 3fr 2fr;
-    min-height: calc(100svh - var(--top) - var(--strip));
+    min-height: calc(100svh - var(--top) - var(--above));
   }
 
   .new-trip .form {
@@ -2653,7 +2667,7 @@ h1 {
     position: sticky;
     top: var(--top);
     display: block;
-    height: calc(100svh - var(--top) - var(--strip));
+    height: calc(100svh - var(--top) - var(--above));
     background: var(--tint);
   }
 
@@ -2699,7 +2713,7 @@ h1 {
   .overview .map {
     top: var(--top);
     display: block;
-    height: calc(100svh - var(--top) - var(--strip));
+    height: calc(100svh - var(--top) - var(--above));
     border-right: 0;
     border-left: 1px solid var(--hairline);
   }
@@ -3245,7 +3259,7 @@ h1 {
   .story .map {
     grid-area: 1 / 2 / -1 / 2;
     top: var(--top);
-    height: calc(100svh - var(--top) - var(--strip));
+    height: calc(100svh - var(--top) - var(--above));
     border-top: 0;
     border-right: 0;
     border-left: 1px solid var(--hairline);
@@ -3457,7 +3471,7 @@ h1 {
     top: var(--top);
     grid-column: 1 / span 3;
     display: block;
-    min-height: calc(100svh - var(--top) - var(--strip));
+    min-height: calc(100svh - var(--top) - var(--above));
     padding: 32px 24px 48px 0;
     border-right: 1px solid var(--hairline);
   }
@@ -3503,5 +3517,229 @@ h1 {
 @media (min-width: 1280px) {
   :root {
     --margin: 80px;
+  }
+}
+
+/* Unsaved trips: the bar at the top of their screens, and their rows. Their red is for nothing else */
+
+.warning,
+.draft-actions .left {
+  color: var(--warning);
+  font-size: 14px;
+}
+
+.draft-bar {
+  padding: 12px var(--margin) 4px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.draft-bar.said {
+  padding-block: 12px;
+  font-weight: 500;
+}
+
+.draft-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Read after the time left, seen before it */
+.draft-actions .trash {
+  order: -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+.trash svg {
+  fill: none;
+  stroke: var(--warning);
+  stroke-width: 1.5px;
+}
+
+.draft-bar .confirm,
+.drafts .confirm {
+  margin: 4px 0 8px;
+}
+
+.drafts .confirm .button {
+  margin: 0;
+}
+
+.draft-actions .button {
+  width: auto;
+  min-height: 44px;
+  margin: 0 0 0 auto;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+
+.drafts ul {
+  margin-top: 8px;
+  padding: 0;
+  border-bottom: 1px solid var(--hairline);
+  list-style: none;
+}
+
+.drafts li {
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--hairline);
+}
+
+.drafts li > a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  color: var(--secondary);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.drafts li :is(img, .drawing) {
+  flex-shrink: 0;
+  width: 64px;
+  aspect-ratio: 1;
+}
+
+.drafts b {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.drafts > .note:empty {
+  display: none;
+}
+
+.next-trip > .drafts {
+  padding: 16px var(--margin) 8px;
+}
+
+.home .first .drafts {
+  margin-bottom: 24px;
+}
+
+/* One trip per date */
+
+.overlap {
+  font-size: 15px;
+}
+
+.trips .overlap {
+  padding: 0 0 8px 80px;
+  font-size: 13px;
+}
+
+.new-trip .overlap {
+  margin: -8px 0 8px;
+}
+
+.month-days .taken {
+  position: relative;
+}
+
+.month-days .taken::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  background: var(--ink);
+}
+
+.calendar .legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+
+.calendar .legend::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  background: var(--ink);
+}
+
+.refused:empty {
+  display: none;
+}
+
+.refused p {
+  padding-top: 8px;
+}
+
+/* Change the trip */
+
+.new-trip h2 {
+  padding: 28px 0 4px;
+  font-size: 22px;
+  letter-spacing: -0.44px;
+}
+
+.new-trip h1 + h2 {
+  padding-top: 0;
+}
+
+.when h3 {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.pace legend {
+  padding: 0 0 8px;
+}
+
+.pace legend h2 {
+  padding-top: 20px;
+}
+
+.together {
+  padding: 8px 0;
+}
+
+.new-trip .delete {
+  margin-top: 24px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}
+
+.new-trip .delete p {
+  padding: 12px 0;
+  font-size: 17px;
+}
+
+.new-trip .picture .map {
+  position: static;
+  height: 100%;
+  border: 0;
+}
+
+@media (min-width: 700px) {
+  .draft-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 64px;
+    padding-block: 10px;
+  }
+
+  .draft-actions {
+    flex: none;
+  }
+
+  .next-trip > .drafts {
+    padding-inline: 0;
   }
 }

@@ -1,18 +1,23 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { invitation, keepLoggedIn, problem, send, syncNow, titleOfTrip, useAccount, type Invited } from './account.ts'
 import { CityPhoto } from './CityPhoto.tsx'
+import { cityOf } from './cities/index.ts'
 import { formatRange } from './dates.ts'
-import type { City, Place } from './places.ts'
-import { datesOf } from './trips.ts'
+import type { City } from './places.ts'
+import { datesOf, type Trip } from './trips.ts'
 
-/** Registering and logging in are the same thing: whoever can read the email gets in. */
-export function Login({ city, place, invited, back }: { city: City; place?: Place; invited?: Invited; back?: string }) {
+type Props = { city: City; invited?: Invited; back?: string; saving?: Trip }
+
+/** Registering and logging in are the same thing: whoever can read the email gets in. `saving` is a trip to save after. */
+export function Login({ city, invited, back, saving }: Props) {
   const { providers } = useAccount()
   const [email, setEmail] = useState('')
   // Where they came from, or else Home
-  const came = back || (place ? '#places' : '')
+  // The trip this is about
+  const card = invited ?? saving
+  const came = back ?? ''
   const [backPage] = came.split('/')
-  const backTo: [string, string] = ['#city', '#places', '#trip'].includes(backPage)
+  const backTo: [string, string] = ['#city', '#places', '#trip', '#plan'].includes(backPage)
     ? [came, `Back to ${city.name}`]
     : backPage === '#published'
       ? [came, 'Back to the plan']
@@ -55,27 +60,21 @@ export function Login({ city, place, invited, back }: { city: City; place?: Plac
           {backTo[1]}
         </a>
       )}
-      {place && (
-        <div className="wanted">
-          {place.photo && <img src={`/photos/${place.photo.file}`} alt="" />}
+      {card && (
+        <div className="wanted" data-city={card.parts[0].city}>
+          <CityPhoto city={cityOf(card.parts[0].city)} isSmall />
           <p>
-            {place.name} <span>{city.name}</span>
+            {titleOfTrip(card)} <span>{formatRange(datesOf(card))}</span>
           </p>
         </div>
       )}
-      {invited && (
-        <div className="wanted" data-city={city.id}>
-          <CityPhoto city={city} isSmall />
-          <p>
-            {titleOfTrip(invited)} <span>{formatRange(datesOf(invited))}</span>
-          </p>
-        </div>
-      )}
-      <h1>{invited ? invitation(invited) : place ? 'Keep your places' : 'Log in or register'}</h1>
+      <h1>{invited ? invitation(invited) : saving ? 'Save your trip' : 'Log in or register'}</h1>
       <p className="prose">
         {invited
           ? 'Log in or register to join. Then you can keep places and change the plan too.'
-          : 'Your places and plans are saved to your account, on every device you use.'}
+          : saving
+            ? `Register or log in, and ${titleOfTrip(saving)} is saved on every device you use.`
+            : 'Your places and plans are saved to your account, on every device you use.'}
       </p>
       <EmailForm
         label="Email"

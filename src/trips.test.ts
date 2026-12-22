@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { codeOf, mergeTrip, mergeTrips, plain, readTrip, withoutUnused, type Part, type Trip } from './trips.ts'
+import { someday } from './dates.ts'
+import { UNSAVED_FOR, codeOf, isExpired, mergeTrip, mergeTrips, overlapping, plain, readTrip, timeLeft, withoutUnused, type Part, type Trip } from './trips.ts'
 
 const part = (changes: Partial<Part> = {}): Part => ({
   id: 'p',
@@ -175,4 +176,37 @@ test('a short address finds a plan by its first 8 characters or its whole id, an
   const id = '3f9a1c07-0000-4000-8000-00000000000a'
   for (const path of ['/p/3f9a1c07', '/p/3F9A1C07/', `/p/${id}`, `/p/${id.toUpperCase()}/`]) assert.ok(id.startsWith(codeOf(path)!), path)
   for (const path of ['/p/3f9a1c0', '/p/3f9a1c07a', '/p/3f9a1c07-0000', '/p/3f9a1c07//', '/p/zz9a1c07', '/p/', `/p/${id}x`, '/x/3f9a1c07']) assert.equal(codeOf(path), undefined, path)
+})
+
+test('one trip per date', () => {
+  // Copenhagen 14 to 16 May
+  const mine = trip('mine')
+  const at = (start: string, end: string) => overlapping([mine], { start, end }).map(({ id }) => id)
+  assert.deepEqual(at('2027-05-10', '2027-05-13'), [], 'ending the day before')
+  assert.deepEqual(at('2027-05-17', '2027-05-20'), [], 'starting the day after')
+  assert.deepEqual(at('2027-05-16', '2027-05-18'), ['mine'], 'starting on the day it ends')
+  assert.deepEqual(at('2027-05-12', '2027-05-14'), ['mine'], 'ending on the day it starts')
+  assert.deepEqual(at('2027-05-01', '2027-05-31'), ['mine'], 'all around it')
+  const may = { start: '2027-05-15', end: '2027-05-15' }
+  assert.deepEqual(overlapping([trip('graz', {}, { unsaved: true })], may).map(({ id }) => id), ['graz'], 'unsaved trips count')
+  assert.deepEqual(overlapping([trip('undated', { dates: someday(3) })], may), [], 'undated trips never clash')
+  assert.deepEqual(overlapping([mine], someday(3)), [], 'nor do undated dates')
+  assert.deepEqual(overlapping([trip('gone', {}, { deleted: true })], may), [], 'deleted ones are gone')
+  assert.deepEqual(overlapping([mine], may, 'mine'), [], 'the trip that changes is left out')
+  // A trip someone shared with you is one of yours; theirs that you're not on aren't on this device to clash
+  const shared = trip('shared', {}, { group: { people: [{ id: 'ana', name: 'Ana' }, { id: 'me', name: 'Me' }] } })
+  assert.deepEqual(overlapping([shared], may).map(({ id }) => id), ['shared'])
+})
+
+test('unsaved trips go a day after their last change', () => {
+  const graz = trip('graz', {}, { unsaved: true, updated: 1_000_000 })
+  const later = (ms: number) => 1_000_000 + ms
+  assert.equal(isExpired(graz, later(UNSAVED_FOR - 1)), false)
+  assert.equal(isExpired(graz, later(UNSAVED_FOR)), true)
+  assert.equal(isExpired({ ...graz, unsaved: undefined }, later(2 * UNSAVED_FOR)), false, 'saved trips stay')
+  assert.equal(timeLeft(graz, later(0)), 'Deleted in 24 h')
+  assert.equal(timeLeft(graz, later(UNSAVED_FOR - 40 * 60_000)), 'Deleted in 40 min')
+  assert.equal(timeLeft(graz, later(UNSAVED_FOR - 30_000)), 'Deleted in a minute')
+  assert.equal(readTrip(copy(graz))?.unsaved, true, 'kept on the device')
+  assert.equal(plain(graz).unsaved, undefined, 'and never on the server')
 })

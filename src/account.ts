@@ -5,7 +5,7 @@ import { cityNow, daysInWords, hasDates, preview, someday, type Dates } from './
 import { keepFiles } from './files.ts'
 import { load, save } from './storage.ts'
 import { isTravel, travel, usual, type Travel } from './travel.ts'
-import { MAX_SENT, datesOf, madeFor, mergeTrips, plain, readTrip, withoutUnused, type Part, type Published, type Things, type Traveller, type Trip } from './trips.ts'
+import { MAX_SENT, datesOf, isExpired, madeFor, mergeTrips, plain, readTrip, withoutUnused, type Part, type Published, type Things, type Traveller, type Trip } from './trips.ts'
 import { waiting } from './way.ts'
 
 // Who is logged in and their trips. It all works from this device's copy, and syncs whenever there's a connection.
@@ -21,7 +21,7 @@ type Account = {
   current?: string
   /** The city of that trip on screen */
   part?: string
-  /** A trip nobody has changed yet, so it isn't saved */
+  /** A trip nobody has changed yet, so it isn't one. The first change makes it an unsaved trip */
   draft: Trip
   /** Logged in only until the browser closes */
   brief?: true
@@ -64,7 +64,7 @@ function readUser(value: unknown): User | null {
 
 function read(): Account {
   const { user, owner, trips, current, part, city, brief } = load('account', {}, isObject)
-  const all = trips ? readTrips(trips) : oldTrip()
+  const all = (trips ? readTrips(trips) : oldTrip()).filter((trip) => !isExpired(trip, Date.now()))
   // The browser was closed since, so the login is over: only what isn't saved on the server yet stays here
   const isOver = brief && !sessionStorage.getItem('brief')
   if (isOver) clearSaved()
@@ -142,25 +142,41 @@ export function openCity(city: string, today: string) {
   startTrip(city)
 }
 
-export function changeTrip(trip: Trip, changes: Partial<Trip>) {
-  // Several changes can follow each other before the screen is drawn again
-  const now = account.trips.find((other) => other.id === trip.id) ?? trip
+/** A trip after a change at `at`. A new one isn't saved until "Save trip", and each change restarts its day. */
+export function withChanges(now: Trip, changes: Partial<Trip>, at: number, isNew: boolean): Trip {
   // What the server has, to tell our changes from someone else's later on
   const base = now.dirty || !now.updated ? now.base : plain(now)
-  const next = { ...now, ...changes, updated: Date.now(), dirty: true, base }
+  const next: Trip = { ...now, ...changes, updated: at, dirty: true, base }
+  if (isNew && !('unsaved' in changes)) next.unsaved = true
+  if (!next.unsaved) delete next.unsaved
+  return next
+}
+
+export function changeTrip(trip: Trip, changes: Partial<Trip>) {
+  // Several changes can follow each other before the screen is drawn again
+  const now = account.trips.find((other) => other.id === trip.id)
+  const next = withChanges(now ?? trip, changes, Date.now(), !now)
   set({ trips: [...account.trips.filter((other) => other.id !== trip.id), next], current: trip.id })
   syncSoon()
 }
+
+/** "Save trip": from now on it's sent like any other. */
+export const saveTrip = (trip: Trip) => changeTrip(trip, { unsaved: undefined })
+
+/** An unsaved trip was only ever on this device, so it just goes. */
+export function deleteTrip(trip: Trip) {
+  const now = account.trips.find((other) => other.id === trip.id)
+  if (!now || now.unsaved) set({ trips: account.trips.filter((other) => other.id !== trip.id) })
+  else changeTrip(trip, { deleted: true })
+}
+
+/** 'Graz (not saved)' */
+export const nameOfTrip = (trip: Trip) => `${titleOfTrip(trip)}${trip.unsaved ? ' (not saved)' : ''}`
 
 /** Changes something about one city of a trip. */
 export function changePart(trip: Trip, { id }: Part, changes: Partial<Part>) {
   const { parts } = account.trips.find((other) => other.id === trip.id) ?? trip
   changeTrip(trip, { parts: parts.map((part) => (part.id === id ? withCopies({ ...part, ...changes }) : part)) })
-}
-
-/** Before a visitor logs in to keep a place: the page can load again in the meantime, and then only the trip still knows it. */
-export function remember(trip: Trip, part: Part, id: string) {
-  if (!placeOf(id)?.layout) changePart(trip, part, withCopies(part, [id]))
 }
 
 /** Adds a note, a line of a list, a booking or a cost to a trip, or changes it. */
@@ -230,7 +246,8 @@ async function exchange() {
   // Not more at once than the server takes. The rest goes right after
   let size = 0
   const fits = (trip: Trip, i: number) => (size += JSON.stringify(trip).length) < 1_000_000 || !i
-  const sent = user ? trips.filter((trip) => trip.dirty).slice(0, MAX_SENT).filter(fits) : []
+  // Unsaved trips stay here
+  const sent = user ? trips.filter((trip) => trip.dirty && !trip.unsaved).slice(0, MAX_SENT).filter(fits) : []
   const reply = await send<Pick<Account, 'user' | 'trips' | 'providers'> & { saved?: string[] }>('/api/sync', { user: user?.id, trips: sent }).catch(() => null)
   const { providers } = reply ?? account
   if (!reply) {
@@ -253,7 +270,7 @@ async function exchange() {
   // Deleted or no longer shared while it was on screen
   const isGone = account.draft.id !== open.id && !activeTrips(account.trips).some((trip) => trip.id === open.id)
   if (isGone && ABOUT_A_TRIP.includes(location.hash.split('/')[0])) location.hash = '#trips'
-  if (account.trips.some((trip) => trip.dirty && !sent.includes(trip))) syncSoon()
+  if (account.trips.some((trip) => trip.dirty && !trip.unsaved && !sent.includes(trip))) syncSoon()
 }
 
 /** A sync that surely starts after what was just done, when an older one may still be on its way. */
@@ -284,7 +301,8 @@ export const nameOf = ({ group }: Trip, id: string) =>
 
 /** Turns the invite link on or off. A trip has to be on the server first. */
 export async function setInvite(trip: Trip, isOn: boolean) {
-  if (!trip.updated) changeTrip(trip, {})
+  // Someone can only join a trip that's saved
+  if (!trip.updated || trip.unsaved) saveTrip(trip)
   await syncNow()
   await send('/api/invite', { trip: trip.id }, isOn ? 'POST' : 'DELETE')
   await syncNow()
@@ -378,6 +396,8 @@ export const readPlans = (by: { city: string } | { new: string } | { by: string 
 export const titleOf = ({ city, days }: Published) => `${daysInWords(days.length)} in ${cityOf(city).name}`
 
 export async function publish(trip: Trip, part: Part, intro: string, days: string[][], withPhoto: boolean) {
+  // A plan online comes from a saved trip
+  if (trip.unsaved) saveTrip(trip)
   await syncNow()
   return send<Published>('/api/plans', { trip: trip.id, part: part.id, intro, days, withPhoto })
 }
@@ -408,7 +428,7 @@ function clearSaved() {
 
 export async function logOut() {
   await sync()
-  if (account.trips.some((trip) => trip.dirty)) throw 0 // they would be lost
+  if (account.trips.some((trip) => trip.dirty && !trip.unsaved)) throw 0 // they would be lost
   await send('/api/auth/sign-out', {})
   forget()
 }
@@ -422,6 +442,11 @@ export function startSyncing() {
   const isShared = (trip: Trip) => trip.group && datesOf(trip).end >= cityNow().date
   // Changes that didn't go through go again at the same pace
   setInterval(() => !document.hidden && (account.unsent !== undefined || account.trips.some(isShared)) && sync(), 20_000)
+  // A day after their last change, unsaved trips go
+  setInterval(() => {
+    const trips = account.trips.filter((trip) => !isExpired(trip, Date.now()))
+    if (trips.length < account.trips.length) set({ trips })
+  }, 60_000)
   document.addEventListener('visibilitychange', sync)
   // Another tab changed something
   addEventListener('storage', (event) => {
