@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { invitation, keepLoggedIn, problem, send, syncNow, titleOfTrip, useAccount, type Invited } from './account.ts'
 import { CityPhoto } from './CityPhoto.tsx'
 import { formatRange } from './dates.ts'
@@ -9,6 +9,18 @@ import { datesOf } from './trips.ts'
 export function Login({ city, place, invited, back }: { city: City; place?: Place; invited?: Invited; back?: string }) {
   const { providers } = useAccount()
   const [email, setEmail] = useState('')
+  // Where they came from, or else Home
+  const came = back || (place ? '#places' : '')
+  const [backPage] = came.split('/')
+  const backTo: [string, string] = ['#city', '#places', '#trip'].includes(backPage)
+    ? [came, `Back to ${city.name}`]
+    : backPage === '#published'
+      ? [came, 'Back to the plan']
+      : backPage === '#traveller'
+        ? [came, 'Back']
+        : backPage === '#discover'
+          ? ['#discover', 'Back to Discover']
+          : ['#home', 'Home']
   const [isSent, setSent] = useState(false)
 
   if (isSent)
@@ -39,8 +51,8 @@ export function Login({ city, place, invited, back }: { city: City; place?: Plac
   return (
     <Frame>
       {!invited && (
-        <a className="back" href={back ?? (place ? '#places' : city.town ? '#trip' : `#city/${city.id}`)}>
-          {back?.startsWith('#traveller') ? 'Back' : `Back to ${back ? 'the plan' : city.name}`}
+        <a className="back" href={backTo[0]}>
+          {backTo[1]}
         </a>
       )}
       {place && (
@@ -145,6 +157,7 @@ export function CodeForm({ onCode, onAgain, children }: CodeFormProps) {
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
   const [isBusy, setBusy] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
@@ -154,6 +167,9 @@ export function CodeForm({ onCode, onAgain, children }: CodeFormProps) {
     await onCode(code, form).catch((status) => {
       setError(problem(status, 'That code didn’t work. Check it, or ask for a new one.'))
       setBusy(false)
+      // Back in the field, ready for the right code
+      input.current?.focus()
+      input.current?.select()
     })
   }
   return (
@@ -161,6 +177,7 @@ export function CodeForm({ onCode, onAgain, children }: CodeFormProps) {
       <label className="field code">
         Six-digit code
         <input
+          ref={input}
           name="code"
           inputMode="numeric"
           autoComplete="one-time-code"

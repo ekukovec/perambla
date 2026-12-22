@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import { cityOf, isPlace, learn, placeOf } from './cities/index.ts'
-import { cityNow, daysInWords, preview, someday, type Dates } from './dates.ts'
+import { money, totalOf } from './costs.ts'
+import { cityNow, daysInWords, hasDates, preview, someday, type Dates } from './dates.ts'
 import { keepFiles } from './files.ts'
 import { load, save } from './storage.ts'
 import { isTravel, travel, usual, type Travel } from './travel.ts'
 import { MAX_SENT, datesOf, madeFor, mergeTrips, plain, readTrip, withoutUnused, type Part, type Published, type Things, type Traveller, type Trip } from './trips.ts'
+import { waiting } from './way.ts'
 
 // Who is logged in and their trips. It all works from this device's copy, and syncs whenever there's a connection.
 
@@ -25,6 +27,8 @@ type Account = {
   brief?: true
   /** Other ways to log in than a code by email */
   providers: string[]
+  /** Since when sending changes fails while there is a connection. Not saved */
+  unsent?: number
 }
 
 export const newPart = (id: string, dates: Dates = someday(3)): Part => ({
@@ -229,7 +233,13 @@ async function exchange() {
   const sent = user ? trips.filter((trip) => trip.dirty).slice(0, MAX_SENT).filter(fits) : []
   const reply = await send<Pick<Account, 'user' | 'trips' | 'providers'> & { saved?: string[] }>('/api/sync', { user: user?.id, trips: sent }).catch(() => null)
   const { providers } = reply ?? account
-  if (!reply || account.user?.id !== user?.id) return
+  if (!reply) {
+    // The changes stay here and go again later. Offline, that's expected; online, it's worth telling after a while
+    const unsent = sent.length && navigator.onLine ? (account.unsent ?? Date.now()) : undefined
+    if (unsent !== account.unsent) set({ unsent })
+    return
+  }
+  if (account.user?.id !== user?.id) return
   const now = readUser(reply.user)
   if (!now) return set({ user: null, providers })
   // A tab opened later, while the login still holds
@@ -238,7 +248,7 @@ async function exchange() {
   const local = account.owner === undefined || account.owner === now.id ? account.trips : []
   const saved = sent.filter((trip) => reply.saved?.includes(trip.id))
   const open = currentTrip(account, cityNow().date)
-  set({ user: now, owner: now.id, trips: mergeTrips(local, saved, readTrips(reply.trips)), providers })
+  set({ user: now, owner: now.id, trips: mergeTrips(local, saved, readTrips(reply.trips)), providers, unsent: undefined })
   void keepFiles(activeTrips(account.trips).filter((trip) => datesOf(trip).end >= cityNow().date))
   // Deleted or no longer shared while it was on screen
   const isGone = account.draft.id !== open.id && !activeTrips(account.trips).some((trip) => trip.id === open.id)
@@ -280,10 +290,55 @@ export async function setInvite(trip: Trip, isOn: boolean) {
   await syncNow()
 }
 
-/** Its cities: 'Ljubljana and Trieste' */
-export function titleOfTrip({ parts }: { parts: Pick<Part, 'city'>[] }) {
+const namesOf = ({ parts }: { parts: Pick<Part, 'city'>[] }) => {
   const names = [...new Set(parts.map(({ city }) => cityOf(city).name))]
-  return new Intl.ListFormat('en-GB').format(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names)
+  return names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names
+}
+/** Its cities: 'Ljubljana and Trieste' */
+export const titleOfTrip = (trip: { parts: Pick<Part, 'city'>[] }) => new Intl.ListFormat('en-GB').format(namesOf(trip))
+/** The same in pieces, to show each town in its colour */
+export const titleInParts = (trip: { parts: Pick<Part, 'city'>[] }) => new Intl.ListFormat('en-GB').formatToParts(namesOf(trip))
+
+// The rows of a trip
+
+export type Phase = 'before' | 'during' | 'after'
+/** Trips without dates are always ahead. */
+export function phaseOf(trip: Trip, today: string): Phase {
+  const { start, end } = datesOf(trip)
+  return !hasDates({ start, end }) || today < start ? 'before' : today > end ? 'after' : 'during'
+}
+
+export type Row = { id: string; label: string; href: string; detail?: string; part?: string }
+/** What matters most comes first: getting ready before the trip, what's needed on the way during it, looking back after */
+const ORDER: Record<Phase, string[]> = {
+  before: ['places', 'bookings', 'lists', 'notes', 'together', 'costs', 'photos', 'publish'],
+  during: ['bookings', 'costs', 'notes', 'lists', 'photos', 'places', 'together', 'publish'],
+  after: ['photos', 'publish', 'costs', 'notes', 'together', 'places', 'bookings', 'lists'],
+}
+
+/** Everything that belongs to a trip, in the order of its phase. Opening a row with a part opens that city first. */
+export function tripRows(trip: Trip, today: string): Row[] {
+  const { parts, notes, items, bookings, costs, photos } = trip
+  const inCity = (text: string, other: string, { city }: Part) => (parts.length === 1 ? text : `${other} ${cityOf(city).name}`)
+  const number = (list?: unknown[]) => (list?.length ? String(list.length) : undefined)
+  const rows: Row[] = [
+    ...parts.map((part) => {
+      // Not those of a day out that doesn't fit now
+      const kept = part.kept.length - waiting(trip, part).length
+      return { id: 'places', label: inCity('Places', 'Places in', part), href: '#places', detail: kept ? `${kept} kept` : 'Choose some', part: part.id }
+    }),
+    { id: 'photos', label: 'Photos', href: '#photos', detail: number(photos) },
+    { id: 'bookings', label: 'Tickets and bookings', href: '#bookings', detail: number(bookings) },
+    { id: 'costs', label: 'Costs', href: '#costs', detail: costs?.length ? money(totalOf(costs), trip.currency) : undefined },
+    { id: 'notes', label: 'Notes', href: '#notes', detail: number(notes) },
+    { id: 'lists', label: 'Lists', href: '#notes/lists', detail: items?.length ? `${items.filter(({ done }) => done).length} of ${items.length} done` : undefined },
+    { id: 'together', label: 'Plan together', href: '#together', detail: describeGroup(trip) ?? 'Only you' },
+    ...parts
+      .filter((part) => isMine(trip) && !part.town && part.kept.length > 0)
+      .map((part) => ({ id: 'publish', label: inCity('Put this plan online', 'Put your plan online for', part), href: '#publish', part: part.id })),
+  ]
+  const order = ORDER[phaseOf(trip, today)]
+  return rows.toSorted((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
 }
 
 export type Invited = { id: string; parts: Pick<Part, 'city' | 'town' | 'dates'>[]; name: string; kept: number }
@@ -365,7 +420,8 @@ export function startSyncing() {
   addEventListener('online', sync)
   // ponytail: others see a change within 20 seconds. Use a Durable Object with websockets if that's ever too slow
   const isShared = (trip: Trip) => trip.group && datesOf(trip).end >= cityNow().date
-  setInterval(() => !document.hidden && account.trips.some(isShared) && sync(), 20_000)
+  // Changes that didn't go through go again at the same pace
+  setInterval(() => !document.hidden && (account.unsent !== undefined || account.trips.some(isShared)) && sync(), 20_000)
   document.addEventListener('visibilitychange', sync)
   // Another tab changed something
   addEventListener('storage', (event) => {

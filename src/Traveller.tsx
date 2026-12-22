@@ -5,6 +5,7 @@ import { CityMap } from './CityMap.tsx'
 import { Login } from './Login.tsx'
 import { PlanList } from './Plans.tsx'
 import type { Published, Traveller } from './trips.ts'
+import { Waiting } from './Waiting.tsx'
 
 const listOf = (names: string[]) => new Intl.ListFormat('en-GB').format(names)
 
@@ -27,15 +28,16 @@ export function TravellerPage({ id, user, isFollowing }: { id: string; user: Use
   const { person, plans = [] } = found ?? {}
   const isMe = id === user?.id
   if (isFollowing && !user) return <Login city={cityOf(person?.cities[0] ?? '')} back={`#traveller/${id}`} />
+  if (!found && !error) return <Waiting back={isMe ? ['#profile', 'Profile'] : ['#discover', 'Discover']} isNetwork />
   if (!person)
     return (
       <main className="settings">
         <a className="back" href={isMe ? '#profile' : '#discover'}>
           {isMe ? 'Profile' : 'Discover'}
         </a>
-        <h1>{!found ? (error ? 'This page didn’t open' : 'One moment') : isMe ? 'You don’t have a page yet' : 'This page isn’t here any more'}</h1>
+        <h1>{!found ? 'This page didn’t open' : isMe ? 'You don’t have a page yet' : 'This page isn’t here any more'}</h1>
         <p className="prose" role="status">
-          {error || (found && (isMe ? 'You get one when a plan of yours is online. Open a trip and choose “Put this plan online”. Until then, nobody can find you.' : 'It’s only there while someone has a plan online.'))}
+          {error || (found && (isMe ? 'You get one when a plan of yours is online. Open a trip and choose “Put your plan online”. Until then, nobody can find you.' : 'It’s only there while someone has a plan online.'))}
         </p>
       </main>
     )

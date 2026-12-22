@@ -98,7 +98,7 @@ function AddPhotos({ trip, match }: { trip: Trip; match: (shot: ReturnType<typeo
     let done = 0
     setMessage('')
     setLeft([])
-    setProgress('One moment')
+    setProgress(`Adding 1 of ${files.length}. Keep this page open.`)
     try {
       // The trip has to be on the server before its files
       if (!trip.updated) changeTrip(trip, {})

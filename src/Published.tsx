@@ -8,33 +8,44 @@ import { Map } from './Map.tsx'
 import { describeLeg, schedule, walkingMinutes } from './plan.ts'
 import { travel } from './travel.ts'
 import type { Published } from './trips.ts'
+import { Waiting } from './Waiting.tsx'
 
 /** A plan someone put online, to read or to use for a trip of your own. */
 export default function PublishedPlan({ id, user, isUsing }: { id: string; user: User | null; isUsing: boolean }) {
-  const [plan, setPlan] = useState<Published>()
+  const [plan, setPlan] = useState<Published | 'gone'>()
   const [failed, setFailed] = useState('')
+  const [tries, setTries] = useState(0)
   const [day, setDay] = useState(0)
   useEffect(() => {
     readPlans({ id }).then(
-      ([found]) => (found ? setPlan(found) : setFailed('This plan isn’t online any more.')),
+      ([found]) => setPlan(found ?? 'gone'),
       (status) => setFailed(problem(status, 'That didn’t load. Try again in a moment.')),
     )
-  }, [id])
+  }, [id, tries])
 
-  if (!plan)
+  if (plan === 'gone')
     return (
       <main className="settings join gone">
-        <h1>{failed ? 'Nothing to see here' : 'Opening the plan'}</h1>
-        <p className="prose" role="status">
-          {failed}
-        </p>
-        {failed && (
-          <a className="button ink" href={user ? '#trips' : '#'}>
-            {user ? 'Your trips' : 'Look around'}
-          </a>
-        )}
+        <h1>This plan isn’t online any more</h1>
+        <p className="prose">Whoever made it has taken it offline.</p>
+        <a className="button ink" href="#discover">
+          Find other plans
+        </a>
       </main>
     )
+  if (failed)
+    return (
+      <main className="settings join gone">
+        <h1>This plan didn’t open</h1>
+        <p className="error" role="alert">
+          {failed}
+        </p>
+        <button className="quiet" onClick={() => (setFailed(''), setTries(tries + 1))}>
+          Try again
+        </button>
+      </main>
+    )
+  if (!plan) return <Waiting isNetwork />
   const city = cityOf(plan.city)
   if (isUsing && !user) return <Login city={city} back={`#published/${id}`} />
   if (isUsing) return <UsePlan plan={plan} />

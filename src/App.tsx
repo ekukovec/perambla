@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
-import { activeTrips, changePart, currentPart, currentTrip, isMine, openCity, openTrip, startSyncing, useAccount } from './account.ts'
+import { activeTrips, changePart, currentPart, currentTrip, isMine, openCity, openTrip, startSyncing, titleOfTrip, useAccount } from './account.ts'
 import { cities, cityOf, cityWith, placeOf } from './cities/index.ts'
 import { cityNow } from './dates.ts'
 import { Discover, Home } from './Home.tsx'
@@ -11,8 +11,9 @@ import { datesOf, type Part, type Trip } from './trips.ts'
 import { CityPlans, Review } from './Plans.tsx'
 import { NewTrip } from './NewTrip.tsx'
 import { Following, TravellerPage } from './Traveller.tsx'
-import { Tabs, type Tab } from './Tabs.tsx'
+import { TripRail, Tabs, type Tab } from './Tabs.tsx'
 import { Trips } from './Trips.tsx'
+import { Waiting } from './Waiting.tsx'
 import { hop, nearbyGuides, partNow } from './way.ts'
 
 // Loaded on demand, because it brings the whole street map with it
@@ -40,7 +41,8 @@ startSyncing()
 export default function App() {
   const account = useAccount()
   const { user, trips } = account
-  const [view, setView] = useState(location.hash)
+  // And the one before it, for Log in's back link
+  const [[view, from], setView] = useState([location.hash, ''])
   const { date } = cityNow()
   const [during] = activeTrips(trips).flatMap((trip) => {
     const part = partNow(trip)
@@ -57,8 +59,8 @@ export default function App() {
   }, [isLooking, trip.id])
 
   useEffect(() => {
-    const onHashChange = () => {
-      setView(location.hash)
+    const onHashChange = (event: HashChangeEvent) => {
+      setView([location.hash, new URL(event.oldURL).hash])
       window.scrollTo(0, 0)
     }
     addEventListener('hashchange', onHashChange)
@@ -93,13 +95,6 @@ export default function App() {
     else if (back) location.replace(back)
   }, [user, wanted, page, trip, here, city.id])
 
-  // A guide's page doesn't change which city is open, so Log in remembers it to go back to
-  useEffect(() => {
-    if (page === '#city' && isCity) sessionStorage.setItem('guide', asked)
-    else if (page !== '#login') sessionStorage.removeItem('guide')
-  }, [page, isCity, asked])
-  const lastGuide = sessionStorage.getItem('guide')
-
   const guide = cities.find(({ id }) => id === (isCity ? asked : city.id))
 
   // Each city has its own colour
@@ -108,30 +103,49 @@ export default function App() {
   const onScreen = isToday && during ? during.part.city : page === '#city' && isCity ? asked : city.id
   useEffect(() => void (document.documentElement.dataset.city = onScreen), [onScreen])
 
-  const inTab = (tab: Tab, screen: ReactNode, isInside = false) => (
-    <>
-      <Tabs tab={tab} user={user} isInside={isInside} />
-      <Suspense fallback={<p className="note">One moment</p>}>{screen}</Suspense>
-    </>
-  )
+  // A task takes the whole screen on a phone. On a computer, a trip's own pages keep its rows beside them
+  const inTab = (tab: Tab, screen: ReactNode, kind?: 'task' | 'rail', waiting = <Waiting />) => {
+    const shown = <Suspense fallback={waiting}>{screen}</Suspense>
+    return (
+      <>
+        <Tabs tab={tab} user={user} isTask={kind === 'task'} />
+        {kind === 'rail' ? (
+          <div className="with-rail">
+            <TripRail trip={trip} part={here.id} view={view} today={date} />
+            {shown}
+          </div>
+        ) : (
+          shown
+        )}
+      </>
+    )
+  }
 
   if (page === '#join' && /^[0-9a-f]{32}$/.test(part) && (!user || user.travel))
     return <Join key={part} invite={part} user={user} trips={trips} />
   // Anyone can read a published plan. Using it takes an account
   if (['#published', '#use'].includes(page) && (/^[0-9a-f-]{36}$/.test(part) || part === 'gone') && (!user || user.travel))
-    return inTab('Discover', <PublishedPlan key={part} id={part} user={user} isUsing={page === '#use'} />, true)
+    return inTab('Discover', <PublishedPlan key={part} id={part} user={user} isUsing={page === '#use'} />)
   if (['#traveller', '#follow'].includes(page) && /^[\w-]{1,60}$/.test(part) && (!user || user.travel))
-    return inTab('Discover', <TravellerPage key={part} id={part} user={user} isFollowing={page === '#follow'} />, true)
-  if (!user && (wanted || NEEDS_LOGIN.includes(page))) return <Login city={page === '#login' && lastGuide ? cityOf(lastGuide) : city} place={wanted} />
+    return inTab('Discover', <TravellerPage key={part} id={part} user={user} isFollowing={page === '#follow'} />)
+  if (!user && (wanted || NEEDS_LOGIN.includes(page))) {
+    // Back to the town, guide or Discover they came from. A guide's page doesn't change which city is open
+    const [fromPage, fromPart = ''] = from.split('/')
+    const isGuide = ['#city', '#places'].includes(fromPage) && cityOf(fromPart).id === fromPart.toLowerCase()
+    const tab = wanted ? 'Discover' : ['#login', '#profile', '#name', '#travel', '#account', '#following', '#review'].includes(page) ? 'Profile' : 'Trips'
+    return inTab(tab, <Login city={isGuide ? cityOf(fromPart.toLowerCase()) : city} place={wanted} back={wanted ? undefined : from} />, 'task')
+  }
   // Asked once, right after registering
   if (user && !user.travel) return <TravelForm user={user} isFirst />
 
-  if (isToday) return inTab('Home', <Today key={(during?.part ?? here).id} {...(during ?? { trip, part: here })} />, page === '#today')
-  if (page === '#trip') return inTab('Trips', <Overview key={trip.id} trip={trip} />, true)
-  if (page === '#plan') return <Suspense fallback={<p className="note">Planning your days</p>}>{planOf(trip, here, Number(part))}</Suspense>
-  if (page === '#stay') return inTab('Trips', <Stay key={here.id} trip={trip} part={here} />, true)
-  if (page === '#publish' && isMine(trip)) return inTab('Trips', <Publish key={here.id} trip={trip} part={here} />, true)
-  if (page === '#way' && trip.parts[0] !== here) return inTab('Trips', <WayForm key={here.id} trip={trip} part={here} />, true)
+  if (isToday) return inTab('Home', <Today key={(during?.part ?? here).id} {...(during ?? { trip, part: here })} />)
+  if (page === '#trip') return inTab('Trips', <Overview key={trip.id} trip={trip} />, undefined, <Waiting back={['#trips', 'Trips']} title={titleOfTrip(trip)} isTrip />)
+  if (page === '#plan') return inTab('Trips', planOf(trip, here, Number(part)))
+  if (page === '#stay') return inTab('Trips', <Stay key={here.id} trip={trip} part={here} />, 'rail')
+  if (page === '#publish' && isMine(trip)) return inTab('Trips', <Publish key={here.id} trip={trip} part={here} />, 'rail')
+  // The way into a city: with the first one open, that's the way on to the second
+  const into = here === trip.parts[0] ? trip.parts[1] : here
+  if (page === '#way' && into) return inTab('Trips', <WayForm key={into.id} trip={trip} part={into} />, 'rail')
   if (isUnknown)
     return inTab(
       'Discover',
@@ -141,33 +155,32 @@ export default function App() {
           Back to Discover
         </a>
       </main>,
-      true,
     )
   // Looking at a guide belongs with Discover. The places of a real trip belong with that trip
-  if (page === '#places') return inTab(trip.updated > 0 ? 'Trips' : 'Discover', <Places key={here.id} trip={trip} part={here} isVisitor={!user} />, true)
-  if (page === '#add' && part) return inTab('Trips', <AddStop key={here.id} trip={trip} part={here} startDay={Number(part) - 1 || 0} />, true)
-  if (page === '#add') return inTab('Trips', <AddPlace key={here.id} trip={trip} part={here} />, true)
-  if (user && page === '#notes') return inTab('Trips', <Notes key={trip.id} trip={trip} atLists={part === 'lists'} />, true)
-  if (user && page === '#bookings') return inTab('Trips', <Bookings key={trip.id} trip={trip} />, true)
-  if (user && page === '#booking') return inTab('Trips', <BookingPage key={trip.id + part} trip={trip} id={part} />, true)
-  if (user && page === '#costs') return inTab('Trips', <Costs key={trip.id} trip={trip} />, true)
-  if (user && page === '#cost') return inTab('Trips', <CostPage key={trip.id + part} trip={trip} id={part} />, true)
-  if (user && page === '#photos') return inTab('Trips', <Photos key={trip.id} trip={trip} />, true)
-  if (user && page === '#film') return inTab('Trips', <FilmPage key={trip.id} trip={trip} />, true)
-  if (user && page === '#photo') return inTab('Trips', <PhotoPage key={trip.id} trip={trip} id={part} />, true)
-  if (page === '#new') return inTab('Trips', <NewTrip key={part} user={user} start={isCity ? cityOf(asked) : undefined} />, true)
-  if (page === '#change') return inTab('Trips', <NewTrip key={trip.id + part} user={user} trip={trip} isAdding={part === 'add'} />, true)
+  if (page === '#places') return inTab(trip.updated > 0 ? 'Trips' : 'Discover', <Places key={here.id} trip={trip} part={here} isVisitor={!user} />, 'task')
+  if (page === '#add' && part) return inTab('Trips', <AddStop key={here.id} trip={trip} part={here} startDay={Number(part) - 1 || 0} />, 'task')
+  if (page === '#add') return inTab('Trips', <AddPlace key={here.id} trip={trip} part={here} />, 'task')
+  if (user && page === '#notes') return inTab('Trips', <Notes key={trip.id} trip={trip} atLists={part === 'lists'} />, 'rail')
+  if (user && page === '#bookings') return inTab('Trips', <Bookings key={trip.id} trip={trip} />, 'rail')
+  if (user && page === '#booking') return inTab('Trips', <BookingPage key={trip.id + part} trip={trip} id={part} />, 'rail')
+  if (user && page === '#costs') return inTab('Trips', <Costs key={trip.id} trip={trip} />, 'rail')
+  if (user && page === '#cost') return inTab('Trips', <CostPage key={trip.id + part} trip={trip} id={part} />, 'rail')
+  if (user && page === '#photos') return inTab('Trips', <Photos key={trip.id} trip={trip} />)
+  if (user && page === '#film') return inTab('Trips', <FilmPage key={trip.id} trip={trip} />, 'task')
+  if (user && page === '#photo') return inTab('Trips', <PhotoPage key={trip.id} trip={trip} id={part} />)
+  if (page === '#new') return inTab('Trips', <NewTrip key={part} user={user} start={isCity ? cityOf(asked) : undefined} />, 'task')
+  if (page === '#change') return inTab('Trips', <NewTrip key={trip.id + part} user={user} trip={trip} isAdding={part === 'add'} />, 'task')
   if (page === '#discover') return inTab('Discover', <Discover />)
-  if (page === '#city') return inTab('Discover', <GuidePage city={guide ?? cities[0]} />, true)
+  if (page === '#city') return inTab('Discover', <GuidePage city={guide ?? cities[0]} />)
   if (user && ['#together', '#coming'].includes(page))
-    return inTab('Trips', <Together key={trip.id} user={user} trip={trip} isNew={page === '#coming'} />, true)
+    return inTab('Trips', <Together key={trip.id} user={user} trip={trip} isNew={page === '#coming'} />, 'rail')
   if (user && page === '#trips') return inTab('Trips', <Trips trips={activeTrips(trips)} today={date} />)
   if (user && page === '#profile') return inTab('Profile', <Profile user={user} trips={trips} />)
-  if (user?.isReviewer && page === '#review') return inTab('Profile', <Review />, true)
-  if (user && page === '#following') return inTab('Profile', <Following />, true)
-  if (user && page === '#name') return inTab('Profile', <NameForm user={user} />, true)
-  if (user && page === '#travel') return inTab('Profile', <TravelForm user={user} />, true)
-  if (user && page === '#account') return inTab('Profile', <AccountForm user={user} providers={account.providers} />, true)
+  if (user?.isReviewer && page === '#review') return inTab('Profile', <Review />)
+  if (user && page === '#following') return inTab('Profile', <Following />)
+  if (user && page === '#name') return inTab('Profile', <NameForm user={user} />)
+  if (user && page === '#travel') return inTab('Profile', <TravelForm user={user} />)
+  if (user && page === '#account') return inTab('Profile', <AccountForm user={user} providers={account.providers} />)
   const next = activeTrips(trips).find((trip) => datesOf(trip).end >= date)
   return inTab('Home', <Home next={next} today={date} user={user} />)
 }

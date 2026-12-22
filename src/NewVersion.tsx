@@ -1,6 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useAccount } from './account.ts'
 
-/** The offline copy keeps an open page on the old version (src/sw.js). This offers the new one as soon as it's there. */
+/** Changes that don't go through for this long, with a connection, get a word */
+const UNSENT = 5 * 60_000
+
+const onConnection = (listener: () => void) => {
+  addEventListener('online', listener)
+  addEventListener('offline', listener)
+  return () => {
+    removeEventListener('online', listener)
+    removeEventListener('offline', listener)
+  }
+}
+
+/**
+ * The one line at the very top. The offline copy keeps an open page on the old version (src/sw.js), so it offers the new
+ * one as soon as it's there. Otherwise it says when changes stay on this device for now.
+ */
 export default function NewVersion() {
   const [registration, setRegistration] = useState<ServiceWorkerRegistration>()
   useEffect(() => {
@@ -26,13 +42,40 @@ export default function NewVersion() {
     return () => stop.abort()
   }, [])
 
-  if (!registration) return null
+  const isOnline = useSyncExternalStore(onConnection, () => navigator.onLine)
+  const { unsent } = useAccount()
+  // Which failing stretch has lasted long enough
+  const [late, setLate] = useState<number>()
+  useEffect(() => {
+    if (unsent === undefined) return
+    const timer = setTimeout(() => setLate(unsent), unsent + UNSENT - Date.now())
+    return () => clearTimeout(timer)
+  }, [unsent])
+  const isLate = unsent !== undefined && late === unsent
+
+  // Pages that fill the window leave room for it, also when it wraps
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const observer = new ResizeObserver(([{ contentRect }]) => document.documentElement.style.setProperty('--strip', `${contentRect.height}px`))
+    observer.observe(box.current!)
+    return () => observer.disconnect()
+  }, [])
+
+  // A new version can't arrive offline, so only one of these is ever there
   return (
-    <p className="new-version" role="status">
-      A new version of Perambla is ready.
-      <button className="quiet" onClick={() => (registration.waiting ? registration.waiting.postMessage('update') : location.reload())}>
-        Reload
-      </button>
-    </p>
+    <div role="status" ref={box}>
+      {registration ? (
+        <p className="new-version">
+          A new version of Perambla is ready.
+          <button className="quiet" onClick={() => (registration.waiting ? registration.waiting.postMessage('update') : location.reload())}>
+            Reload
+          </button>
+        </p>
+      ) : !isOnline ? (
+        <p className="new-version">You’re offline. Changes are saved on this device.</p>
+      ) : (
+        isLate && <p className="new-version">Your changes aren’t sent yet. They’re safe on this device.</p>
+      )}
+    </div>
   )
 }

@@ -46,9 +46,13 @@
   --secondary: #5c6466;
   --hairline: #dde1e1;
   --placeholder: #ecefef;
+  /* Errors and unsaved trips: the one red that means "this needs you", apart from Ljubljana's */
+  --warning: #b42318;
   --margin: 20px;
   --gutter: 12px;
   --top: 56px;
+  /* The line at the very top, while it shows (NewVersion.tsx) */
+  --strip: 0px;
   --sans: 'Schibsted Grotesk Variable', sans-serif;
   --serif: 'Newsreader Variable', serif;
 }

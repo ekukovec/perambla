@@ -271,7 +271,7 @@ h1 {
 }
 
 .places {
-  min-height: calc(100svh - 65px);
+  min-height: calc(100svh - var(--strip) - 65px);
 }
 
 .places .list {
@@ -1327,7 +1327,7 @@ h1 {
 .error {
   min-height: 16px;
   padding: 4px 0 12px;
-  color: #a03a2c;
+  color: var(--warning);
   font-size: 14px;
 }
 
@@ -1363,9 +1363,15 @@ h1 {
   flex-wrap: wrap;
   align-items: center;
   column-gap: 16px;
-  padding: 0 var(--margin);
+  min-height: 44px;
+  padding: 10px var(--margin);
   border-bottom: 1px solid var(--hairline);
   font-size: 14px;
+}
+
+/* A 44px target, without making the line taller */
+.new-version button {
+  margin-block: -10px;
 }
 
 /* Tabs: at the bottom on phones, at the top on computers */
@@ -1397,12 +1403,113 @@ h1 {
 }
 
 .tabs .name,
-.tabs.inside {
+.tabs.task {
   display: none;
 }
 
-.tabs:not(.inside) ~ main {
+.tabs:not(.task) ~ main,
+.tabs:not(.task) ~ .with-rail > main {
   padding-bottom: calc(80px + env(safe-area-inset-bottom));
+}
+
+/* Hidden until a keyboard reaches it, then over the page, so nothing moves */
+.skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.skip:focus {
+  position: fixed;
+  z-index: 5;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--ink);
+  background: #fff;
+  font-weight: 500;
+}
+
+/* The rail of a trip only fits on a computer */
+.with-rail {
+  display: contents;
+}
+
+.trip-rail {
+  display: none;
+}
+
+.town {
+  color: var(--accent);
+}
+
+/* While a page loads */
+
+/* Along the top edge on a phone, on the top bar's hairline on a computer */
+.waiting .line {
+  position: fixed;
+  z-index: 3;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--ink);
+  transform-origin: left;
+  animation: loading 8s cubic-bezier(0.1, 0.6, 0.3, 1) forwards;
+}
+
+@keyframes loading {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiting .line {
+    animation: none;
+  }
+}
+
+.waiting .drawing,
+.waiting .map,
+.waiting .dates,
+.bars span {
+  background: var(--placeholder);
+}
+
+.waiting .dates {
+  display: block;
+  width: 50%;
+  height: 15px;
+  margin-top: 8px;
+}
+
+.bars {
+  padding: 0;
+  list-style: none;
+}
+
+.bars li {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.bars span {
+  display: block;
+  width: 60%;
+  height: 17px;
+}
+
+.bars span + span {
+  width: 35%;
+  height: 13px;
+  margin-top: 8px;
 }
 
 /* Home, trips and discover */
@@ -2199,7 +2306,7 @@ h1 {
     display: grid;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: 1fr auto auto;
-    min-height: 100svh;
+    min-height: calc(100svh - var(--top) - var(--strip));
   }
 
   .hero {
@@ -2210,8 +2317,8 @@ h1 {
     grid-column: 1;
     grid-row: 1 / -1;
     position: sticky;
-    top: 0;
-    height: 100svh;
+    top: var(--top);
+    height: calc(100svh - var(--top) - var(--strip));
     min-height: 0;
   }
 
@@ -2270,7 +2377,7 @@ h1 {
     inset: auto;
     top: var(--top);
     display: block;
-    height: calc(100svh - var(--top) - 65px);
+    height: calc(100svh - var(--top) - var(--strip) - 65px);
     border-left: 1px solid var(--hairline);
   }
 
@@ -2290,10 +2397,11 @@ h1 {
     align-items: start;
   }
 
+  /* Under the top bar, and the strip above it while it shows */
   .map {
     position: sticky;
-    top: 0;
-    height: 100svh;
+    top: var(--top);
+    height: calc(100svh - var(--top) - var(--strip));
     border-right: 1px solid var(--hairline);
     border-bottom: 0;
   }
@@ -2328,7 +2436,7 @@ h1 {
 
   .today.plan .map {
     grid-area: 1 / 1 / -1 / 1;
-    height: 100svh;
+    height: calc(100svh - var(--top) - var(--strip));
     border-top: 0;
   }
 
@@ -2346,8 +2454,13 @@ h1 {
     display: block;
     position: sticky;
     top: 0;
-    height: 100svh;
+    height: calc(100svh - var(--strip));
     object-position: 32% 70%;
+  }
+
+  .tabs ~ .login > img {
+    top: var(--top);
+    height: calc(100svh - var(--top) - var(--strip));
   }
 
   .login .form {
@@ -2370,12 +2483,12 @@ h1 {
   }
 
   .tabs,
-  .tabs.inside {
+  .tabs.task {
     position: sticky;
     inset: 0 auto auto;
     display: flex;
     align-items: center;
-    gap: 28px;
+    gap: 24px;
     height: var(--top);
     padding: 0 var(--margin);
     border-top: 0;
@@ -2386,7 +2499,10 @@ h1 {
     flex: none;
     margin: 0;
     border-top: 0;
+    min-width: 44px;
     border-bottom: 2px solid transparent;
+    font-size: 15px;
+    font-weight: 500;
     line-height: 54px;
   }
 
@@ -2396,8 +2512,29 @@ h1 {
     gap: 10px;
     margin-right: auto;
     color: var(--ink);
-    font-size: 19px;
-    font-weight: 500;
+    font-size: 22px;
+    letter-spacing: -0.44px;
+  }
+
+  .waiting .line {
+    display: none;
+  }
+
+  /* Written apart from .waiting .line: in one list with it, the minifier drops this selector */
+  .tabs:has(~ .waiting.shown, ~ * > .waiting.shown)::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: var(--ink);
+    transform-origin: left;
+    animation: loading 8s cubic-bezier(0.1, 0.6, 0.3, 1) forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tabs:has(~ .waiting.shown, ~ * > .waiting.shown)::after {
+      animation: none;
+    }
   }
 
   .tabs .name img {
@@ -2406,8 +2543,14 @@ h1 {
     background: none;
   }
 
-  .tabs:not(.inside) ~ main {
+  .tabs:not(.task) ~ main,
+  .tabs:not(.task) ~ .with-rail > main {
     padding-bottom: 64px;
+  }
+
+  /* The map fills the window, so a short day doesn't scroll */
+  .tabs ~ main.plan {
+    padding-bottom: 0;
   }
 
   .home {
@@ -2498,7 +2641,7 @@ h1 {
   .new-trip {
     display: grid;
     grid-template-columns: 3fr 2fr;
-    min-height: calc(100svh - var(--top));
+    min-height: calc(100svh - var(--top) - var(--strip));
   }
 
   .new-trip .form {
@@ -2510,7 +2653,7 @@ h1 {
     position: sticky;
     top: var(--top);
     display: block;
-    height: calc(100svh - var(--top));
+    height: calc(100svh - var(--top) - var(--strip));
     background: var(--tint);
   }
 
@@ -2556,7 +2699,7 @@ h1 {
   .overview .map {
     top: var(--top);
     display: block;
-    height: calc(100svh - var(--top));
+    height: calc(100svh - var(--top) - var(--strip));
     border-right: 0;
     border-left: 1px solid var(--hairline);
   }
@@ -3102,7 +3245,7 @@ h1 {
   .story .map {
     grid-area: 1 / 2 / -1 / 2;
     top: var(--top);
-    height: calc(100svh - var(--top));
+    height: calc(100svh - var(--top) - var(--strip));
     border-top: 0;
     border-right: 0;
     border-left: 1px solid var(--hairline);
@@ -3286,4 +3429,79 @@ h1 {
 
 .pace [role='status'] {
   flex-basis: 100%;
+}
+
+/* A trip's own pages on a computer: the rail in columns 1–3, the page in 4–10 */
+@media (min-width: 1100px) {
+  .with-rail {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 24px;
+    align-items: start;
+    padding-inline: var(--margin);
+  }
+
+  .with-rail > main {
+    grid-column: 4 / span 7;
+    padding-inline: 0;
+    padding-top: 20px;
+  }
+
+  /* The rail leads back to the trip */
+  .with-rail > main > .back[href='#trip'] {
+    display: none;
+  }
+
+  .trip-rail {
+    position: sticky;
+    top: var(--top);
+    grid-column: 1 / span 3;
+    display: block;
+    min-height: calc(100svh - var(--top) - var(--strip));
+    padding: 32px 24px 48px 0;
+    border-right: 1px solid var(--hairline);
+  }
+
+  .trip-rail .title {
+    margin-top: 4px;
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 24px;
+    letter-spacing: -0.28px;
+    overflow-wrap: break-word;
+  }
+
+  .trip-rail .note {
+    font-size: 14px;
+  }
+
+  .trip-rail ul {
+    margin-top: 16px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .trip-rail li a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--secondary);
+    text-decoration: none;
+  }
+
+  .trip-rail li a:hover,
+  .trip-rail [aria-current] {
+    color: var(--ink);
+  }
+
+  .trip-rail [aria-current] {
+    font-weight: 500;
+  }
+}
+
+/* The desktop grid's full margins */
+@media (min-width: 1280px) {
+  :root {
+    --margin: 80px;
+  }
 }
