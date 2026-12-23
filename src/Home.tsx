@@ -1,10 +1,15 @@
+import { useState } from 'react'
 import { describeGroup, openPart, openTrip, titleOfTrip, type User } from './account.ts'
-import { CityPhoto } from './CityPhoto.tsx'
 import { Drafts } from './Drafts.tsx'
 import { cities, cityOf } from './cities/index.ts'
 import { countDays, formatRange, hasDates } from './dates.ts'
+import { regionOf } from './getaways.ts'
+import { Getaways } from './Getaways.tsx'
 import { CityField } from './NewTrip.tsx'
+import type { City } from './places.ts'
 import { FollowedPlans, NewPlans } from './Plans.tsx'
+import { Search } from './Search.tsx'
+import { TripList } from './Trips.tsx'
 import { datesOf, type Trip } from './trips.ts'
 
 function countDown(trip: Trip, today: string) {
@@ -34,68 +39,104 @@ function toDo({ parts, people, group }: Trip) {
     .slice(0, 2)
 }
 
-type Props = { next?: Trip; drafts: Trip[]; today: string; user: User | null }
+type Props = { next?: Trip; drafts: Trip[]; today: string; user: User | null; todayIn?: string; isFromToday?: boolean }
 
-/** Unsaved trips, the next trip or the start of a first one, and below that what others planned. */
-export function Home({ next, drafts, today, user }: Props) {
+/** The search, your next and unsaved trips, ideas for a trip a day away, then the guides and what others planned. */
+export function Home({ next, drafts, today, user, todayIn, isFromToday }: Props) {
   const plans = user ? <FollowedPlans /> : <NewPlans />
-  if (!next)
-    return (
-      <main className="home">
-        <section className="first">
-          <Drafts trips={drafts} />
-          <h1>Where to first?</h1>
-          <CityField onChoose={(city) => (location.hash = `#new/${city.id}`)} />
-          <a className="button ink" href="#new">
-            Start planning
-          </a>
-        </section>
-        <aside>
-          <Guides />
-          {plans}
-        </aside>
-      </main>
-    )
-  const city = cityOf(next.parts[0].city)
-  const group = describeGroup(next)
-  const tasks = toDo(next)
-  const open = () => openTrip(next.id)
+  // A getaway whose dates are taken: the search, with that town, open on When
+  const [picked, setPicked] = useState<{ city: City; n: number }>()
+  const tasks = next ? toDo(next) : []
   return (
-    <main className="home" data-city={city.id}>
-      <section className="next-trip">
-        <Drafts trips={drafts} />
-        <a href="#trip" onClick={open}>
-          <CityPhoto city={city} />
-          <h1>{titleOfTrip(next)}</h1>
-          <p className="note">
-            {countDown(next, today)}
-            {group && `, ${group.replace('With', 'with')}`}
-          </p>
+    <main className="home" data-city={next?.parts[0].city}>
+      {isFromToday && (
+        <a className="quiet back" href="#today">
+          Back to today
         </a>
-        {tasks.length > 0 && (
-          <ul className="to-do">
-            {tasks.map(({ text, href, part }) => (
-              <li key={text}>
-                <a
-                  className="quiet"
-                  href={href}
-                  onClick={() => {
-                    open()
-                    if (part) openPart(part)
-                  }}
-                >
-                  {text}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <aside>
-        {plans}
-        <Guides />
-      </aside>
+      )}
+      <Search key={picked?.n} start={picked?.city} opens={picked ? 'when' : isFromToday ? 'where' : undefined} />
+      {(next || drafts.length > 0) && (
+        <section className="your-trips" aria-labelledby="your-trips">
+          <header>
+            <h2 id="your-trips">Your trips</h2>
+            {user && (
+              <a className="quiet" href="#trips">
+                All trips
+              </a>
+            )}
+          </header>
+          {next && <TripList trips={[next]} describe={(trip) => formatRange(datesOf(trip))} note={(trip) => [countDown(trip, today), describeGroup(trip)?.replace('With', 'with')].filter(Boolean).join(', ')} />}
+          {next && tasks.length > 0 && (
+            <ul className="to-do" aria-label={`Still to do for ${titleOfTrip(next)}`}>
+              {tasks.map(({ text, href, part }) => (
+                <li key={text}>
+                  <a
+                    className="quiet"
+                    href={href}
+                    onClick={() => {
+                      openTrip(next.id)
+                      if (part) openPart(part)
+                    }}
+                  >
+                    {text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Drafts trips={drafts} />
+        </section>
+      )}
+      <Getaways
+        today={today}
+        todayIn={todayIn}
+        onChangeDates={(city) => {
+          setPicked({ city, n: (picked?.n ?? 0) + 1 })
+          scrollTo(0, 0)
+        }}
+      />
+      <HomeGuides />
+      {plans}
     </main>
+  )
+}
+
+const count = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`
+
+/** The guides with a photo each, and the coast's three towns as a list */
+function HomeGuides() {
+  const coast = cities.filter(({ id }) => regionOf(id) === 'coast')
+  return (
+    <section className="home-guides" aria-labelledby="guides">
+      <h2 id="guides">Perambla guides</h2>
+      <ul className="photos">
+        {cities
+          .filter((city) => !coast.includes(city))
+          .map(({ id, name, country, photo }) => (
+            <li key={id} data-city={id}>
+              <a href={`#city/${id}`}>
+                {/* The link is named by the town, so the photo is only to look at */}
+                <img src={`/photos/${photo.file}`} alt="" />
+                <h3>{name}</h3>
+                <p>{country}</p>
+              </a>
+            </li>
+          ))}
+      </ul>
+      <div className="coast">
+        <h3>The Slovenian coast</h3>
+        <ul>
+          {coast.map(({ id, name, places }) => (
+            <li key={id} data-city={id}>
+              <a href={`#city/${id}`}>
+                <b>{name}</b>
+                <span>{count(places.length, 'place', 'places')}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   )
 }
 

@@ -254,7 +254,7 @@ test('a day out plans only the places of its town, from where the bus stops, and
   assert.deepEqual(waiting(trip(moved), moved), added.kept.slice(4))
   assert.deepEqual(waiting(trip(added), added), [])
   // On a day they arrive, there's no room for a day out
-  assert.deepEqual(freeDays(trip(moved), moved, 'izola'), { free: [1, 2, 3], why: 'You arrive on Monday 5.' })
+  assert.deepEqual(freeDays(trip(moved), moved, 'izola'), { free: [1, 2, 3], why: 'You arrive on Monday 5.', short: { 0: 'you arrive' } })
 })
 
 test('a place can only move to a day that still has time for it', () => {

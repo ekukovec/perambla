@@ -198,7 +198,11 @@ export default function App() {
   if (user && page === '#travel') return inTab('Profile', <TravelForm user={user} />)
   if (user && page === '#account') return inTab('Profile', <AccountForm user={user} providers={account.providers} />)
   const next = saved.find((trip) => datesOf(trip).end >= date)
-  return inTab('Home', <Home next={next} drafts={activeTrips(trips).filter((trip) => trip.unsaved)} today={date} user={user} />)
+  // Where the getaways are from: a trip today, unsaved ones too
+  const todayIn = activeTrips(trips).map(partNow).find(Boolean)?.city
+  // "Plan another trip" on Today comes here (#search)
+  const home = <Home next={next} drafts={activeTrips(trips).filter((trip) => trip.unsaved)} today={date} user={user} todayIn={todayIn} isFromToday={page === '#search'} />
+  return inTab('Home', home)
 }
 
 const planOf = (trip: Trip, part: Part, day: number) => <Plan key={`${part.id} ${day}`} trip={trip} part={part} startDay={Math.max(0, (day || 1) - 1)} />

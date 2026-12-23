@@ -11,6 +11,7 @@ import {
   stepBack,
   suggest,
 } from './live.ts'
+import { DayOuts } from './Getaways.tsx'
 import { Map } from './Map.tsx'
 import { mapOf, pointOf, roughMinutes, toPoint } from './maps.ts'
 import { HOTEL, describeLeg, legBetween, schedule } from './plan.ts'
@@ -197,7 +198,7 @@ export default function Today({ trip, part }: { trip: Trip; part: Part }) {
           </>
         ) : (
           <>
-            <h1>{ids.length ? 'That’s all for today' : 'Nothing planned today'}</h1>
+            <h1 className="off">{ids.length ? 'That’s all for today' : 'Nothing planned today'}</h1>
             {back && (
               <p>
                 {goBack(back)} {describeStreets(back)}
@@ -307,6 +308,7 @@ export default function Today({ trip, part }: { trip: Trip; part: Part }) {
             </ol>
           </section>
         )}
+        <DayOuts trip={trip} part={part} today={date} />
         <footer className="plan-foot">
           <a className="quiet" href="#plan">
             See the whole plan

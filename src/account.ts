@@ -101,6 +101,18 @@ function set(changes: Partial<Account>) {
   for (const listener of listeners) listener()
 }
 
+const onConnection = (listener: () => void) => {
+  addEventListener('online', listener)
+  addEventListener('offline', listener)
+  return () => {
+    removeEventListener('online', listener)
+    removeEventListener('offline', listener)
+  }
+}
+
+/** Whether there's a connection now, from the browser. Not the service worker: that may never be ready */
+export const useIsOnline = () => useSyncExternalStore(onConnection, () => navigator.onLine)
+
 export const useAccount = () =>
   useSyncExternalStore(
     (listener) => {

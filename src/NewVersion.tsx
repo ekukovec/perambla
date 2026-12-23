@@ -1,17 +1,8 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { useAccount } from './account.ts'
+import { useEffect, useRef, useState } from 'react'
+import { useAccount, useIsOnline } from './account.ts'
 
 /** Changes that don't go through for this long, with a connection, get a word */
 const UNSENT = 5 * 60_000
-
-const onConnection = (listener: () => void) => {
-  addEventListener('online', listener)
-  addEventListener('offline', listener)
-  return () => {
-    removeEventListener('online', listener)
-    removeEventListener('offline', listener)
-  }
-}
 
 /**
  * The one line at the very top. The offline copy keeps an open page on the old version (src/sw.js), so it offers the new
@@ -42,7 +33,7 @@ export default function NewVersion() {
     return () => stop.abort()
   }, [])
 
-  const isOnline = useSyncExternalStore(onConnection, () => navigator.onLine)
+  const isOnline = useIsOnline()
   const { unsent } = useAccount()
   // Which failing stretch has lasted long enough
   const [late, setLate] = useState<number>()

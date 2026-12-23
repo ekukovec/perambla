@@ -24,10 +24,10 @@ export function Trips({ trips, today }: { trips: Trip[]; today: string }) {
   )
 }
 
-type ListProps = { trips: Trip[]; describe: (trip: Trip) => string; all?: Trip[] }
+type ListProps = { trips: Trip[]; describe: (trip: Trip) => string; all?: Trip[]; /** Under it, in slate. Who's coming, without */ note?: (trip: Trip) => string }
 
 /** With `all`, a trip that shares days with another says so. Since there's one trip per date, that's an old one. */
-const TripList = ({ trips, describe, all = [] }: ListProps) => (
+export const TripList = ({ trips, describe, all = [], note }: ListProps) => (
   <ul>
     {trips.map((trip) => {
       const [other] = overlapping(all, datesOf(trip), trip.id)
@@ -38,7 +38,7 @@ const TripList = ({ trips, describe, all = [] }: ListProps) => (
             <span>
               <b>{titleOfTrip(trip)}</b>
               {describe(trip)}
-              {describeGroup(trip) && <small>{describeGroup(trip)}</small>}
+              {(note ?? describeGroup)(trip) && <small>{(note ?? describeGroup)(trip)}</small>}
             </span>
           </a>
           {other && (

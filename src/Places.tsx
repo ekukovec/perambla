@@ -8,9 +8,9 @@ import { describeSeason, isInSeason, kinds, type City, type Guide, type Kind, ty
 import { findPictures, guessVisit, suggestPlaces, type Picture, type Suggestion } from './suggestions.ts'
 import { Checked } from './StopSheet.tsx'
 import { simple } from './towns.ts'
-import { styleOf, travel } from './travel.ts'
 import { MAX_KEPT, type Part, type Point, type Trip } from './trips.ts'
-import { addDayOut, daysOut, freeDays, hop, nearbyGuides, takeOutDay, waiting } from './way.ts'
+import { daysOut, hop, nearbyGuides, waiting } from './way.ts'
+import { DayOutAction } from './Getaways.tsx'
 
 type Props = { trip: Trip; part: Part; isVisitor: boolean }
 type Filter = Kind | 'All'
@@ -200,25 +200,7 @@ type DaysOutProps = { trip: Trip; part: Part; isOffered: boolean }
 /** The towns nearby: a day out in one of them on a real trip, or else a link to its guide */
 function DaysOut({ trip, part, isOffered }: DaysOutProps) {
   const city = guideOf(part.city)!
-  const [picking, setPicking] = useState<string>()
   const [status, setStatus] = useState('')
-  // The day button that was tapped is gone once it's added, so the row's own button takes the focus
-  const [focus, setFocus] = useState<{ id: string }>()
-  useEffect(() => document.getElementById(`out-${focus?.id}-button`)?.focus(), [focus])
-  const outs = daysOut(trip, part)
-  const { stops } = styleOf(trip, trip.group?.travel ?? travel)
-  const add = (id: string, day: number) => {
-    changePart(trip, part, addDayOut(part, { day, city: id }, stops))
-    setPicking(undefined)
-    setStatus(`${cityOf(id).name} added to ${dayName(part.dates, day)}.`)
-    setFocus({ id })
-  }
-  const takeOut = (id: string, day: number) => {
-    const name = dayName(part.dates, day)
-    if (!confirm(`Take the day out in ${cityOf(id).name} off ${name}? Its places go too.`)) return
-    changePart(trip, part, takeOutDay(part, id))
-    setStatus(`${name} is a day in ${city.name} again.`)
-  }
   return (
     <section className="nearby" aria-labelledby="between">
       <h2 id="between">Getting between the towns</h2>
@@ -235,41 +217,13 @@ function DaysOut({ trip, part, isOffered }: DaysOutProps) {
                 <span>{ride}</span>
               </li>
             )
-          const out = outs.find(({ city }) => city === town.id)
-          const { free, why } = freeDays(trip, part, town.id)
-          const isPicking = picking === town.id
           return (
             <li key={town.id}>
               <div>
                 <b>{town.name}</b>
                 <span>{ride}</span>
-                {out && <p className="out">Day out on {dayName(part.dates, out.day)}</p>}
               </div>
-              {(out || free.length > 0) && (
-                <button
-                  id={`out-${town.id}-button`}
-                  className="quiet"
-                  aria-label={out ? `Take out the day out in ${town.name}` : `Add a day out in ${town.name}`}
-                  {...(!out && free.length > 1 && { 'aria-expanded': isPicking })}
-                  onClick={() => (out ? takeOut(town.id, out.day) : free.length === 1 ? add(town.id, free[0]) : setPicking(isPicking ? undefined : town.id))}
-                >
-                  {out ? 'Take it out' : 'Add a day out'}
-                </button>
-              )}
-              {!out && !free.length && <p className="note">No free day in {city.name} for this.</p>}
-              {!out && isPicking && (
-                <>
-                  <p id={`out-${town.id}`}>Which day?</p>
-                  <div className="days" role="group" aria-labelledby={`out-${town.id}`} aria-describedby={why ? `out-${town.id}-why` : undefined}>
-                    {Array.from({ length: countDays(part.dates) }, (_, i) => (
-                      <button key={i} aria-label={dayName(part.dates, i)} disabled={!free.includes(i)} onClick={() => add(town.id, i)}>
-                        {dayName(part.dates, i, 'short')}
-                      </button>
-                    ))}
-                  </div>
-                  {why && <p id={`out-${town.id}-why`}>{why}</p>}
-                </>
-              )}
+              <DayOutAction trip={trip} part={part} town={town} onSaid={setStatus} />
             </li>
           )
         })}

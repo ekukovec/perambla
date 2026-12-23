@@ -984,8 +984,11 @@ h1 {
   border: 1px solid var(--hairline);
 }
 
-.days button:disabled {
-  color: #a9b0b1;
+/* A day that can't be chosen: still readable, the dashes say it isn't free. aria-disabled ones can still be reached by keyboard */
+.days button:disabled,
+.days button[aria-disabled='true'] {
+  border-style: dashed;
+  color: var(--secondary);
   cursor: default;
 }
 
@@ -1533,34 +1536,8 @@ h1 {
 }
 
 .trips,
-.discover,
-.home .first {
+.discover {
   padding: 24px var(--margin) 0;
-}
-
-.home .first h1 {
-  margin-bottom: 16px;
-}
-
-.home .first .button {
-  margin-top: 16px;
-}
-
-.next-trip > a {
-  display: block;
-  text-decoration: none;
-}
-
-.next-trip :is(img, .drawing) {
-  aspect-ratio: 5 / 4;
-}
-
-.next-trip h1 {
-  padding: 16px var(--margin) 0;
-}
-
-.next-trip .note {
-  padding: 0 var(--margin) 16px;
 }
 
 .to-do {
@@ -1578,11 +1555,6 @@ h1 {
   padding-top: 36px;
 }
 
-.home aside {
-  padding: 0 var(--margin);
-}
-
-.home .others,
 .discover .others {
   padding-inline: 0;
 }
@@ -2455,8 +2427,13 @@ h1 {
   }
 
   .today h1 {
-    font-size: clamp(40px, 5vw, 64px);
+    font-size: clamp(40px, 4vw, 56px);
     line-height: 1.05;
+  }
+
+  /* An off day isn't something to read from afar */
+  .today h1.off {
+    font-size: 44px;
   }
 
   .login {
@@ -2565,38 +2542,6 @@ h1 {
   /* The map fills the window, so a short day doesn't scroll */
   .tabs ~ main.plan {
     padding-bottom: 0;
-  }
-
-  .home {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    align-items: start;
-    padding-top: 32px;
-  }
-
-  .home .next-trip,
-  .home .first {
-    padding: 0 var(--margin);
-  }
-
-  .home aside {
-    min-height: 60svh;
-    margin-top: 24px;
-    padding-left: 32px;
-    border-left: 1px solid var(--hairline);
-  }
-
-  .home aside > :first-child {
-    padding-top: 0;
-  }
-
-  .next-trip :is(img, .drawing) {
-    aspect-ratio: 16 / 9;
-  }
-
-  .next-trip h1,
-  .next-trip .note {
-    padding-inline: 0;
   }
 
   .to-do {
@@ -3618,14 +3563,6 @@ h1 {
   display: none;
 }
 
-.next-trip > .drafts {
-  padding: 16px var(--margin) 8px;
-}
-
-.home .first .drafts {
-  margin-bottom: 24px;
-}
-
 /* One trip per date */
 
 .overlap {
@@ -3738,8 +3675,622 @@ h1 {
   .draft-actions {
     flex: none;
   }
+}
 
-  .next-trip > .drafts {
-    padding-inline: 0;
+/* Home: the search, your trips, ideas from where you are, the guides */
+
+.home {
+  padding: 24px var(--margin) 48px;
+}
+
+.home > section + section,
+.home > .others {
+  margin-top: 48px;
+}
+
+.home > .back {
+  display: inline-block;
+  margin-bottom: 8px;
+}
+
+.search-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 16px;
+}
+
+.search-row > .button {
+  grid-column: 1 / -1;
+  margin-top: 16px;
+}
+
+.search-field {
+  display: block;
+  min-height: 64px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ink);
+  text-align: left;
+}
+
+.search-field small {
+  display: block;
+  color: var(--secondary);
+  font-size: 13px;
+}
+
+.search-field span {
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.search-field[data-field='where'] {
+  grid-column: 1 / -1;
+}
+
+.search-field[data-field='who'] {
+  padding-left: 16px;
+  border-left: 1px solid var(--hairline);
+}
+
+.search-field[aria-expanded='true'] {
+  border-bottom-width: 2px;
+}
+
+.search > .small {
+  margin-top: 12px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+
+.search > .error:empty {
+  display: none;
+}
+
+.search .list-head {
+  padding: 16px 0 4px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+
+.search .city-field b {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.search .city-field small {
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+.search-panel {
+  padding: 16px 0 24px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.search-panel .summary {
+  margin: 12px 0 4px;
+  color: var(--secondary);
+}
+
+.search-panel > .quiet {
+  display: block;
+  justify-self: start;
+  min-height: 44px;
+  text-align: left;
+}
+
+/* The search is Perambla's own, so the chosen days are ink, not a town's colour */
+.search .month-days [aria-pressed='true'] {
+  background: #ecefef;
+  color: var(--ink);
+}
+
+.search .month-days .edge[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* As tall as When and Who beside it */
+.search-where .field {
+  padding-top: 10px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.search-where input {
+  height: 36px;
+  min-height: 0;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.search-panel .refused a,
+.getaways .refused a {
+  margin-right: 24px;
+}
+
+/* On a phone, a page of its own over the tabs */
+.search-page {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  overflow-y: auto;
+  padding: 0 var(--margin) calc(96px + env(safe-area-inset-bottom));
+  background: #fff;
+}
+
+.search-page .close {
+  min-height: 56px;
+}
+
+.search-page h2 {
+  margin-bottom: 8px;
+  font-size: 32px;
+  line-height: 36px;
+  letter-spacing: -0.96px;
+}
+
+.search-part > .search-field {
+  width: 100%;
+  padding-left: 0;
+  border-left: 0;
+  border-bottom-color: var(--hairline);
+}
+
+.search-start .button {
+  width: 100%;
+  margin: 0;
+}
+
+.search-part.open {
+  padding-bottom: 8px;
+}
+
+.search-part.open .search-panel {
+  border-bottom: 0;
+}
+
+.search-start {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 12px var(--margin) calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hairline);
+  background: #fff;
+}
+
+.search-start .error:empty {
+  display: none;
+}
+
+.your-trips > header,
+.getaways > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.your-trips > ul:not(.to-do) {
+  padding: 0;
+  list-style: none;
+}
+
+.your-trips > ul > li > a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--hairline);
+  text-decoration: none;
+}
+
+.your-trips > ul > li :is(img, .drawing) {
+  flex-shrink: 0;
+  width: 64px;
+  aspect-ratio: 1;
+}
+
+.your-trips > ul > li span {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.your-trips > ul > li b {
+  display: block;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.your-trips > ul > li small {
+  display: block;
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+.your-trips .to-do {
+  margin-bottom: 8px;
+}
+
+.getaways > header .quiet {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.getaways h2 {
+  font-size: 24px;
+  letter-spacing: -0.48px;
+}
+
+.getaways ul,
+.day-outs ul,
+.home-guides ul {
+  padding: 0;
+  list-style: none;
+}
+
+.getaways li > a {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--hairline);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.getaways li :is(img, .drawing),
+.day-outs li > :is(img, .drawing) {
+  flex-shrink: 0;
+  width: 72px;
+  aspect-ratio: 1;
+}
+
+.getaways li:first-child > a {
+  display: block;
+  border-top: 0;
+}
+
+.getaways li:first-child :is(img, .drawing) {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 12px;
+}
+
+.getaways h3,
+.day-outs h3 {
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.getaways li:first-child h3 {
+  font-size: 24px;
+  letter-spacing: -0.48px;
+}
+
+.getaways [data-city] h3,
+.day-outs [data-city] h3 {
+  color: var(--accent);
+}
+
+.getaways .prose,
+.day-outs .prose {
+  margin: 2px 0 6px;
+}
+
+.getaways .note,
+.day-outs .note,
+.where-now .note {
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+.getaways .kind {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.getaways > .note,
+.day-outs > .note {
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+}
+
+.getaways > .note[role='status']:empty,
+.day-outs > .note[role='status']:empty {
+  display: none;
+}
+
+.getaways .refused {
+  padding-bottom: 16px;
+}
+
+.where-now h2 {
+  font-size: 24px;
+  letter-spacing: -0.48px;
+}
+
+.regions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 16px 0 8px;
+}
+
+.regions .button {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 8px;
+}
+
+.where-now > .quiet {
+  min-height: 44px;
+}
+
+.home-guides h2 {
+  margin-bottom: 16px;
+}
+
+.home-guides .photos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 16px var(--gutter);
+}
+
+.home-guides .photos a {
+  display: block;
+  text-decoration: none;
+}
+
+.home-guides .photos li:first-child {
+  grid-column: 1 / -1;
+}
+
+.home-guides .photos img {
+  aspect-ratio: 4 / 5;
+  margin-bottom: 8px;
+}
+
+.home-guides .photos li:first-child img {
+  aspect-ratio: 5 / 4;
+}
+
+.home-guides h3 {
+  color: var(--accent);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.44px;
+}
+
+.home-guides p {
+  color: var(--secondary);
+  font-size: 15px;
+}
+
+.home-guides .coast {
+  margin-top: 32px;
+}
+
+.home-guides .coast h3 {
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+
+.home-guides .coast a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  border-top: 1px solid var(--hairline);
+  text-decoration: none;
+}
+
+.home-guides .coast li:last-child a {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.home-guides .coast b {
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.home-guides .coast span {
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+/* Today, at its end: days out, then another trip */
+
+.day-outs {
+  padding: 24px var(--margin) 8px;
+}
+
+.day-outs ul {
+  margin-top: 8px;
+}
+
+.day-outs li {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.day-outs li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.day-out {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 16px;
+  font-size: 14px;
+}
+
+.day-out .quiet {
+  min-height: 44px;
+}
+
+.day-outs .another {
+  display: block;
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+  line-height: 44px;
+}
+
+.nearby li .day-out {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 700px) {
+  .home {
+    padding-top: 40px;
+  }
+
+  .home > section + section,
+  .home > .others {
+    margin-top: 64px;
+  }
+
+  .search h1 {
+    font-size: 56px;
+    line-height: 60px;
+    letter-spacing: -1.7px;
+  }
+
+  .search-row {
+    grid-template-columns: repeat(12, 1fr);
+    align-items: start;
+    margin-top: 24px;
+  }
+
+  .search-where {
+    grid-column: span 5;
+  }
+
+  .search-where input {
+    font-size: 17px;
+  }
+
+  .search-row > .search-field {
+    grid-column: span 3;
+    padding-left: 16px;
+    border-left: 1px solid var(--hairline);
+  }
+
+  .search-row > .search-field[data-field='who'] {
+    grid-column: span 2;
+  }
+
+  .search-row > .button {
+    grid-column: span 2;
+    min-height: 64px;
+    margin: 0;
+  }
+
+  .search-field:hover {
+    background: #ebeef1;
+  }
+
+  .search-panel[data-panel='when'] {
+    display: grid;
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+    align-items: start;
+    column-gap: calc(2 * var(--gutter));
+  }
+
+  .search-panel[data-panel='when'] > * {
+    grid-column: 2;
+  }
+
+  .search-panel[data-panel='when'] > :first-child {
+    grid-area: 1 / 1 / span 6 / 2;
+  }
+
+  .search-panel[data-panel='who'] {
+    width: min(100%, 360px);
+    margin-left: auto;
+  }
+
+  .your-trips > ul > li span {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 5fr 3fr 4fr;
+    align-items: baseline;
+    gap: var(--gutter);
+  }
+
+  .your-trips > ul > li b {
+    font-size: 17px;
+  }
+
+  .getaways h2,
+  .where-now h2 {
+    font-size: 32px;
+    letter-spacing: -0.96px;
+  }
+
+  .getaways li > a {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: var(--gutter);
+  }
+
+  .getaways li > a > div:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .getaways li :is(img, .drawing) {
+    width: 96px;
+  }
+
+  .getaways li:first-child > a {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+  }
+
+  .getaways li:first-child :is(img, .drawing) {
+    width: 100%;
+    margin: 0;
+  }
+
+  .regions {
+    max-width: 480px;
+  }
+
+  .home-guides {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: var(--gutter);
+  }
+
+  .home-guides h2 {
+    grid-column: 1 / -1;
+  }
+
+  .home-guides .photos {
+    grid-column: span 8;
+    grid-template-columns: 5fr 3fr;
+  }
+
+  .home-guides .photos li:first-child {
+    grid-column: auto;
+  }
+
+  .home-guides .coast {
+    grid-column: span 4;
+    margin: 0;
   }
 }

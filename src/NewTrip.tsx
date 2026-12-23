@@ -1,6 +1,6 @@
-import { Suspense, lazy, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { Ask } from './Ask.tsx'
-import { activeTrips, changeTrip, deleteTrip, describeGroup, isMine, nameOfTrip, newPart, newTrip, readTravellers, titleOfTrip, useAccount, type User } from './account.ts'
+import { activeTrips, changeTrip, deleteTrip, describeGroup, isMine, nameOfTrip, newPart, newTrip, openTrip, readTravellers, titleOfTrip, useAccount, type User } from './account.ts'
 import { Calendar, type Taken } from './Calendar.tsx'
 import { CityPhoto } from './CityPhoto.tsx'
 import { cities, cityOf, learn } from './cities/index.ts'
@@ -9,15 +9,29 @@ import type { City } from './places.ts'
 import { takeOutDay } from './way.ts'
 import { findTowns, simple, type FoundTown } from './towns.ts'
 import { TravellerLink } from './Traveller.tsx'
-import { paces, styleOf, travel, type Pace } from './travel.ts'
+import { paces, styleOf, travel, usualPace, type Pace } from './travel.ts'
 import { MAX_PARTS, MAX_PEOPLE, datesOf, inOrder, overlapping, type Traveller, type Trip } from './trips.ts'
 
 // It brings the street tiles with it
 const RouteMap = lazy(() => import('./RouteMap.tsx').then(({ RouteMap }) => ({ default: RouteMap })))
 
-/** Any city in the world, the ones with a guide first. When it `isForPeople`, travellers too. */
-export function CityField({ onChoose, isForPeople }: { onChoose: (city: City) => void; isForPeople?: boolean }) {
-  const [text, setText] = useState('')
+type CityFieldProps = {
+  onChoose: (city: City) => void
+  isForPeople?: boolean
+  label?: string
+  placeholder?: string
+  /** With nothing typed, the guides are the list */
+  hasGuides?: boolean
+  /** The town chosen before, shown in the field */
+  value?: string
+  onFocus?: () => void
+}
+
+/** Any town in the world, the ones with a guide first. When it `isForPeople`, travellers too. */
+export function CityField({ onChoose, isForPeople, label, placeholder, hasGuides, value = '', onFocus }: CityFieldProps) {
+  const [text, setText] = useState(value)
+  // Once one is chosen, the list goes until something else is typed
+  const [isChosen, setChosen] = useState(!!value)
   const [found, setFound] = useState<{ for: string; towns: FoundTown[]; failed?: boolean }>({ for: '', towns: [] })
   const wanted = simple(text)
   useEffect(() => {
@@ -39,24 +53,51 @@ export function CityField({ onChoose, isForPeople }: { onChoose: (city: City) =>
       clearTimeout(timer)
     }
   }, [wanted, isForPeople])
+  const choose = (city: City) => {
+    if (!isForPeople) {
+      setText(city.name)
+      setChosen(true)
+    }
+    onChoose(city)
+  }
   const travellers = isForPeople && people.for === wanted ? people.travellers : []
-  const guides = wanted ? cities.filter(({ name }) => simple(name).startsWith(wanted)) : []
+  const guides = isChosen ? [] : wanted ? cities.filter(({ name }) => simple(name).startsWith(wanted)) : hasGuides ? cities : []
   // While the next letter is looked up, the towns that still match stay
-  const towns = found.towns.filter(({ town }) => !cities.some(({ name, country }) => name === town.name && country === town.country))
-  const isDone = found.for === wanted && wanted.length > 1 && (!isForPeople || people.for === wanted)
+  const towns = isChosen ? [] : found.towns.filter(({ town }) => !cities.some(({ name, country }) => name === town.name && country === town.country))
+  const isDone = !isChosen && found.for === wanted && wanted.length > 1 && (!isForPeople || people.for === wanted)
+  // Down and Up go from the field through the list. ponytail: moves the focus itself, not a full combobox with aria-activedescendant
+  const onArrow = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    const items = [...event.currentTarget.querySelectorAll<HTMLElement>('input, ul a, ul button')]
+    const next = items[items.indexOf(document.activeElement as HTMLElement) + (event.key === 'ArrowDown' ? 1 : -1)]
+    if (!next) return
+    event.preventDefault()
+    next.focus()
+  }
+  const failed = navigator.onLine ? 'The list of towns didn’t load. Check your connection.' : 'Without a connection, only Perambla guides can be found.'
   return (
-    <div className="city-field">
+    <div className="city-field" onKeyDown={onArrow}>
       <label className="field">
-        {isForPeople ? 'Search' : 'Where to?'}
-        <input value={text} placeholder={isForPeople ? 'Cities and travellers' : 'Choose a city'} autoComplete="off" onChange={(event) => setText(event.target.value)} />
+        {label ?? (isForPeople ? 'Search' : 'Where to?')}
+        <input
+          value={text}
+          placeholder={placeholder ?? (isForPeople ? 'Cities and travellers' : 'Choose a town')}
+          autoComplete="off"
+          onFocus={onFocus}
+          onChange={(event) => {
+            setText(event.target.value)
+            setChosen(false)
+          }}
+        />
       </label>
-      <ul aria-label={isForPeople ? 'Found' : 'Cities'}>
+      {!wanted && guides.length > 0 && <p className="list-head">Perambla guides</p>}
+      <ul aria-label={isForPeople ? 'Found' : 'Towns'}>
         {guides.map((city) => (
           <li key={city.id} data-city={city.id}>
-            <button type="button" onClick={() => onChoose(city)}>
+            <button type="button" onClick={() => choose(city)}>
               <span>
-                {city.name}, {city.country}
-                <small>Perambla guide</small>
+                <b>{city.name}</b>
+                <small>{city.country}, Perambla guide</small>
               </span>
               <img src={`/photos/${city.photo.file}`} alt="" />
             </button>
@@ -74,7 +115,7 @@ export function CityField({ onChoose, isForPeople }: { onChoose: (city: City) =>
                 type="button"
                 onClick={() => {
                   learn(id, town)
-                  onChoose(cityOf(id))
+                  choose(cityOf(id))
                 }}
               >
                 {[town.name, region, town.country].filter(Boolean).join(', ')}
@@ -83,7 +124,7 @@ export function CityField({ onChoose, isForPeople }: { onChoose: (city: City) =>
           ))}
       </ul>
       <p className="small" role="status">
-        {isDone && !guides.length && !towns.length && !travellers.length && (found.failed ? 'The list of cities didn’t load. Check your connection.' : `${isForPeople ? 'Nothing' : 'No city'} found. Check the spelling, or try ${isForPeople ? 'the' : 'its'} English name.`)}
+        {isDone && !guides.length && !towns.length && !travellers.length && (found.failed ? failed : `${isForPeople ? 'Nothing' : 'No town'} found. Check the spelling, or try ${isForPeople ? 'the' : 'its'} English name.`)}
       </p>
     </div>
   )
@@ -91,7 +132,7 @@ export function CityField({ onChoose, isForPeople }: { onChoose: (city: City) =>
 
 type StepperProps = { label: string; value: number; min: number; max: number; onChange: (value: number) => void }
 
-const Stepper = ({ label, value, min, max, onChange }: StepperProps) => (
+export const Stepper = ({ label, value, min, max, onChange }: StepperProps) => (
   <div className="stepper" role="group" aria-label={label}>
     <span>{label}</span>
     <button type="button" aria-label={`Fewer: ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}>
@@ -103,8 +144,6 @@ const Stepper = ({ label, value, min, max, onChange }: StepperProps) => (
     </button>
   </div>
 )
-
-const usualPace = () => (Object.keys(paces) as Pace[]).find((pace) => paces[pace] === travel.stops)!
 
 /** A city in the form. While there are no dates, only its `days` count. One that `isOut` goes when the form is saved. */
 type Row = { id: string; city?: City; dates?: Dates; days: number; isOut?: boolean }
@@ -456,10 +495,10 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
 }
 
 /** Dates that would share a day with another trip, and the way out */
-function Refused({ other, onClear }: { other?: Taken; onClear: () => void }) {
-  // Back to the calendar just above, on its first day that can be chosen
+export function Refused({ other, onClear }: { other?: Taken; onClear: () => void }) {
+  // Back to the calendar beside it, on its first day that can be chosen
   const choose = (event: MouseEvent<HTMLButtonElement>) => {
-    event.currentTarget.closest('.refused')?.previousElementSibling?.querySelector<HTMLElement>('.month-days button:not(:disabled)')?.focus()
+    event.currentTarget.closest('.refused')?.parentElement?.querySelector<HTMLElement>('.month-days button:not(:disabled)')?.focus()
     onClear()
   }
   return (
@@ -469,6 +508,11 @@ function Refused({ other, onClear }: { other?: Taken; onClear: () => void }) {
           <p>
             You already have a trip on these dates: {other.name}, {formatRange(other.dates)}.
           </p>
+          {other.id && (
+            <a className="quiet" href="#trip" onClick={() => openTrip(other.id!)}>
+              Open {other.name.replace(' (not saved)', '')}
+            </a>
+          )}
           <button className="quiet" onClick={choose}>
             Change the dates
           </button>

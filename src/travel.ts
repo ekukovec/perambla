@@ -23,3 +23,6 @@ export function styleOf({ pace, people }: { pace?: Pace; people?: People }, make
 
 /** How the person in this tab likes to travel, set by account.ts. On someone else's trip, the plan goes by `group.travel`. */
 export const travel: Travel = { ...usual }
+
+/** The pace that matches how they like to travel */
+export const usualPace = () => (Object.keys(paces) as Pace[]).find((pace) => paces[pace] === travel.stops)!

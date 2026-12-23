@@ -3,11 +3,12 @@ import { FIRST_WEEKDAY, MAX_DAYS, addDays, countDays, daysFrom, formatDay, forma
 import { isSharing } from './trips.ts'
 
 /** A trip someone already has on some of these days */
-export type Taken = { name: string; dates: Dates }
+export type Taken = { name: string; dates: Dates; /** To open it from the message */ id?: string }
 
 type Props = {
   dates?: Dates
-  onChange: (dates: Dates) => void
+  /** `isEnd` when the tap chose the last day, not the first */
+  onChange: (dates: Dates, isEnd: boolean) => void
   /** With a fixed number of days, one tap on the first day is enough. */
   length?: number
   /** The day to show first, while there are no dates */
@@ -33,7 +34,7 @@ export function Calendar({ dates, onChange, length, near, taken = [], onRefuse }
     // One trip per date: the range stays as it was
     const other = taken.find((other) => isSharing(other.dates, next))
     if (other) return onRefuse?.(other)
-    onChange(next)
+    onChange(next, !!isEnd)
     setEndNext(!isEnd)
   }
   const takenOn = (date: string) => taken.find((other) => isSharing(other.dates, { start: date, end: date }))

@@ -143,14 +143,18 @@ export function daysOut(trip: Trip, part: Part): Out[] {
 export function freeDays(trip: Trip, part: Part, city: string) {
   const taken = daysOut(trip, part).filter((out) => out.city !== city)
   const why: string[] = []
+  // The same, short, for the day's button: 'Fri 9, day out in Koper'
+  const short: Record<number, string> = {}
   const free = limitsOf(trip, part).flatMap(({ start, end, away }, i) => {
     const [day, other] = [dayName(part.dates, i), taken.find((out) => out.day === i)]
     const reason = away ? `You’re on the way on ${day}.` : start !== undefined ? `You arrive on ${day}.` : end !== undefined ? `You leave on ${day}.` : other && `${day} is a day out in ${cityOf(other.city).name}.`
-    if (reason) why.push(reason)
-    return reason ? [] : [i]
+    if (!reason) return [i]
+    why.push(reason)
+    short[i] = away ? 'you’re on the way' : start !== undefined ? 'you arrive' : end !== undefined ? 'you leave' : `day out in ${cityOf(other!.city).name}`
+    return []
   })
   // `why` says why the other days can't be one
-  return { free, why: why.join(' ') }
+  return { free, why: why.join(' '), short }
 }
 
 /** Kept places that aren't shown or planned: those of a town nearby whose day out doesn't fit now */
