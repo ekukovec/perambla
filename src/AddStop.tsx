@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { problem } from './account.ts'
+import { addressOf, problem } from './account.ts'
 import { cityOf, learn } from './cities/index.ts'
 import { dayName, fromField } from './dates.ts'
 import { findHotel, type Found } from './hotel.ts'
@@ -45,12 +45,12 @@ export default function AddStop({ trip, part, startDay }: { trip: Trip; part: Pa
     const today = { ...calendar[day], ...(time !== undefined && { times: { ...calendar[day].times, [id]: time } }) }
     const detail = { ...(time !== undefined && { time }), ...(note && { note }) }
     setDays(days.with(day, putIn(days[day], id, today)), { kept: [...kept, id], details: { ...part.details, ...((time !== undefined || note) && { [id]: detail }) } })
-    location.hash = `#plan/${day + 1}`
+    location.hash = addressOf(trip, '#plan', city.id, day + 1)
   }
 
   return (
     <main className="settings add">
-      <a className="back" href={`#plan/${day + 1}`}>
+      <a className="back" href={addressOf(trip, '#plan', city.id, day + 1)}>
         {dayName(part.dates, day)}
       </a>
       <h1>Add a stop</h1>

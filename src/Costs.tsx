@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { changeTrip, nameOf, put, takeOut, titleOfTrip, useAccount } from './account.ts'
+import { addressOf, changeTrip, nameOf, put, takeOut, titleOfTrip, useAccount } from './account.ts'
 import { debtsOf, money, readAmount, totalOf, unitOf } from './costs.ts'
 import { MAX_CENTS, MAX_THINGS, type Trip } from './trips.ts'
 
@@ -15,7 +15,7 @@ export function Costs({ trip }: { trip: Trip }) {
   const isAlone = (trip.group?.people.length ?? 1) < 2
   return (
     <main className="settings costs">
-      <a className="back" href="#trip">
+      <a className="back" href={addressOf(trip)}>
         {titleOfTrip(trip)}
       </a>
       <h1>{costs.length ? `${money(totalOf(costs), currency)} so far` : 'Costs'}</h1>

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { changePart, problem, titleOfTrip } from './account.ts'
+import { addressOf, changePart, problem, titleOfTrip } from './account.ts'
 import { cityOf, cityWith, guideOf, isPlace, learn, placeOf } from './cities/index.ts'
 import { addDays, countDays, dayName, hasDates } from './dates.ts'
 import { findHotel, type Found } from './hotel.ts'
@@ -113,7 +113,7 @@ export default function Places({ trip, part, isVisitor }: Props) {
     <>
       <main className="places" data-city={city.id} data-view={isMap ? 'map' : 'list'}>
         <div className="list">
-          <a className="back" href={isOurTrip ? '#trip' : `#city/${city.id}`}>
+          <a className="back" href={isOurTrip ? addressOf(trip) : `#city/${city.id}`}>
             {isOurTrip ? titleOfTrip(trip) : city.name}
           </a>
           <h1>
@@ -186,7 +186,7 @@ export default function Places({ trip, part, isVisitor }: Props) {
           {trip.unsaved && shown === 1 && <span className="hidden">. {city.name} is now an unsaved trip. Save it to keep it.</span>}
         </span>
         {shown > 0 && (
-          <a className="button" href="#plan">
+          <a className="button" href={addressOf(trip, '#plan', city.id)}>
             Plan my days
           </a>
         )}
@@ -437,11 +437,11 @@ export function AddPlace({ trip, part }: { trip: Trip; part: Part }) {
     const id = `${city.id}-${crypto.randomUUID().slice(0, 13)}`
     learn(city.id, undefined, [{ id, name, kind, at: chosen!.at, why, own: true, ...guessVisit(kind, name) }])
     changePart(trip, part, { kept: [...part.kept, id] })
-    location.hash = '#places'
+    location.hash = addressOf(trip, '#places', city.id)
   }
   return (
     <main className="settings add">
-      <a className="back" href="#places">
+      <a className="back" href={addressOf(trip, '#places', city.id)}>
         Places in {city.name}
       </a>
       <h1>Add a place</h1>

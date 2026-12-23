@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { openPart, titleInParts, tripRows, type User } from './account.ts'
+import { addressOf, openPart, titleInParts, tripRows, type User } from './account.ts'
 import { cityOf } from './cities/index.ts'
 import { formatRange } from './dates.ts'
 import { datesOf, type Trip } from './trips.ts'
@@ -48,7 +48,7 @@ const ROW_OF: Record<string, string> = { '#booking': '#bookings', '#cost': '#cos
 /** On a computer, the pages of a trip keep its rows beside them. Phones and narrower windows have the back link instead. */
 export function TripRail({ trip, part, view, today }: { trip: Trip; part: string; view: string; today: string }) {
   const at = ROW_OF[view.split('/')[0]] ?? view
-  const rows = [{ label: 'Overview', href: '#trip', part: undefined }, ...tripRows(trip, today)]
+  const rows = [{ label: 'Overview', href: addressOf(trip), part: undefined }, ...tripRows(trip, today)]
   return (
     <nav className="trip-rail" aria-label="This trip">
       <a className="back" href="#trips">
@@ -63,7 +63,7 @@ export function TripRail({ trip, part, view, today }: { trip: Trip; part: string
           <li key={row.label + row.part}>
             <a
               href={row.href}
-              aria-current={row.href === at && (!row.part || row.part === part) ? 'page' : undefined}
+              aria-current={row.href.replace(`/${trip.id}`, '') === at && (!row.part || row.part === part) ? 'page' : undefined}
               onClick={() => row.part && openPart(row.part)}
             >
               {row.label}

@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { describeGroup, openPart, openTrip, titleOfTrip, type User } from './account.ts'
+import { countDown, describeGroup, type User } from './account.ts'
 import { Drafts } from './Drafts.tsx'
-import { cities, cityOf } from './cities/index.ts'
-import { countDays, formatRange, hasDates } from './dates.ts'
+import { cities } from './cities/index.ts'
+import { formatRange, type Dates } from './dates.ts'
 import { regionOf } from './getaways.ts'
 import { Getaways } from './Getaways.tsx'
 import { CityField } from './NewTrip.tsx'
@@ -12,41 +12,14 @@ import { Search } from './Search.tsx'
 import { TripList } from './Trips.tsx'
 import { datesOf, type Trip } from './trips.ts'
 
-function countDown(trip: Trip, today: string) {
-  const dates = datesOf(trip)
-  if (!hasDates(dates)) return formatRange(dates)
-  const days = countDays({ start: today, end: dates.start }) - 1
-  return days < 1 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`
-}
-
-/** What a trip still needs, the most useful first */
-function toDo({ parts, people, group }: Trip) {
-  const inCities = parts.map(({ id, city, kept, hotel, way }, i) => {
-    const { name } = cityOf(city)
-    return {
-      places: !kept.length && { text: `Choose places for ${name}`, href: '#places', part: id },
-      hotel: !hotel && kept.length > 0 && { text: `Add your hotel in ${name}`, href: '#stay', part: id },
-      way: i > 0 && way?.from !== parts[i - 1].id && { text: `Add how you get to ${name}`, href: '#way', part: id },
-    }
-  })
-  return [
-    ...inCities.map(({ places }) => places),
-    !hasDates(datesOf({ parts })) && { text: 'Choose your dates', href: '#change', part: '' },
-    ...inCities.flatMap(({ way, hotel }) => [way, hotel]),
-    !group && people && people.adults + people.children > 1 && { text: 'Plan it with the others', href: '#together', part: '' },
-  ]
-    .filter((item) => !!item)
-    .slice(0, 2)
-}
-
-type Props = { next?: Trip; drafts: Trip[]; today: string; user: User | null; todayIn?: string; isFromToday?: boolean }
+type Props = { next?: Trip; drafts: Trip[]; today: string; user: User | null; todayIn?: string; /** #search: the search opens on Where */ isSearch?: boolean; isFromToday?: boolean }
 
 /** The search, your next and unsaved trips, ideas for a trip a day away, then the guides and what others planned. */
-export function Home({ next, drafts, today, user, todayIn, isFromToday }: Props) {
+export function Home({ next, drafts, today, user, todayIn, isSearch, isFromToday }: Props) {
   const plans = user ? <FollowedPlans /> : <NewPlans />
   // A getaway whose dates are taken: the search, with that town, open on When
   const [picked, setPicked] = useState<{ city: City; n: number }>()
-  const tasks = next ? toDo(next) : []
+  const [when, setWhen] = useState<Dates>()
   return (
     <main className="home" data-city={next?.parts[0].city}>
       {isFromToday && (
@@ -54,7 +27,7 @@ export function Home({ next, drafts, today, user, todayIn, isFromToday }: Props)
           Back to today
         </a>
       )}
-      <Search key={picked?.n} start={picked?.city} opens={picked ? 'when' : isFromToday ? 'where' : undefined} />
+      <Search key={picked?.n} start={picked?.city} opens={picked ? 'when' : isSearch ? 'where' : undefined} onDates={setWhen} />
       {(next || drafts.length > 0) && (
         <section className="your-trips" aria-labelledby="your-trips">
           <header>
@@ -66,30 +39,13 @@ export function Home({ next, drafts, today, user, todayIn, isFromToday }: Props)
             )}
           </header>
           {next && <TripList trips={[next]} describe={(trip) => formatRange(datesOf(trip))} note={(trip) => [countDown(trip, today), describeGroup(trip)?.replace('With', 'with')].filter(Boolean).join(', ')} />}
-          {next && tasks.length > 0 && (
-            <ul className="to-do" aria-label={`Still to do for ${titleOfTrip(next)}`}>
-              {tasks.map(({ text, href, part }) => (
-                <li key={text}>
-                  <a
-                    className="quiet"
-                    href={href}
-                    onClick={() => {
-                      openTrip(next.id)
-                      if (part) openPart(part)
-                    }}
-                  >
-                    {text}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
           <Drafts trips={drafts} />
         </section>
       )}
       <Getaways
         today={today}
         todayIn={todayIn}
+        when={when}
         onChangeDates={(city) => {
           setPicked({ city, n: (picked?.n ?? 0) + 1 })
           scrollTo(0, 0)

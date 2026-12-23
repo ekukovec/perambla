@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { countDays, dayName, daysFrom, formatRange, hasDates, isAmerican, isDates, lengthInWords, someday, weekday, weekdayIndex } from './dates.ts'
+import { countDays, dayName, daysFrom, formatDays, formatRange, gapBetween, hasDates, isAmerican, isDates, lengthInWords, someday, weekday, weekdayIndex } from './dates.ts'
 
 const trip = { start: '2027-05-14', end: '2027-05-16' }
 
@@ -31,4 +31,15 @@ test('a trip can wait for its dates', () => {
 test('dates are American only in America', () => {
   assert.ok(isAmerican('en-US', 'America/New_York'))
   assert.ok(!isAmerican('en-US', 'Europe/Ljubljana') && !isAmerican('en-GB', 'America/New_York') && !isAmerican('es-MX', 'America/Mexico_City'))
+})
+
+test('days between two cities that neither covers', () => {
+  const piran = { start: '2027-01-10', end: '2027-01-14' }
+  const gap = gapBetween(piran, { start: '2027-01-17', end: '2027-01-19' })
+  assert.deepEqual(gap, { start: '2027-01-15', end: '2027-01-16' })
+  assert.match(formatDays(gap!), /^15 and 16 January( 2027)?$/)
+  assert.match(formatDays(gapBetween(piran, { start: '2027-01-16', end: '2027-01-19' })!), /^15 January( 2027)?$/)
+  // The last day in one city can be the first in the next, and the next day is no gap either
+  assert.equal(gapBetween(piran, { start: '2027-01-14', end: '2027-01-19' }), undefined)
+  assert.equal(gapBetween(piran, { start: '2027-01-15', end: '2027-01-19' }), undefined)
 })

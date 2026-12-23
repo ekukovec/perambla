@@ -218,12 +218,20 @@ h1 {
 }
 
 .filters button {
+  position: relative;
   min-width: 32px;
   min-height: 44px;
   border-bottom: 2px solid transparent;
   color: var(--secondary);
   font-weight: 500;
   text-align: left;
+}
+
+/* 44px to tap, into the gaps, while the line stays under the word */
+.filters button::after {
+  content: '';
+  position: absolute;
+  inset: 0 -12px;
 }
 
 .filters button[aria-pressed='true'] {
@@ -442,6 +450,19 @@ h1 {
 @media (max-width: 699.98px) {
   .places[data-view='map'] .list {
     display: none;
+  }
+
+  /* The Map button has a white band of its own above the bar, so it never sits on a place's text */
+  .places[data-view='list']::after {
+    content: '';
+    position: fixed;
+    z-index: 1;
+    right: 0;
+    bottom: calc(65px + env(safe-area-inset-bottom));
+    left: 0;
+    height: 68px;
+    border-top: 1px solid var(--hairline);
+    background: #fff;
   }
 }
 
@@ -1541,13 +1562,12 @@ h1 {
 }
 
 .to-do {
-  padding: 8px var(--margin);
-  background: var(--tint);
+  padding: 0;
   list-style: none;
 }
 
-.to-do li + li {
-  border-top: 1px solid var(--hairline);
+.to-do li {
+  border-bottom: 1px solid var(--hairline);
 }
 
 .guides,
@@ -1593,56 +1613,6 @@ h1 {
 
 .guides p {
   color: var(--secondary);
-  font-size: 14px;
-}
-
-.trips .button {
-  margin: 16px 0 32px;
-}
-
-.trips h2 {
-  padding: 40px 0 12px;
-}
-
-.trips ul {
-  padding: 0;
-  border-bottom: 1px solid var(--hairline);
-  list-style: none;
-}
-
-.trips ul:empty {
-  display: none;
-}
-
-.trips li a {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 0;
-  border-top: 1px solid var(--hairline);
-  text-decoration: none;
-}
-
-.trips li :is(img, .drawing) {
-  flex-shrink: 0;
-  width: 64px;
-  aspect-ratio: 1;
-}
-
-.trips span {
-  color: var(--secondary);
-  font-size: 14px;
-}
-
-.trips b {
-  display: block;
-  color: var(--accent);
-  font-size: 15px;
-  font-weight: 500;
-}
-
-.trips small {
-  display: block;
   font-size: 14px;
 }
 
@@ -2266,6 +2236,10 @@ h1 {
   margin-top: 20px;
 }
 
+.new-trip h1 + .confirm {
+  margin-bottom: 20px;
+}
+
 .confirm p {
   grid-column: 1 / -1;
   font-weight: 500;
@@ -2544,19 +2518,8 @@ h1 {
     padding-bottom: 0;
   }
 
-  .to-do {
-    display: flex;
-    gap: 48px;
-    padding: 8px 24px;
-  }
-
-  .to-do li + li {
-    border: 0;
-  }
-
   .trips,
   .discover {
-    max-width: calc(720px + 2 * var(--margin));
     padding-top: 40px;
   }
 
@@ -2590,11 +2553,6 @@ h1 {
 
   .discover .guides li + li img {
     aspect-ratio: 5 / 4;
-  }
-
-  .trips .button {
-    width: fit-content;
-    padding: 0 40px;
   }
 
   .new-trip {
@@ -3569,8 +3527,9 @@ h1 {
   font-size: 15px;
 }
 
-.trips .overlap {
-  padding: 0 0 8px 80px;
+.trip-rows .overlap,
+.next-trip .overlap {
+  padding-top: 4px;
   font-size: 13px;
 }
 
@@ -3872,48 +3831,6 @@ h1 {
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 12px;
-}
-
-.your-trips > ul:not(.to-do) {
-  padding: 0;
-  list-style: none;
-}
-
-.your-trips > ul > li > a {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 0;
-  border-top: 1px solid var(--hairline);
-  text-decoration: none;
-}
-
-.your-trips > ul > li :is(img, .drawing) {
-  flex-shrink: 0;
-  width: 64px;
-  aspect-ratio: 1;
-}
-
-.your-trips > ul > li span {
-  color: var(--ink);
-  font-size: 14px;
-}
-
-.your-trips > ul > li b {
-  display: block;
-  color: var(--accent);
-  font-size: 15px;
-  font-weight: 500;
-}
-
-.your-trips > ul > li small {
-  display: block;
-  color: var(--secondary);
-  font-size: 14px;
-}
-
-.your-trips .to-do {
-  margin-bottom: 8px;
 }
 
 .getaways > header .quiet {
@@ -4224,18 +4141,6 @@ h1 {
     margin-left: auto;
   }
 
-  .your-trips > ul > li span {
-    display: grid;
-    flex: 1;
-    grid-template-columns: 5fr 3fr 4fr;
-    align-items: baseline;
-    gap: var(--gutter);
-  }
-
-  .your-trips > ul > li b {
-    font-size: 17px;
-  }
-
   .getaways h2,
   .where-now h2 {
     font-size: 32px;
@@ -4293,4 +4198,473 @@ h1 {
     grid-column: span 4;
     margin: 0;
   }
+}
+
+/* Your trips: the head, unsaved trips, the next trip large, the rest as rows, and a contact sheet of the past */
+
+.page-head {
+  display: grid;
+  gap: 16px;
+}
+
+.page-head .prose {
+  max-width: 480px;
+}
+
+.trips > section {
+  margin-top: 40px;
+}
+
+.trips .drafts {
+  margin-top: 32px;
+}
+
+.trips > section > h2 {
+  padding-bottom: 12px;
+}
+
+.trips.empty > :is(img, .drawing) {
+  width: calc(100% + 2 * var(--margin));
+  margin: 32px calc(-1 * var(--margin)) 0;
+  aspect-ratio: 4 / 5;
+}
+
+.next-trip > a {
+  display: block;
+  margin-inline: calc(-1 * var(--margin));
+}
+
+.next-trip > a :is(img, .drawing) {
+  aspect-ratio: 5 / 4;
+}
+
+.next-trip h2 {
+  padding-top: 9px;
+  font-size: 24px;
+  line-height: 30px;
+}
+
+.next-trip h2 a {
+  /* 44px to tap, also when the title is one short word */
+  display: inline-block;
+  min-width: 44px;
+  padding-block: 7px;
+  text-decoration: none;
+}
+
+.next-trip h3 {
+  margin-top: 20px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.next-trip .to-do {
+  border-top: 1px solid var(--hairline);
+}
+
+/* A trip's row. The title is the link, and the whole row opens it */
+.trip-rows {
+  padding: 0;
+  border-bottom: 1px solid var(--hairline);
+  list-style: none;
+}
+
+.trip-rows li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  column-gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--hairline);
+  font-size: 14px;
+}
+
+.trip-rows li > :is(img, .drawing) {
+  grid-row: span 3;
+  width: 64px;
+  aspect-ratio: 1;
+}
+
+.trip-rows li > :not(img, .drawing) {
+  grid-column: 2;
+}
+
+.trip-rows div > a {
+  /* Two lines, then cut. The overview has the whole title */
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.trip-rows div > a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* Over the row's link. A link in a sentence, with room to tap above and below */
+.overlap .quiet {
+  position: relative;
+  z-index: 1;
+  display: inline;
+  padding-block: 14px;
+  font-size: inherit;
+}
+
+.trip-rows .note:empty {
+  display: none;
+}
+
+.been-there h3 {
+  margin: 4px 0 12px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.been-there ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.been-there a {
+  display: block;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.been-there :is(img, .drawing) {
+  aspect-ratio: 1;
+  margin-bottom: 6px;
+}
+
+/* One trip: what leads now, the cities with their days, the rest of the trip */
+
+.overview header :is(img, .drawing) {
+  aspect-ratio: 5 / 4;
+}
+
+.overview .trip > .overlap {
+  margin-top: -12px;
+  padding-bottom: 16px;
+  font-size: 14px;
+}
+
+.overview .trip > section {
+  margin-top: 8px;
+  padding-bottom: 24px;
+}
+
+.overview .trip > section > h2,
+.overview .city-head h2 {
+  padding: 8px 0 12px;
+}
+
+.overview .to-do,
+.overview h2 + .rows {
+  border-top: 1px solid var(--hairline);
+}
+
+.lead > p {
+  font-size: 15px;
+}
+
+.lead > .note {
+  font-size: 15px;
+}
+
+.lead .button,
+.lead .prose {
+  margin-top: 16px;
+}
+
+.lead .still {
+  aspect-ratio: 16 / 9;
+  margin-bottom: 16px;
+}
+
+.lead .rows {
+  margin-top: 16px;
+  border-top: 1px solid var(--hairline);
+}
+
+.overview .city-head {
+  justify-content: space-between;
+  margin-inline: var(--margin);
+  padding: 8px 0 0;
+  border-bottom: 1px solid var(--hairline);
+  background: none;
+}
+
+.overview .city-head .quiet {
+  color: var(--ink);
+  font-weight: 500;
+  text-align: right;
+}
+
+.rows .placeholder {
+  height: 49px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.rows .placeholder::before {
+  content: '';
+  display: block;
+  width: 40%;
+  height: 17px;
+  margin-top: 16px;
+  background: var(--placeholder);
+}
+
+@media (min-width: 700px) {
+  .page-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .page-head h1 {
+    font-size: 56px;
+    line-height: 60px;
+    letter-spacing: -1.7px;
+  }
+
+  .page-head .prose {
+    grid-column: 1;
+  }
+
+  .trips .page-head .button {
+    grid-area: 1 / 2;
+  }
+
+  /* With nothing in it, the head on the left and a photo on the right, from the top */
+  .trips.empty {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    column-gap: var(--gutter);
+  }
+
+  .trips.empty .page-head {
+    grid-template-columns: none;
+  }
+
+  .trips.empty .page-head .button {
+    grid-area: auto;
+    justify-self: start;
+  }
+
+  .trips.empty > :is(img, .drawing) {
+    width: calc(100% + var(--margin));
+    margin: 0 calc(-1 * var(--margin)) 0 0;
+  }
+
+  .next-trip {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    align-items: start;
+    column-gap: calc(2 * var(--gutter));
+  }
+
+  .next-trip > a {
+    margin: 0;
+  }
+
+  .next-trip > a :is(img, .drawing) {
+    aspect-ratio: 16 / 9;
+  }
+
+  .next-trip h2 {
+    padding-top: 0;
+    font-size: 32px;
+    line-height: 36px;
+    letter-spacing: -0.96px;
+  }
+
+  .trip-rows li {
+    grid-template-columns: 96px minmax(0, 5fr) minmax(0, 3fr) minmax(0, 4fr);
+    align-items: center;
+    column-gap: calc(2 * var(--gutter));
+  }
+
+  .trip-rows li > :is(img, .drawing) {
+    grid-row: auto;
+    width: 96px;
+  }
+
+  .trip-rows li > :not(img, .drawing) {
+    grid-column: auto;
+  }
+
+  .trip-rows div > a {
+    font-size: 19px;
+  }
+
+  .trip-rows .note {
+    text-align: right;
+  }
+
+  .trip-rows .note:empty {
+    display: block;
+  }
+
+  .been-there ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .drafts li {
+    display: flex;
+    align-items: center;
+    gap: var(--gutter);
+    padding-bottom: 12px;
+  }
+
+  .drafts li > a {
+    flex: 1;
+  }
+
+  .drafts li .draft-actions {
+    flex: none;
+  }
+
+  .overview header :is(img, .drawing) {
+    width: 96px;
+    aspect-ratio: 1;
+  }
+
+  .overview header h1 {
+    font-size: 44px;
+    line-height: 48px;
+  }
+
+  .lead .button {
+    width: fit-content;
+  }
+
+  .overview .city-head {
+    margin-inline: 0;
+    padding: 16px 0 0;
+  }
+}
+
+@media (min-width: 1100px) {
+  .been-there ul {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* Change the trip: the open city with an ink line on its left, pace as radio rows, two months where there's room */
+
+.cities > li[aria-current] {
+  padding-left: 20px;
+  border-left: 2px solid var(--ink);
+}
+
+.new-trip .pace {
+  display: block;
+  padding-bottom: 8px;
+  border-bottom: 0;
+}
+
+.new-trip .pace label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.new-trip .pace input {
+  position: static;
+  border-radius: 50%;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--secondary);
+  opacity: 1;
+  appearance: none;
+}
+
+.new-trip .pace input:checked {
+  border-color: var(--ink);
+  background: var(--ink);
+  box-shadow: inset 0 0 0 4px #fff;
+}
+
+.new-trip .pace span {
+  margin: 0;
+  border: 0;
+  font-weight: 400;
+  line-height: inherit;
+  text-align: left;
+}
+
+.new-trip .pace :checked + span {
+  background: none;
+  color: inherit;
+}
+
+.new-trip .pace :focus-visible + span {
+  outline: 0;
+}
+
+.calendar.two .one-month + .one-month,
+.calendar.two .month p + p {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  .new-trip {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: calc(2 * var(--gutter));
+    padding-inline: var(--margin);
+  }
+
+  .new-trip .form {
+    grid-column: 1 / span 7;
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  .new-trip .picture {
+    grid-column: 9 / span 4;
+    top: calc(var(--top) + 24px);
+    height: auto;
+    margin-top: 24px;
+    aspect-ratio: 3 / 4;
+    border: 1px solid var(--hairline);
+  }
+
+  .new-trip .button {
+    width: fit-content;
+    min-width: 240px;
+  }
+
+  .calendar.two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: calc(2 * var(--gutter));
+  }
+
+  .calendar.two .month,
+  .calendar.two .legend {
+    grid-column: 1 / -1;
+  }
+
+  .calendar.two .month p {
+    flex: 1;
+    text-align: center;
+  }
+
+  .calendar.two .one-month + .one-month,
+  .calendar.two .month p + p {
+    display: block;
+  }
+
 }

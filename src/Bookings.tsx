@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { problem, put, saveTrip, syncNow, takeOut, titleOfTrip } from './account.ts'
+import { addressOf, problem, put, saveTrip, syncNow, takeOut, titleOfTrip } from './account.ts'
 import { clock, formatRange, fromField, hasDates, toField, today } from './dates.ts'
 import { isSaved, load, prepare, upload } from './files.ts'
 import { MAX_THINGS, datesOf, type Attached, type Booking, type Trip } from './trips.ts'
@@ -41,7 +41,7 @@ export function Bookings({ trip }: { trip: Trip }) {
   const isFull = bookings.length >= MAX_THINGS.bookings
   return (
     <main className="settings bookings">
-      <a className="back" href="#trip">
+      <a className="back" href={addressOf(trip)}>
         {titleOfTrip(trip)}
       </a>
       <h1>Tickets and bookings</h1>

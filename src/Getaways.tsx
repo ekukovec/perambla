@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Ask } from './Ask.tsx'
-import { activeTrips, changePart, changeTrip, nameOfTrip, newPart, newTrip, openTrip, useAccount, useIsOnline } from './account.ts'
+import { activeTrips, addressOf, changePart, changeTrip, nameOfTrip, newPart, newTrip, useAccount, useIsOnline } from './account.ts'
 import { CityPhoto } from './CityPhoto.tsx'
 import { cityOf } from './cities/index.ts'
-import { addDays, countDays, dayName, daysFrom, formatMonth, formatRange } from './dates.ts'
-import { dayOutsFrom, nextRun, pickGetaways, regionFor, regionNear, type Getaway, type Region } from './getaways.ts'
+import { addDays, countDays, dayName, daysFrom, formatMonth, formatRange, type Dates } from './dates.ts'
+import { dayOutsFrom, nextRun, pickGetaways, regionFor, regionNear, runsOn, type Getaway, type Region } from './getaways.ts'
 import type { City } from './places.ts'
 import { styleOf, travel, usualPace } from './travel.ts'
 import { datesOf, overlapping, type Part, type Trip } from './trips.ts'
@@ -151,7 +151,7 @@ export function DayOuts({ trip, part, today }: { trip: Trip; part: Part; today: 
 }
 
 /** Home's ideas for a trip a day away, from where you are. Asks where that is when it isn't known */
-export function Getaways({ today, todayIn, onChangeDates }: { today: string; todayIn?: string; onChangeDates: (city: City) => void }) {
+export function Getaways({ today, todayIn, when, onChangeDates }: { today: string; todayIn?: string; /** The search's dates, if chosen */ when?: Dates; onChangeDates: (city: City) => void }) {
   const { trips } = useAccount()
   const [chosen, setChosen] = useState(() => localStorage.getItem('region'))
   const [isAsking, setAsking] = useState(false)
@@ -217,13 +217,20 @@ export function Getaways({ today, todayIn, onChangeDates }: { today: string; tod
 
   const tomorrow = addDays(today, 1)
   const rows = pickGetaways(from.region, tomorrow)
-  // A new unsaved trip on the next day it runs, one day long or two for a night. Not on the days of another trip
+  // A new unsaved trip, one day long or two for a night, on the first day it runs that's free of other trips:
+  // from the search's first day if there is one, otherwise from tomorrow. Taken days are refused
   const plan = (getaway: Getaway) => {
-    const dates = daysFrom(nextRun(getaway, tomorrow)!, getaway.kind === 'night' ? 2 : 1)
+    const length = getaway.kind === 'night' ? 2 : 1
+    const isFree = (date: string) => runsOn(getaway, date) && overlapping(activeTrips(trips), daysFrom(date, length)).length === 0
+    const from = when && when.start > today ? when.start : tomorrow
+    const days = Array.from({ length: 28 }, (_, i) => addDays(from, i))
+    const start = days.find(isFree) ?? nextRun(getaway, from) ?? nextRun(getaway, tomorrow)!
+    const dates = daysFrom(start, length)
     const [other] = overlapping(activeTrips(trips), dates)
     if (other) return setClash({ getaway, other })
-    changeTrip(newTrip(getaway.id), { parts: [newPart(getaway.id, dates)], people: { adults: 2, children: 0 }, pace: usualPace() })
-    location.hash = '#places'
+    const trip = newTrip(getaway.id)
+    changeTrip(trip, { parts: [newPart(getaway.id, dates)], people: { adults: 2, children: 0 }, pace: usualPace() })
+    location.hash = addressOf(trip, '#places', getaway.id)
   }
   const describe = (getaway: Getaway) => (
     <>
@@ -282,7 +289,7 @@ export function Getaways({ today, todayIn, onChangeDates }: { today: string; tod
                   <p>
                     You already have a trip on these dates: {nameOfTrip(clash.other)}, {formatRange(datesOf(clash.other))}.
                   </p>
-                  <a className="quiet" href="#trip" onClick={() => openTrip(clash.other.id)}>
+                  <a className="quiet" href={addressOf(clash.other)}>
                     Open {nameOfTrip(clash.other).replace(' (not saved)', '')}
                   </a>
                   <button className="quiet" onClick={() => onChangeDates(town)}>

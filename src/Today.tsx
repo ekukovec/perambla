@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { changePart } from './account.ts'
+import { addressOf, changePart } from './account.ts'
 import { cityOf, isPlace, placeOf } from './cities/index.ts'
 import { cityNow, formatDay, hasDates, weekday, clock } from './dates.ts'
 import {
@@ -57,7 +57,7 @@ export default function Today({ trip, part }: { trip: Trip; part: Part }) {
       <main className="today-off">
         <h1>Your trip has no dates yet.</h1>
         <p className="prose">On the day, this page shows where to go next.</p>
-        <a className="quiet" href="#change">
+        <a className="quiet" href={addressOf(trip, '#change')}>
           Choose your dates
         </a>
       </main>
@@ -70,7 +70,7 @@ export default function Today({ trip, part }: { trip: Trip; part: Part }) {
         <p className="prose">
           {date < dates.start ? 'On the day, this page shows where to go next.' : date <= end ? 'You’re between two cities.' : `It ended on ${formatDay(end)}.`}
         </p>
-        <a className="quiet" href="#plan">
+        <a className="quiet" href={addressOf(trip, '#plan', part.city)}>
           See the plan
         </a>
       </main>
@@ -310,7 +310,7 @@ export default function Today({ trip, part }: { trip: Trip; part: Part }) {
         )}
         <DayOuts trip={trip} part={part} today={date} />
         <footer className="plan-foot">
-          <a className="quiet" href="#plan">
+          <a className="quiet" href={addressOf(trip, '#plan', part.city)}>
             See the whole plan
           </a>
           <a className="quiet" href="#trips">

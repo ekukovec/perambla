@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { Ask } from './Ask.tsx'
-import { activeTrips, changeTrip, deleteTrip, describeGroup, isMine, nameOfTrip, newPart, newTrip, openTrip, readTravellers, titleOfTrip, useAccount, type User } from './account.ts'
+import { activeTrips, addressOf, changeTrip, deleteTrip, describeGroup, isMine, nameOfTrip, newPart, newTrip, readTravellers, titleOfTrip, useAccount, type User } from './account.ts'
 import { Calendar, type Taken } from './Calendar.tsx'
 import { CityPhoto } from './CityPhoto.tsx'
 import { cities, cityOf, learn } from './cities/index.ts'
@@ -180,11 +180,34 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
   const [error, setError] = useState('')
   const [refused, setRefused] = useState<Taken>()
   const [isDeleting, setDeleting] = useState(false)
+  // Said out loud when a city is taken out, from a live region that's always there
+  const [outSaid, setOutSaid] = useState('')
+  // Day outs that a shorter stay leaves no room for, asked about before saving
+  const [lostOuts, setLostOuts] = useState<string[]>()
   // After Remove, Undo and Delete, the button that takes their place
   const [focus, setFocus] = useState<{ id: string }>()
   useEffect(() => document.getElementById(focus?.id ?? '')?.focus(), [focus])
   // A second tap before the next screen shows would save it twice
   const isSaved = useRef(false)
+  // Leaving with changes that aren't saved asks first. The link that was tapped, until the answer
+  const [leaving, setLeaving] = useState<HTMLAnchorElement>()
+  const isLeaving = useRef(false)
+  const shape = () => JSON.stringify([rows.map(({ id, city, dates, days, isOut }) => [id, city?.id, dates, days, !!isOut]), people, pace, isUndated])
+  const [first] = useState(shape)
+  const isChanged = !!trip && shape() !== first
+  useEffect(() => {
+    if (!isChanged) return
+    // Every link out: the back link, the tabs, the trip's rows. ponytail: not the browser's Back button or a typed address, which only a history trap could stop
+    const onClick = (event: globalThis.MouseEvent) => {
+      const link = (event.target as Element).closest?.<HTMLAnchorElement>('a[href^="#"]')
+      if (!link || isLeaving.current || link.getAttribute('href') === location.hash || event.button || event.metaKey || event.ctrlKey || event.shiftKey) return
+      event.preventDefault()
+      event.stopPropagation()
+      setLeaving(link)
+    }
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
+  }, [isChanged])
   const { stops } = styleOf({ pace, people }, travel)
   const live = rows.filter(({ isOut }) => !isOut)
   const open = rows.length === 1 ? rows[0] : live.find(({ id }) => id === opened)
@@ -194,15 +217,16 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
   // One trip per date. On a shared trip, these are the trips of whoever is changing it
   const others = activeTrips(trips).filter(({ id }) => id !== trip?.id)
   const taken = others.flatMap((other) => (hasDates(datesOf(other)) ? [{ name: nameOfTrip(other), dates: datesOf(other) }] : []))
-  const dated = live.flatMap(({ dates }) => dates ?? [])
-  const span = !isUndated && dated.length && dated.length === live.length && { start: dated.map(({ start }) => start).sort()[0], end: dated.map(({ end }) => end).sort().at(-1)! }
-  // Made before the rule, or by someone else on a shared trip. It can still be saved, and the dates can be moved away
-  const [old] = span ? overlapping(others, span) : []
+  // Made before the rule, or by someone else on a shared trip. It can still be saved, and the dates can be moved away.
+  // It's about the dates as saved, so it stays put while dates are being chosen, and goes once new ones are saved
+  const saved = before.length ? datesOf({ parts: before }) : undefined
+  const [old] = saved && hasDates(saved) ? overlapping(others, saved) : []
 
   const change = (id: string, changes: Partial<Row>) => {
     setRows(rows.map((row) => (row.id === id ? { ...row, ...changes } : row)))
     setError('')
     setRefused(undefined)
+    setLostOuts(undefined)
   }
   const show = (row: Row) => {
     setOpened(row.id)
@@ -214,9 +238,10 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
     show(row)
   }
   // Nothing goes before the form is saved, so it can be undone
-  const remove = ({ id }: Row, isOut = true) => {
-    change(id, { isOut })
-    setFocus({ id: `${isOut ? 'undo' : 'remove'}-${id}` })
+  const remove = (row: Row, isOut = true) => {
+    change(row.id, { isOut })
+    setFocus({ id: `${isOut ? 'undo' : 'remove'}-${row.id}` })
+    setOutSaid(isOut ? outText(row) : '')
   }
   const forgetDates = () => {
     setRows(rows.map((row) => ({ ...row, days: row.dates ? countDays(row.dates) : row.days })))
@@ -224,7 +249,11 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
     setError('')
   }
 
-  const save = () => {
+  const kept = (row: Row) => trip?.parts.find((part) => part.id === row.id)?.kept.length ?? 0
+  const outText = (row: Row) =>
+    `${row.city?.name ?? 'The new city'} is out of the trip.${kept(row) > 0 ? ` Its ${kept(row)} kept ${kept(row) === 1 ? 'place goes' : 'places go'} when you save.` : ''}`
+
+  const save = (isSure = false) => {
     // Someone who tapped "Add another city" and then thought better of it
     const filled = live.filter(({ city }, i) => city || (!i && live.length === 1))
     if (filled.some(({ city }) => !city)) return setError('Choose a city first.')
@@ -241,7 +270,7 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
     // A day out past the end of a shorter stay goes, with what was kept there
     const lostIn = (id: string, dates: Dates) => (trip?.parts.find((part) => part.id === id)?.out ?? []).filter(({ day }) => day >= countDays(dates))
     const lost = chosen.flatMap(({ id, dates }) => lostIn(id, dates))
-    if (!lost.every(({ city }) => confirm(`Take the day out in ${cityOf(city).name} off the trip? Its places go too, once you save.`))) return
+    if (lost.length && !isSure) return setLostOuts(lost.map(({ city }) => cityOf(city).name))
     const parts = chosen.flatMap(({ id, city, dates }) => {
       const part = trip?.parts.find((part) => part.id === id)
       if (part) return [lostIn(id, dates).reduce((next, { city }) => ({ ...next, ...takeOutDay(next, city) }), { ...part, dates })]
@@ -253,9 +282,10 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
     if (!parts.length && !others.length) return setError('Someone else took this city out of the trip. Go back to see it now.')
     if (isSaved.current) return
     isSaved.current = true
-    changeTrip(trip ?? newTrip(chosen[0].city.id), { parts: inOrder([...parts, ...others]), people, pace })
+    const changed = trip ?? newTrip(chosen[0].city.id)
+    changeTrip(changed, { parts: inOrder([...parts, ...others]), people, pace })
     const isTogether = user && people.adults + people.children > 1
-    location.hash = trip ? '#trip' : isTogether ? '#coming' : rows.length > 1 ? '#trip' : '#places'
+    location.hash = trip ? addressOf(changed) : isTogether ? '#coming' : rows.length > 1 ? addressOf(changed) : addressOf(changed, '#places', chosen[0].city.id)
   }
   const confirmDelete = (isOn: boolean) => {
     setDeleting(isOn)
@@ -298,11 +328,19 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
             }}
           />
         )}
-        <section aria-label={city && rows.length > 1 ? `When in ${city.name}` : 'When'}>
+        <section
+          aria-label={city && rows.length > 1 ? `When in ${city.name}` : 'When'}
+          onKeyDown={(event) => {
+            // Closes the calendar, back on the button that opened it
+            if (event.key !== 'Escape' || !isChoosing) return
+            setChoosing(false)
+            setFocus({ id: `when-${id}` })
+          }}
+        >
           <div className="when">
             <h3>When?</h3>
             {!isUndated && (
-              <button className="quiet" aria-expanded={isChoosing} onClick={() => setChoosing(!isChoosing)}>
+              <button id={`when-${id}`} className="quiet" aria-expanded={isChoosing} onClick={() => setChoosing(!isChoosing)}>
                 {dates ? `${formatRange(dates)}, ${inDays(countDays(dates))}` : 'Add dates'}
               </button>
             )}
@@ -326,7 +364,7 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
           ) : (
             isChoosing && (
               <>
-                <Calendar dates={dates} near={last} taken={taken} onRefuse={setRefused} onChange={(dates) => change(id, { dates, days: countDays(dates) })} />
+                <Calendar dates={dates} near={last} taken={taken} hasTwo onRefuse={setRefused} onChange={(dates) => change(id, { dates, days: countDays(dates) })} />
                 <Refused other={refused} onClear={() => change(id, { dates: undefined })} />
                 <button className="quiet" onClick={forgetDates}>
                   I don’t know the dates yet
@@ -356,14 +394,28 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
     )
   }
 
-  const kept = (row: Row) => trip?.parts.find((part) => part.id === row.id)?.kept.length ?? 0
   return (
     <main className="new-trip" data-city={pictured?.id}>
       <div className="form">
-        <a className="back" href={trip ? '#trip' : user ? '#trips' : '#home'}>
+        <a className="back" href={trip ? addressOf(trip) : user ? '#trips' : '#home'}>
           {trip ? titleOfTrip(trip) : user ? 'Trips' : 'Home'}
         </a>
         <h1>{trip ? 'Change the trip' : 'Plan a new trip'}</h1>
+        {leaving && (
+          <Ask
+            question="Leave without saving your changes?"
+            yes="Leave"
+            no="Keep editing"
+            onYes={() => {
+              isLeaving.current = true
+              leaving.click()
+            }}
+            onNo={() => {
+              setLeaving(undefined)
+              leaving.focus()
+            }}
+          />
+        )}
         {old && (
           <p className="overlap">
             This trip overlaps with {nameOfTrip(old)}, {formatRange(datesOf(old))}. Change the dates of one.
@@ -378,10 +430,7 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
               <li key={row.id} data-city={row.city?.id ?? ''} aria-current={row === open || undefined}>
                 {row.isOut ? (
                   <div className="city-row">
-                    <p role="status">
-                      {row.city?.name ?? 'The new city'} is out of the trip.
-                      {kept(row) > 0 && ` Its ${kept(row)} kept ${kept(row) === 1 ? 'place goes' : 'places go'} when you save.`}
-                    </p>
+                    <p>{outText(row)}</p>
                     <button id={`undo-${row.id}`} className="quiet" onClick={() => remove(row, false)}>
                       Undo
                     </button>
@@ -411,6 +460,9 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
             ))}
           </ul>
         )}
+        <p className="hidden" role="status">
+          {outSaid}
+        </p>
         {canAdd && (
           <button className="quiet" onClick={add}>
             Add another city
@@ -459,9 +511,25 @@ export function NewTrip({ user, trip, start, isAdding }: Props) {
         <p className="error" role="alert">
           {error}
         </p>
-        <button className={live.length === 1 && live[0].city ? 'button' : 'button ink'} onClick={save}>
-          {!trip ? 'Start planning' : isDraft ? 'Done' : 'Save changes'}
-        </button>
+        {lostOuts ? (
+          <Ask
+            question={`Take the day ${lostOuts.length > 1 ? 'outs' : 'out'} in ${new Intl.ListFormat('en-GB').format(lostOuts)} off the trip? Its places go too, once you save.`}
+            yes={lostOuts.length > 1 ? 'Take them out' : 'Take it out'}
+            no="Keep it"
+            onYes={() => {
+              setLostOuts(undefined)
+              save(true)
+            }}
+            onNo={() => {
+              setLostOuts(undefined)
+              setFocus({ id: 'save' })
+            }}
+          />
+        ) : (
+          <button id="save" className={live.length === 1 && live[0].city ? 'button' : 'button ink'} onClick={() => save()}>
+            {!trip ? 'Start planning' : isDraft ? 'Done' : 'Save changes'}
+          </button>
+        )}
         {isDraft && <p className="small">Trips you don’t save are deleted a day after your last change.</p>}
         {trip && isMine(trip) && (
           <div className="delete">
@@ -509,7 +577,7 @@ export function Refused({ other, onClear }: { other?: Taken; onClear: () => void
             You already have a trip on these dates: {other.name}, {formatRange(other.dates)}.
           </p>
           {other.id && (
-            <a className="quiet" href="#trip" onClick={() => openTrip(other.id!)}>
+            <a className="quiet" href={addressOf({ id: other.id })}>
               Open {other.name.replace(' (not saved)', '')}
             </a>
           )}

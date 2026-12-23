@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { nameOf, problem, put, saveTrip, syncNow, takeOut, titleOfTrip, useAccount } from './account.ts'
+import { addressOf, nameOf, problem, put, saveTrip, syncNow, takeOut, titleOfTrip, useAccount } from './account.ts'
 import { cityOf, placeOf } from './cities/index.ts'
 import { clock, dayName, formatDate, formatRange, hasDates, lengthInWords, monthOf } from './dates.ts'
 import { prepare, upload, urlOf } from './files.ts'
@@ -37,7 +37,7 @@ export function Photos({ trip }: { trip: Trip }) {
   return (
     <main className="story" data-city={parts[0].city}>
       <div className="story-head">
-        <a className="back" href="#trip">
+        <a className="back" href={addressOf(trip)}>
           {titleOfTrip(trip)}
         </a>
         {first && <img src={urlOf(first)} alt="" style={{ aspectRatio: Math.max(first.shape, 1.3) }} />}

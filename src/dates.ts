@@ -44,6 +44,13 @@ export function formatRange(dates: Dates) {
   return dates.end.slice(0, 4) === today().slice(0, 4) ? text : `${text}${american ? ',' : ''} ${dates.end.slice(0, 4)}`
 }
 
+/** The days between two stays that neither covers, if there are any */
+export const gapBetween = (before: Dates, after: Dates): Dates | undefined =>
+  hasDates(after) && addDays(before.end, 1) < after.start ? { start: addDays(before.end, 1), end: addDays(after.start, -1) } : undefined
+
+/** '15 January', '15 and 16 January', '15 to 18 January' */
+export const formatDays = (dates: Dates) => (countDays(dates) === 2 ? formatRange(dates).replace(' to ', ' and ') : formatRange(dates))
+
 /** Such as 'May 2027' */
 export const formatMonth = (date: string) => format({ month: 'long', year: 'numeric' }).format(new Date(date))
 

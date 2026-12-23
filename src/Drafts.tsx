@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { deleteTrip, openTrip, saveTrip, titleOfTrip, useAccount } from './account.ts'
+import { addressOf, deleteTrip, openTrip, saveTrip, titleOfTrip, useAccount } from './account.ts'
 import { Ask } from './Ask.tsx'
 import { CityPhoto } from './CityPhoto.tsx'
 import { cityOf } from './cities/index.ts'
@@ -9,6 +9,10 @@ import { datesOf, timeLeft, type Trip } from './trips.ts'
 // Trips nobody saved yet: the bar at the top of their screens, and their rows on Trips and Home
 
 const WARNING = 'Trips you don’t save are deleted a day after your last change.'
+const OFFLINE = 'Saved on this device. It goes to your account when you’re online.'
+
+/** The offline line is true only until the trip has gone to the account */
+const isOld = (said: string, trip?: Trip) => said === OFFLINE && trip?.dirty !== true
 
 /** The countdown moves on by itself */
 function useNow() {
@@ -43,12 +47,12 @@ function useSaid(initial: () => string) {
 }
 
 /** The time left, delete and "Save trip". `onDone` hears what happened, to say it. */
-function Actions({ trip, now, onDone }: { trip: Trip; now: number; onDone: (said: string, isDeleted?: boolean) => void }) {
+function Actions({ trip, now, onDone }: { trip: Trip; now: number; onDone: (said: string, isDeleted?: boolean, id?: string) => void }) {
   const { user } = useAccount()
   const save = () => {
     if (user) {
       saveTrip(trip)
-      return onDone(navigator.onLine ? 'Saved to your trips.' : 'Saved on this device. It goes to your account when you’re online.')
+      return onDone(navigator.onLine ? 'Saved to your trips.' : OFFLINE, false, trip.id)
     }
     if (!navigator.onLine) return onDone('Registering needs a connection. The trip stays on this device until then.')
     // App.tsx saves it once they're logged in, and comes back here
@@ -81,11 +85,12 @@ function Actions({ trip, now, onDone }: { trip: Trip; now: number; onDone: (said
   )
 }
 
-/** First on every screen of an unsaved trip. Pages that fill the window leave room for it (`--draft`). */
-export function DraftBar({ trip }: { trip: Trip }) {
+/** First on every screen of an unsaved trip. Pages that fill the window leave room for it (`--draft`). A `note` goes above it, on any trip. */
+export function DraftBar({ trip, note }: { trip: Trip; note?: string }) {
   const { user } = useAccount()
   const now = useNow()
-  const [said, setSaid, status] = useSaid(() => takeSaved(trip.id))
+  const [told, setSaid, status] = useSaid(() => takeSaved(trip.id))
+  const said = isOld(told, trip) ? '' : told
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const root = document.documentElement.style
@@ -99,6 +104,11 @@ export function DraftBar({ trip }: { trip: Trip }) {
   const isShown = trip.unsaved || said
   return (
     <div ref={box}>
+      {note && (
+        <p className="draft-bar said" role="status">
+          {note}
+        </p>
+      )}
       {isShown && (
         <section className={said ? 'draft-bar said' : 'draft-bar'} aria-label="Unsaved trip">
           {said ? (
@@ -130,7 +140,9 @@ export function DraftBar({ trip }: { trip: Trip }) {
 /** The unsaved trips, above the others */
 export function Drafts({ trips }: { trips: Trip[] }) {
   const now = useNow()
-  const [said, setSaid, status] = useSaid(() => trips.map(({ id }) => takeSaved(id)).find(Boolean) || takeDeleted())
+  const [told, setSaid, status] = useSaid(() => trips.map(({ id }) => takeSaved(id)).find(Boolean) || takeDeleted())
+  const [savedId, setSavedId] = useState<string>()
+  const said = isOld(told, useAccount().trips.find(({ id }) => id === savedId)) ? '' : told
   return (
     <section className="drafts" aria-labelledby="unsaved">
       {trips.length > 0 && (
@@ -142,7 +154,7 @@ export function Drafts({ trips }: { trips: Trip[] }) {
           <ul>
             {trips.map((trip) => (
               <li key={trip.id}>
-                <a href="#trip" onClick={() => openTrip(trip.id)}>
+                <a href={addressOf(trip)}>
                   <span data-city={trip.parts[0].city}>
                     <CityPhoto city={cityOf(trip.parts[0].city)} isSmall />
                   </span>
@@ -151,7 +163,14 @@ export function Drafts({ trips }: { trips: Trip[] }) {
                     {formatRange(datesOf(trip))}
                   </span>
                 </a>
-                <Actions trip={trip} now={now} onDone={setSaid} />
+                <Actions
+                  trip={trip}
+                  now={now}
+                  onDone={(text, _, id) => {
+                    setSaid(text)
+                    setSavedId(id)
+                  }}
+                />
               </li>
             ))}
           </ul>

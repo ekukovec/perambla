@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { nameOf, openPart, put, takeOut, titleOfTrip, useAccount } from './account.ts'
+import { addressOf, nameOf, put, takeOut, titleOfTrip, useAccount } from './account.ts'
 import { placeOf } from './cities/index.ts'
 import { addDays, countDays, dayOf, hasDates } from './dates.ts'
 import { MAX_NOTE, MAX_THINGS, datesOf, type Item, type Note, type Trip } from './trips.ts'
@@ -21,7 +21,7 @@ export default function Notes({ trip, atLists }: { trip: Trip; atLists: boolean 
   )
   return (
     <main className="settings notes">
-      <a className="back" href="#trip">
+      <a className="back" href={addressOf(trip)}>
         {titleOfTrip(trip)}
       </a>
       <h1>Notes</h1>
@@ -41,7 +41,7 @@ export default function Notes({ trip, atLists }: { trip: Trip; atLists: boolean 
         ))}
         {onStops.map(({ id, note, part, name }) => (
           <li key={id}>
-            <a href="#plan" onClick={() => openPart(part.id)}>
+            <a href={addressOf(trip, '#plan', part.city)}>
               <span className="prose">{note}</span>
               <span className="note">{name}</span>
             </a>

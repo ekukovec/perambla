@@ -256,7 +256,7 @@ export default function FilmPage({ trip }: { trip: Trip }) {
         mine.length > 0 && (
           <p className="small">
             Put your plan online and the film can end with its address, so others can walk it too.{' '}
-            <a className="quiet" href={mine.length === 1 ? '#publish' : '#trip'} onClick={() => mine.length === 1 && openPart(mine[0].id)}>
+            <a className="quiet" href={mine.length === 1 ? '#publish' : `#trip/${trip.id}`} onClick={() => mine.length === 1 && openPart(mine[0].id)}>
               Put it online
             </a>
           </p>

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { problem, publish, readPlans, saveMe, titleOfTrip, unpublish, useAccount } from './account.ts'
+import { addressOf, problem, publish, readPlans, saveMe, titleOfTrip, unpublish, useAccount } from './account.ts'
 import { cityOf, cityWith, placeOf } from './cities/index.ts'
 import { NameField } from './Profile.tsx'
 import { MAX_INTRO, same, type Part, type Published, type Trip } from './trips.ts'
@@ -52,7 +52,7 @@ export default function Publish({ trip, part }: { trip: Trip; part: Part }) {
 
   return (
     <main className="settings publish">
-      <a className="back" href="#trip">
+      <a className="back" href={addressOf(trip)}>
         {titleOfTrip(trip)}
       </a>
       <h1>{trip.parts.length > 1 ? `Put ${cityOf(part.city).name} online` : 'Put this plan online'}</h1>

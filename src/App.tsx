@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
-import { activeTrips, changePart, currentPart, currentTrip, isMine, openCity, openTrip, saveTrip, startSyncing, titleOfTrip, useAccount } from './account.ts'
+import { activeTrips, addressOf, changePart, currentPart, currentTrip, isMine, openCity, openPart, openTrip, saveTrip, startSyncing, titleOfTrip, useAccount } from './account.ts'
 import { cities, cityOf, cityWith, placeOf } from './cities/index.ts'
 import { cityNow } from './dates.ts'
 import { DraftBar } from './Drafts.tsx'
@@ -45,6 +45,14 @@ export default function App() {
   // And the one before it, for Log in's back link
   const [[view, from], setView] = useState([location.hash, ''])
   const { date } = cityNow()
+  // '#places/ljubljana', from the marketing page, opens that city. '#keep/round-tower', from there too, keeps a place.
+  // A trip's own addresses carry its id, so that Back and Forward show the same trip: '#trip/<id>', '#places/<id>/izola'
+  const [page, ...rest] = view.split('/')
+  // Longer than the old form, it starts with one, also when that's not a trip id at all
+  const tripId = page in OLD_LENGTH && (isTripId(rest[0]) || rest.length > OLD_LENGTH[page]) ? rest.shift() : undefined
+  const [part = '', day] = rest
+  // Town ids are lower case, also when someone types '#city/Piran'
+  const asked = part.toLowerCase()
   // Unsaved trips have their own rows, and Home only turns into Today for a saved one
   const saved = activeTrips(trips).filter((trip) => !trip.unsaved)
   const [during] = saved.flatMap((trip) => {
@@ -55,11 +63,20 @@ export default function App() {
   // Looking at the places of a city opens a draft. It isn't a trip yet, so the screens of a trip stay with a real one
   const real = activeTrips(trips).find((trip) => datesOf(trip).end >= date) ?? activeTrips(trips)[0]
   const isLooking = opened === account.draft && !!real && TRIP_SCREENS.includes(view.split('/')[0])
-  const trip = isLooking ? real : opened
-  const here = currentPart(account, trip, date)
+  // One that's gone since, or never was on this account, falls back to the trip on screen and says so
+  const addressedTrip = activeTrips(trips).find(({ id }) => id === tripId)
+  const isGone = tripId !== undefined && !addressedTrip
+  const trip = addressedTrip ?? (isLooking ? real : opened)
+  const [isAddressed, shownTrip] = [!!addressedTrip, account.current]
+  // '#places/izola' and '#plan/izola/2' are about that city of the trip on screen, also when another one was open.
+  // ponytail: a trip that comes back to a city gets its first stay there. Put the stay's number in the address if that matters
+  const shownPart = account.part
+  const addressed = ['#places', '#plan'].includes(page) ? trip.parts.find(({ city }) => city === asked) : undefined
+  const here = addressed ?? currentPart(account, trip, date)
+  const addressedId = addressed?.id
   useEffect(() => {
-    if (isLooking) openTrip(trip.id)
-  }, [isLooking, trip.id])
+    if (isLooking || (isAddressed && shownTrip !== trip.id)) openTrip(trip.id)
+  }, [isLooking, isAddressed, shownTrip, trip.id])
 
   useEffect(() => {
     const onHashChange = (event: HashChangeEvent) => {
@@ -70,10 +87,6 @@ export default function App() {
     return () => removeEventListener('hashchange', onHashChange)
   }, [])
 
-  // '#places/ljubljana', from the marketing page, opens that city. '#keep/round-tower', from there too, keeps a place
-  const [page, part = ''] = view.split('/')
-  // Town ids are lower case, also when someone types '#city/Piran'
-  const asked = part.toLowerCase()
   const isCity = cityOf(asked).id === asked
   // A town we have no guide for, and that's in none of their trips. It shouldn't open some other city instead
   const isUnknown = ['#places', '#city'].includes(page) && !!part && !isCity
@@ -81,16 +94,18 @@ export default function App() {
   const city = wanted ? cityWith(wanted.id) : cityOf(here.city)
   useEffect(() => {
     // The town stays in the address, so that a copied link opens the same town
-    if (page === '#places' && isCity) {
+    if (addressedId) {
+      if (shownPart !== addressedId) openPart(addressedId)
+    } else if (['#places', '#plan'].includes(page) && isCity) {
       if (here.city !== asked) openCity(asked, date)
     } else if (!isUnknown && here.city !== city.id) openCity(city.id, date) // then this runs again, with the right trip
-  }, [page, asked, isCity, isUnknown, city.id, here.city, date])
+  }, [page, asked, isCity, isUnknown, city.id, here.city, date, addressedId, shownPart])
   useEffect(() => {
     if (here.city !== city.id) return
     // Keeping makes an unsaved trip, for visitors too. They log in when they save it
     if (wanted) {
       if (!here.kept.includes(wanted.id)) changePart(trip, here, { kept: [...here.kept, wanted.id] })
-      return location.replace('#places')
+      return location.replace(addressOf(trip, '#places', here.city))
     }
     if (!user) return
     // Logging in with Google leaves the app, so Login.tsx noted which view to come back to
@@ -124,7 +139,9 @@ export default function App() {
       <>
         <Tabs tab={tab} user={user} isTask={kind === 'task'} />
         {/* Not on the login page that a visitor gets instead */}
-        {DRAFT_SCREENS.includes(page) && (user || !NEEDS_LOGIN.includes(page)) && <DraftBar key={page + trip.id} trip={trip} />}
+        {(DRAFT_SCREENS.includes(page) || isGone) && (user || !NEEDS_LOGIN.includes(page)) && (
+          <DraftBar key={page + trip.id} trip={trip} note={isGone ? `That trip isn’t in your trips. This is ${titleOfTrip(trip)}.` : undefined} />
+        )}
         {kind === 'rail' ? (
           <div className="with-rail">
             <TripRail trip={trip} part={here.id} view={view} today={date} />
@@ -155,8 +172,8 @@ export default function App() {
   if (user && !user.travel) return <TravelForm user={user} isFirst />
 
   if (isToday) return inTab('Home', <Today key={(during?.part ?? here).id} {...(during ?? { trip, part: here })} />)
-  if (page === '#trip') return inTab('Trips', <Overview key={trip.id} trip={trip} />, undefined, <Waiting back={['#trips', 'Trips']} title={titleOfTrip(trip)} isTrip />)
-  if (page === '#plan') return inTab('Trips', planOf(trip, here, Number(part)))
+  if (page === '#trip') return inTab('Trips', <Overview key={trip.id} trip={trip} today={date} />, undefined, <Waiting back={['#trips', 'Trips']} title={titleOfTrip(trip)} isTrip />)
+  if (page === '#plan') return inTab('Trips', planOf(trip, here, Number(addressed ? day : part)))
   if (page === '#stay') return inTab('Trips', <Stay key={here.id} trip={trip} part={here} />, 'rail')
   if (page === '#publish' && isMine(trip)) return inTab('Trips', <Publish key={here.id} trip={trip} part={here} />, 'rail')
   // The way into a city: with the first one open, that's the way on to the second
@@ -200,12 +217,17 @@ export default function App() {
   const next = saved.find((trip) => datesOf(trip).end >= date)
   // Where the getaways are from: a trip today, unsaved ones too
   const todayIn = activeTrips(trips).map(partNow).find(Boolean)?.city
-  // "Plan another trip" on Today comes here (#search)
-  const home = <Home next={next} drafts={activeTrips(trips).filter((trip) => trip.unsaved)} today={date} user={user} todayIn={todayIn} isFromToday={page === '#search'} />
+  // "Plan another trip" on Today and "Plan a new trip" on Trips come here (#search)
+  const isSearch = page === '#search'
+  const home = <Home next={next} drafts={activeTrips(trips).filter((trip) => trip.unsaved)} today={date} user={user} todayIn={todayIn} isSearch={isSearch} isFromToday={isSearch && (!!during || from === '#today')} />
   return inTab('Home', home)
 }
 
 const planOf = (trip: Trip, part: Part, day: number) => <Plan key={`${part.id} ${day}`} trip={trip} part={part} startDay={Math.max(0, (day || 1) - 1)} />
+
+/** The pages whose address can hold the trip's id, right after the page, and how long their old addresses without it are */
+const OLD_LENGTH: Record<string, number> = { '#trip': 0, '#places': 1, '#plan': 2, '#change': 1 }
+const isTripId = (text = '') => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(text)
 
 const TRIP_SCREENS = ['#trip', '#plan', '#stay', '#way', '#together', '#coming', '#publish', '#notes', '#bookings', '#booking', '#costs', '#cost', '#photos', '#photo', '#film']
 

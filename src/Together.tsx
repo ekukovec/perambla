@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { describeGroup, invitation, isMine, joinTrip, leaveTrip, openTrip, problem, readInvite, saveMe, setInvite, titleOfTrip, type Invited, type User } from './account.ts'
+import { addressOf, describeGroup, invitation, isMine, joinTrip, leaveTrip, openTrip, problem, readInvite, saveMe, setInvite, titleOfTrip, type Invited, type User } from './account.ts'
 import { CityPhoto } from './CityPhoto.tsx'
 import { cityOf } from './cities/index.ts'
 import { formatRange } from './dates.ts'
@@ -42,7 +42,7 @@ export function Together({ user, trip, isNew }: { user: User; trip: Trip; isNew?
 
   return (
     <main className="settings together">
-      <a className="back" href="#trip">
+      <a className="back" href={addressOf(trip)}>
         {title}
       </a>
       <h1>{describeGroup(trip) ?? (isNew ? 'Plan it with the others' : 'Plan together')}</h1>
@@ -162,7 +162,7 @@ export function Join({ invite, user, trips }: { invite: string; user: User | nul
   useEffect(() => {
     if (!joined || !user) return
     openTrip(joined.id)
-    location.replace('#trip')
+    location.replace(addressOf(joined))
   }, [joined, user])
 
   if (!invited)

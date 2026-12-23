@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
-import { activeTrips, changeTrip, nameOfTrip, newPart, newTrip, useAccount } from './account.ts'
+import { activeTrips, addressOf, changeTrip, nameOfTrip, newPart, newTrip, useAccount } from './account.ts'
 import { Calendar, type Taken } from './Calendar.tsx'
 import { MAX_DAYS, countDays, formatDay, formatRange, hasDates, someday, type Dates } from './dates.ts'
 import { CityField, Refused, Stepper } from './NewTrip.tsx'
@@ -24,10 +24,10 @@ const FIRST = { where: 'input', when: '.month-days [aria-pressed="true"], .month
 const inDays = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`
 const count = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`
 
-type Props = { start?: City; opens?: Field }
+type Props = { start?: City; opens?: Field; /** Told the chosen dates, for the getaways below */ onDates?: (dates?: Dates) => void }
 
 /** Where, when and who, then "Start planning": an unsaved trip, and its Places. Without dates it's "3 days, no dates yet". */
-export function Search({ start, opens }: Props) {
+export function Search({ start, opens, onDates }: Props) {
   const { trips } = useAccount()
   const isPhone = useIsPhone()
   const [city, setCity] = useState(start)
@@ -38,6 +38,7 @@ export function Search({ start, opens }: Props) {
   const [isHalf, setHalf] = useState(false)
   const [isUndated, setUndated] = useState(false)
   const [days, setDays] = useState(3)
+  useEffect(() => onDates?.(!isUndated && !isHalf ? dates : undefined), [onDates, dates, isHalf, isUndated])
   const [people, setPeople] = useState({ adults: 2, children: 0 })
   const [refused, setRefused] = useState<Taken>()
   const [error, setError] = useState('')
@@ -76,8 +77,9 @@ export function Search({ start, opens }: Props) {
     if (isStarted.current) return
     isStarted.current = true
     const when = !isUndated && dates ? dates : someday(days)
-    changeTrip(newTrip(city.id), { parts: [newPart(city.id, when)], people, pace: usualPace() })
-    location.hash = '#places'
+    const trip = newTrip(city.id)
+    changeTrip(trip, { parts: [newPart(city.id, when)], people, pace: usualPace() })
+    location.hash = addressOf(trip, '#places', city.id)
   }
 
   const whenText = isUndated ? inDays(days) : !dates ? 'Add dates' : isHalf ? `From ${formatDay(dates.start)}` : formatRange(dates)

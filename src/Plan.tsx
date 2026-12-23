@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { changePart, openPart, titleOfTrip } from './account.ts'
+import { addressOf, changePart, openPart, titleOfTrip } from './account.ts'
 import { cityOf, cityWith, placeOf } from './cities/index.ts'
 import { clock, cityNow, dayName, hasDates } from './dates.ts'
 import { Map } from './Map.tsx'
@@ -102,7 +102,7 @@ export default function Plan({ trip, part, startDay }: { trip: Trip; part: Part;
 
   return (
     <main className="plan" data-city={today.city}>
-      <a className="on-map" href="#trip">
+      <a className="on-map" href={addressOf(trip)}>
         {titleOfTrip(trip)}
       </a>
       <Map city={town.id} stops={stops} hotel={today.hotel} back={back} />
@@ -272,7 +272,7 @@ export default function Plan({ trip, part, startDay }: { trip: Trip; part: Part;
               Back to today
             </a>
           )}
-          <a className="quiet" href="#places">
+          <a className="quiet" href={addressOf(trip, '#places', city.id)}>
             Change your places
           </a>
           {ride && (

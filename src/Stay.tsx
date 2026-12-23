@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { changePart, openPart, problem, titleOfTrip } from './account.ts'
+import { addressOf, changePart, openPart, problem, titleOfTrip } from './account.ts'
 import { cityOf } from './cities/index.ts'
 import { countDays, dayName, fromField, toField } from './dates.ts'
 import { findHotel, type Found } from './hotel.ts'
@@ -34,7 +34,7 @@ export default function Stay({ trip, part }: { trip: Trip; part: Part }) {
 
   return (
     <main className="settings stay">
-      <a className="back" href="#trip">
+      <a className="back" href={addressOf(trip)}>
         {titleOfTrip(trip)}
       </a>
       <h1>{trip.parts.length > 1 ? `Where you stay in ${city.name}` : 'Where you stay'}</h1>
@@ -112,7 +112,7 @@ export default function Stay({ trip, part }: { trip: Trip; part: Part }) {
             ),
         )}
       </ul>
-      <a className="button" href={kept.length ? '#plan' : '#places'}>
+      <a className="button" href={addressOf(trip, kept.length ? '#plan' : '#places', part.city)}>
         {kept.length ? 'See your plan' : 'Choose places'}
       </a>
     </main>

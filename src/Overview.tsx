@@ -1,30 +1,50 @@
-import { Suspense } from 'react'
-import { describeGroup, isMine, openPart, titleOfTrip } from './account.ts'
+import { Fragment, Suspense } from 'react'
+import { activeTrips, addressOf, describeGroup, nameOfTrip, openPart, phaseOf, toDo, tripRows, useAccount } from './account.ts'
 import { CityPhoto } from './CityPhoto.tsx'
 import { cityOf } from './cities/index.ts'
-import { money, totalOf } from './costs.ts'
-import { dayName, formatRange, clock } from './dates.ts'
+import { addDays, clock, countDays, dayName, formatDays, formatRange, gapBetween } from './dates.ts'
+import { urlOf } from './files.ts'
 import { Map } from './Map.tsx'
 import { schedule, walkingMinutes } from './plan.ts'
 import { RouteMap } from './RouteMap.tsx'
+import { TripTitle } from './Tabs.tsx'
+import { ToDo } from './Trips.tsx'
 import type { People } from './travel.ts'
-import { datesOf, type Part, type Trip } from './trips.ts'
+import { datesOf, overlapping, type Part, type Trip } from './trips.ts'
 import { usePlan } from './usePlan.ts'
-import { describeJourney, journeyTo, limitsOf, partNow, tripWord, waiting } from './way.ts'
+import { describeJourney, journeyTo, limitsOf, partNow, tripWord } from './way.ts'
 
 const count = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`
 
 const describePeople = ({ adults, children }: People) =>
   count(adults, 'adult', 'adults') + (children ? ` and ${count(children, 'child', 'children')}` : '')
 
-/** The whole trip on one page: its cities, their days, and everything that belongs to it. */
-export default function Overview({ trip }: { trip: Trip }) {
-  const { parts, notes, items, bookings, costs, photos } = trip
+/** The city you're in by the dates, also before anything is kept there, and which of its days today is */
+function todayIn(trip: Trip, today: string) {
+  const part = partNow(trip) ?? trip.parts.findLast(({ dates }) => dates.start <= today && today <= dates.end)
+  return part && { part, day: countDays({ start: part.dates.start, end: today }) - 1 }
+}
+
+/**
+ * The whole trip on one page. What leads depends on when it is: what's still to do before the trip, today's city during
+ * it, the photos and the film after it. Then the cities with their days, and everything else that belongs to the trip.
+ */
+export default function Overview({ trip, today }: { trip: Trip; today: string }) {
+  const { trips } = useAccount()
+  const { parts, photos = [] } = trip
   const isOne = parts.length === 1
+  const dates = datesOf(trip)
   const group = describeGroup(trip)
-  const about = [formatRange(datesOf(trip)), trip.people && describePeople(trip.people), group?.replace('With', 'with')]
-  const now = partNow(trip)
-  const inCity = (text: string, other: string, { city }: Part) => (isOne ? text : `${other} ${cityOf(city).name}`)
+  const about = [formatRange(dates), trip.people && describePeople(trip.people), group?.replace('With', 'with')]
+  const phase = phaseOf(trip, today)
+  const now = phase === 'during' ? todayIn(trip, today) : undefined
+  const tasks = phase === 'before' ? toDo(trip).slice(0, 3) : []
+  const rows = tripRows(trip, today)
+  // After the trip, the photos and putting plans online lead, so the list doesn't repeat them
+  const [lead, list] = phase === 'after' ? [rows.filter(({ id }) => id === 'publish'), rows.filter(({ id }) => !['photos', 'publish'].includes(id))] : [[], rows]
+  // Since there's one trip per date, that's one made before the rule
+  const [other] = overlapping(activeTrips(trips), dates, trip.id)
+  const cover = photos.find(({ shape }) => shape > 1) ?? photos[0]
   return (
     <main className="overview" data-city={parts[0].city}>
       <div className="trip">
@@ -34,110 +54,121 @@ export default function Overview({ trip }: { trip: Trip }) {
         <header>
           <CityPhoto city={cityOf(parts[0].city)} />
           <div>
-            <h1>{titleOfTrip(trip)}</h1>
+            <h1>
+              <TripTitle trip={trip} />
+            </h1>
             <p className="note">{about.filter(Boolean).join(', ')}</p>
           </div>
         </header>
+        {other && (
+          <p className="overlap">
+            This overlaps with {nameOfTrip(other)}. Change the dates of one.{' '}
+            <a className="quiet" href={addressOf(trip, '#change')}>
+              Change dates
+            </a>
+          </p>
+        )}
+        {tasks.length > 0 && (
+          <section className="lead" aria-labelledby="lead">
+            <h2 id="lead">Still to do</h2>
+            <ToDo tasks={tasks} />
+          </section>
+        )}
+        {now && (
+          <section className="lead" aria-labelledby="lead" data-city={now.part.city}>
+            <h2 id="lead">
+              Today in <span className="town">{cityOf(now.part.city).name}</span>
+            </h2>
+            <p>
+              {dayName(dates, countDays({ start: dates.start, end: today }) - 1)}, day {countDays({ start: dates.start, end: today })} of {countDays(dates)}
+            </p>
+            <Suspense fallback={<p className="note">&nbsp;</p>}>
+              <p className="note">
+                <DayText trip={trip} part={now.part} day={now.day} />
+              </p>
+            </Suspense>
+            <a className="button" href="#today" onClick={() => openPart(now.part.id)}>
+              Where to go now
+            </a>
+          </section>
+        )}
+        {phase === 'after' && (
+          <section className="lead" aria-label="Photos">
+            {photos.length >= 3 ? (
+              <>
+                {/* ponytail: one of the photos, not a still of the film. Draw a frame of the film here if Erik wants it */}
+                <img className="still" src={urlOf(cover)} alt="" />
+                <a className="button" href="#film">
+                  Watch your trip film
+                </a>
+                <a className="quiet" href="#photos">
+                  Add more photos
+                </a>
+              </>
+            ) : (
+              <>
+                <p className="prose">Add your photos and they fall into place along the route you walked.</p>
+                <a className="button" href="#photos">
+                  Add photos
+                </a>
+              </>
+            )}
+            {lead.length > 0 && <Rows rows={lead} />}
+          </section>
+        )}
         {parts.map((part, i) => {
           const on = journeyTo(trip, i + 1)
           const { name } = cityOf(part.city)
+          // Days that no city covers, before the next one
+          const gap = parts[i + 1] && gapBetween(part.dates, parts[i + 1].dates)
           return (
-            <section key={part.id} className="part" data-city={part.city} aria-label={name}>
-              <div className="city-head">
-                <h2>{name}</h2>
-                <a className="quiet" href="#stay" onClick={() => openPart(part.id)}>
-                  {part.hotel?.name ?? 'Add a hotel'}
-                </a>
-              </div>
-              <ol className="rows">
-                <Suspense fallback={<li className="note">Planning your days</li>}>
-                  <Days trip={trip} part={part} />
-                </Suspense>
-                {on && (
-                  <li>
-                    <a href="#way" onClick={() => openPart(on.to.id)}>
-                      {describeJourney(on)}
-                      <span>{[on.way?.arrives !== undefined && `Arrives ${clock(on.way.arrives)}`, on.way?.note].filter(Boolean).join(', ')}</span>
+            <Fragment key={part.id}>
+              <section className="part" data-city={part.city} aria-labelledby={`city-${part.id}`}>
+                <div className="city-head">
+                  <h2 id={`city-${part.id}`}>{name}</h2>
+                  {/* After the trip, only the hotel it had */}
+                  {(phase !== 'after' || part.hotel) && (
+                    <a className="quiet" href="#stay" onClick={() => openPart(part.id)}>
+                      {part.hotel?.name ?? 'Add a hotel'}
                     </a>
-                  </li>
-                )}
-              </ol>
-            </section>
+                  )}
+                </div>
+                <ol className="rows">
+                  <Suspense fallback={Array.from({ length: countDays(part.dates) }, (_, i) => <li key={i} className="placeholder" aria-hidden="true" />)}>
+                    <Days trip={trip} part={part} today={today} />
+                  </Suspense>
+                  {on && (
+                    <li>
+                      <a href="#way" onClick={() => openPart(on.to.id)}>
+                        {describeJourney(on)}
+                        <span>{[on.way?.arrives !== undefined && `Arrives ${clock(on.way.arrives)}`, on.way?.note].filter(Boolean).join(', ')}</span>
+                      </a>
+                    </li>
+                  )}
+                </ol>
+              </section>
+              {gap && <Rows rows={[{ label: `${formatDays(gap)}: not in any city`, href: addressOf(trip, '#change'), detail: 'Change the trip' }]} />}
+            </Fragment>
           )
         })}
-        <ul className="rows">
-          {now && (
-            <li>
-              <a href="#today" onClick={() => openPart(now.id)}>
-                Today<span>Where to go now</span>
-              </a>
-            </li>
-          )}
-          {parts.map((part) => {
-            // Not those of a day out that doesn't fit now
-            const kept = part.kept.length - waiting(trip, part).length
-            return (
-              <li key={part.id}>
-                <a href="#places" onClick={() => openPart(part.id)}>
-                  {inCity('Places', 'Places in', part)}
-                  <span>{kept ? `${kept} kept` : 'Choose some'}</span>
-                </a>
-              </li>
-            )
-          })}
-          <li>
-            <a href="#photos">
-              Photos<span>{photos?.length}</span>
-            </a>
-          </li>
-          <li>
-            <a href="#bookings">
-              Tickets and bookings<span>{bookings?.length}</span>
-            </a>
-          </li>
-          <li>
-            <a href="#costs">
-              Costs<span>{costs && money(totalOf(costs), trip.currency)}</span>
-            </a>
-          </li>
-          <li>
-            <a href="#notes">
-              Notes<span>{notes?.length}</span>
-            </a>
-          </li>
-          <li>
-            <a href="#notes/lists">
-              Lists<span>{items && `${items.filter(({ done }) => done).length} of ${items.length} done`}</span>
-            </a>
-          </li>
-          <li>
-            <a href="#together">
-              Plan together<span>{group ?? 'Only you'}</span>
-            </a>
-          </li>
-          {parts.map(
-            (part) =>
-              isMine(trip) &&
-              !part.town &&
-              part.kept.length > 0 && (
-                <li key={part.id}>
-                  <a href="#publish" onClick={() => openPart(part.id)}>
-                    {inCity('Put this plan online', 'Put your plan online for', part)}
-                  </a>
-                </li>
-              ),
-          )}
-        </ul>
+        <section aria-labelledby="in-this-trip">
+          <h2 id="in-this-trip">In this trip</h2>
+          <Rows rows={list} />
+        </section>
         <p className="actions">
-          <a className="quiet" href="#change/add">
+          <a className="quiet" href={addressOf(trip, '#change', 'add')}>
             Add a city
           </a>
-          <a className="quiet" href="#change">
+          <a className="quiet" href={addressOf(trip, '#change')}>
             Change the trip
           </a>
         </p>
       </div>
-      {isOne ? (
+      {now ? (
+        <Suspense fallback={<div className="map" />}>
+          <DayOnMap trip={trip} part={now.part} day={now.day} />
+        </Suspense>
+      ) : isOne ? (
         <Suspense fallback={<div className="map" />}>
           <DaysOnMap trip={trip} part={parts[0]} />
         </Suspense>
@@ -148,12 +179,32 @@ export default function Overview({ trip }: { trip: Trip }) {
   )
 }
 
+/** Links that open a city of the trip first, where they belong to one */
+const Rows = ({ rows }: { rows: { label: string; href: string; detail?: string; part?: string }[] }) => (
+  <ul className="rows">
+    {rows.map(({ label, href, detail, part }) => (
+      <li key={label}>
+        <a href={href} onClick={() => part && openPart(part)}>
+          {label}
+          {detail && (
+            <span>
+              <span className="hidden">, </span>
+              {detail}
+            </span>
+          )}
+        </a>
+      </li>
+    ))}
+  </ul>
+)
+
 function usePlans(trip: Trip, part: Part) {
   const { days, calendar } = usePlan(trip, part)
   return { calendar, plans: days.map((ids, i) => schedule(ids, calendar[i])) }
 }
 
-function Days({ trip, part }: { trip: Trip; part: Part }) {
+/** "3 places, 4 km on foot", "1 place, then the bus", "You arrive at 14:40", "Day out in Koper, 3 places" */
+function useDescribe(trip: Trip, part: Part) {
   const { plans, calendar } = usePlans(trip, part)
   const limits = limitsOf(trip, part)
   const index = trip.parts.indexOf(part)
@@ -174,18 +225,36 @@ function Days({ trip, part }: { trip: Trip; part: Part }) {
     const km = Math.round((walkingMinutes(plans[i], calendar[i]) * 75) / 1000)
     return `${places}${km ? `, ${km} km on foot` : ''}`
   }
-  return plans.map((_, i) => (
-    <li key={i}>
-      <a href={`#plan/${i + 1}`} onClick={() => openPart(part.id)}>
-        {dayName(part.dates, i)}
-        <span>{describe(i)}</span>
-      </a>
-    </li>
-  ))
+  return { plans, describe }
+}
+
+const DayText = ({ trip, part, day }: { trip: Trip; part: Part; day: number }) => useDescribe(trip, part).describe(day)
+
+function Days({ trip, part, today }: { trip: Trip; part: Part; today: string }) {
+  const { plans, describe } = useDescribe(trip, part)
+  return plans.map((_, i) => {
+    const isToday = addDays(part.dates.start, i) === today
+    return (
+      <li key={i}>
+        {/* Each city has its own address, so that two cities' days aren't the same page */}
+        <a href={addressOf(trip, '#plan', part.city, i + 1)} aria-current={isToday ? 'date' : undefined} onClick={() => openPart(part.id)}>
+          {dayName(part.dates, i)}
+          {isToday && ', today'}
+          <span>{describe(i)}</span>
+        </a>
+      </li>
+    )
+  })
 }
 
 function DaysOnMap({ trip, part }: { trip: Trip; part: Part }) {
   const { plans, calendar } = usePlans(trip, part)
   // A day out is on another town's map
   return <Map city={part.city} stops={plans.filter((_, i) => !calendar[i].city).flat()} hotel={part.hotel} />
+}
+
+/** During the trip, only today's stops */
+function DayOnMap({ trip, part, day }: { trip: Trip; part: Part; day: number }) {
+  const { plans, calendar } = usePlans(trip, part)
+  return <Map city={calendar[day]?.city ?? part.city} stops={plans[day] ?? []} hotel={calendar[day]?.city ? undefined : part.hotel} />
 }

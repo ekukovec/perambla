@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { cityOf, isPlace, learn, placeOf } from './cities/index.ts'
-import { money, totalOf } from './costs.ts'
-import { cityNow, daysInWords, hasDates, preview, someday, type Dates } from './dates.ts'
+import { debtsOf, money, totalOf } from './costs.ts'
+import { cityNow, countDays, daysInWords, hasDates, preview, someday, type Dates } from './dates.ts'
 import { keepFiles } from './files.ts'
 import { load, save } from './storage.ts'
 import { isTravel, travel, usual, type Travel } from './travel.ts'
@@ -29,7 +29,16 @@ type Account = {
   providers: string[]
   /** Since when sending changes fails while there is a connection. Not saved */
   unsent?: number
+  /** Trips made while nobody was logged in. They go with whoever logs in next, also when `owner` is someone else */
+  guest?: string[]
 }
+
+/**
+ * The trips on this device that go with an account that logs in: all of them when they're its own or nobody's.
+ * Otherwise the trips of whoever's login ran out stay theirs, and only the ones made since, without a login, come along.
+ */
+export const tripsFor = ({ owner, trips, guest = [] }: { owner?: string; trips: Trip[]; guest?: string[] }, id: string) =>
+  owner === undefined || owner === id ? trips : trips.filter((trip) => guest.includes(trip.id))
 
 export const newPart = (id: string, dates: Dates = someday(3)): Part => ({
   id: crypto.randomUUID(),
@@ -63,7 +72,7 @@ function readUser(value: unknown): User | null {
 }
 
 function read(): Account {
-  const { user, owner, trips, current, part, city, brief } = load('account', {}, isObject)
+  const { user, owner, trips, current, part, city, brief, guest } = load('account', {}, isObject)
   const all = (trips ? readTrips(trips) : oldTrip()).filter((trip) => !isExpired(trip, Date.now()))
   // The browser was closed since, so the login is over: only what isn't saved on the server yet stays here
   const isOver = brief && !sessionStorage.getItem('brief')
@@ -76,6 +85,7 @@ function read(): Account {
     part,
     draft: newTrip(cityOf(city ?? '').id),
     ...(brief && { brief }),
+    ...(Array.isArray(guest) && { guest: guest.filter((id) => typeof id === 'string') }),
     providers: [],
   }
 }
@@ -96,8 +106,8 @@ const listeners = new Set<() => void>()
 function set(changes: Partial<Account>) {
   account = { ...account, ...changes }
   Object.assign(travel, account.user?.travel ?? usual)
-  const { user, owner, trips, current, part, draft, brief } = account
-  save('account', { user, owner, trips, current, part, city: draft.parts[0].city, brief })
+  const { user, owner, trips, current, part, draft, brief, guest } = account
+  save('account', { user, owner, trips, current, part, city: draft.parts[0].city, brief, guest })
   for (const listener of listeners) listener()
 }
 
@@ -168,7 +178,8 @@ export function changeTrip(trip: Trip, changes: Partial<Trip>) {
   // Several changes can follow each other before the screen is drawn again
   const now = account.trips.find((other) => other.id === trip.id)
   const next = withChanges(now ?? trip, changes, Date.now(), !now)
-  set({ trips: [...account.trips.filter((other) => other.id !== trip.id), next], current: trip.id })
+  const guest = !now && !account.user ? [...(account.guest ?? []), trip.id] : account.guest
+  set({ trips: [...account.trips.filter((other) => other.id !== trip.id), next], current: trip.id, guest })
   syncSoon()
 }
 
@@ -274,10 +285,10 @@ async function exchange() {
   // A tab opened later, while the login still holds
   if (account.brief) sessionStorage.setItem('brief', '1')
   // Trips made here before registering come along, but not someone else's
-  const local = account.owner === undefined || account.owner === now.id ? account.trips : []
+  const local = tripsFor(account, now.id)
   const saved = sent.filter((trip) => reply.saved?.includes(trip.id))
   const open = currentTrip(account, cityNow().date)
-  set({ user: now, owner: now.id, trips: mergeTrips(local, saved, readTrips(reply.trips)), providers, unsent: undefined })
+  set({ user: now, owner: now.id, trips: mergeTrips(local, saved, readTrips(reply.trips)), providers, unsent: undefined, guest: undefined })
   void keepFiles(activeTrips(account.trips).filter((trip) => datesOf(trip).end >= cityNow().date))
   // Deleted or no longer shared while it was on screen
   const isGone = account.draft.id !== open.id && !activeTrips(account.trips).some((trip) => trip.id === open.id)
@@ -331,6 +342,9 @@ export const titleInParts = (trip: { parts: Pick<Part, 'city'>[] }) => new Intl.
 
 // The rows of a trip
 
+/** A trip's own address, with its id, so that Back and Forward show the same trip: '#trip/<id>', '#places/<id>/izola' */
+export const addressOf = ({ id }: { id: string }, page = '#trip', ...more: (string | number)[]) => [page, id, ...more].join('/')
+
 export type Phase = 'before' | 'during' | 'after'
 /** Trips without dates are always ahead. */
 export function phaseOf(trip: Trip, today: string): Phase {
@@ -346,20 +360,30 @@ const ORDER: Record<Phase, string[]> = {
   after: ['photos', 'publish', 'costs', 'notes', 'together', 'places', 'bookings', 'lists'],
 }
 
+/** After the trip, what's still to pay back: "Ana owes you 24 euros". Yours first, as on Costs */
+function debtOf(trip: Trip) {
+  const me = account.user?.id ?? ''
+  const [debt] = debtsOf(trip.costs).toSorted((a, b) => Number([b.from, b.to].includes(me)) - Number([a.from, a.to].includes(me)))
+  if (!debt) return undefined
+  const { from, to, cents } = debt
+  return `${nameOf(trip, from)} ${from === me ? 'owe' : 'owes'} ${to === me ? 'you' : nameOf(trip, to)} ${money(cents, trip.currency)}`
+}
+
 /** Everything that belongs to a trip, in the order of its phase. Opening a row with a part opens that city first. */
 export function tripRows(trip: Trip, today: string): Row[] {
   const { parts, notes, items, bookings, costs, photos } = trip
   const inCity = (text: string, other: string, { city }: Part) => (parts.length === 1 ? text : `${other} ${cityOf(city).name}`)
   const number = (list?: unknown[]) => (list?.length ? String(list.length) : undefined)
+  const phase = phaseOf(trip, today)
   const rows: Row[] = [
     ...parts.map((part) => {
       // Not those of a day out that doesn't fit now
       const kept = part.kept.length - waiting(trip, part).length
-      return { id: 'places', label: inCity('Places', 'Places in', part), href: '#places', detail: kept ? `${kept} kept` : 'Choose some', part: part.id }
+      return { id: 'places', label: inCity('Places', 'Places in', part), href: addressOf(trip, '#places', part.city), detail: kept ? `${kept} kept` : 'Choose some', part: part.id }
     }),
     { id: 'photos', label: 'Photos', href: '#photos', detail: number(photos) },
     { id: 'bookings', label: 'Tickets and bookings', href: '#bookings', detail: number(bookings) },
-    { id: 'costs', label: 'Costs', href: '#costs', detail: costs?.length ? money(totalOf(costs), trip.currency) : undefined },
+    { id: 'costs', label: 'Costs', href: '#costs', detail: (phase === 'after' && debtOf(trip)) || (costs?.length ? money(totalOf(costs), trip.currency) : undefined) },
     { id: 'notes', label: 'Notes', href: '#notes', detail: number(notes) },
     { id: 'lists', label: 'Lists', href: '#notes/lists', detail: items?.length ? `${items.filter(({ done }) => done).length} of ${items.length} done` : undefined },
     { id: 'together', label: 'Plan together', href: '#together', detail: describeGroup(trip) ?? 'Only you' },
@@ -367,8 +391,35 @@ export function tripRows(trip: Trip, today: string): Row[] {
       .filter((part) => isMine(trip) && !part.town && part.kept.length > 0)
       .map((part) => ({ id: 'publish', label: inCity('Put this plan online', 'Put your plan online for', part), href: '#publish', part: part.id })),
   ]
-  const order = ORDER[phaseOf(trip, today)]
+  const order = ORDER[phase]
   return rows.toSorted((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+}
+
+/** What a trip still needs, the most useful first. Each with the city to open, if any */
+export function toDo(trip: Trip) {
+  const { parts, people, group } = trip
+  const inCities = parts.map(({ id, city, kept, hotel, way }, i) => {
+    const { name } = cityOf(city)
+    return {
+      places: !kept.length && { text: `Choose places for ${name}`, href: addressOf(trip, '#places', city), part: id },
+      hotel: !hotel && kept.length > 0 && { text: `Add your hotel in ${name}`, href: '#stay', part: id },
+      way: i > 0 && way?.from !== parts[i - 1].id && { text: `Add how you get to ${name}`, href: '#way', part: id },
+    }
+  })
+  return [
+    ...inCities.map(({ places }) => places),
+    !hasDates(datesOf({ parts })) && { text: 'Choose your dates', href: addressOf(trip, '#change'), part: '' },
+    ...inCities.flatMap(({ way, hotel }) => [way, hotel]),
+    !group && people && people.adults + people.children > 1 && { text: 'Plan it with the others', href: '#together', part: '' },
+  ].filter((item) => !!item)
+}
+
+/** "In 196 days", "Tomorrow", "Today" */
+export function countDown(trip: Trip, today: string) {
+  const dates = datesOf(trip)
+  if (!hasDates(dates)) return ''
+  const days = countDays({ start: today, end: dates.start }) - 1
+  return days < 1 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`
 }
 
 export type Invited = { id: string; parts: Pick<Part, 'city' | 'town' | 'dates'>[]; name: string; kept: number }
@@ -429,7 +480,7 @@ export function copyPlan({ city, days }: Published, dates = someday(days.length)
 
 /** Leaves nothing behind on this device. */
 export function forget() {
-  set({ user: null, owner: undefined, trips: [], current: undefined, part: undefined, draft: newTrip(''), brief: undefined })
+  set({ user: null, owner: undefined, trips: [], current: undefined, part: undefined, draft: newTrip(''), brief: undefined, guest: undefined })
   clearSaved()
 }
 

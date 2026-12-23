@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { changePart, titleOfTrip } from './account.ts'
+import { addressOf, changePart, titleOfTrip } from './account.ts'
 import { cityOf, guideOf } from './cities/index.ts'
 import { countDays, dayName, fromField, hasDates, toField } from './dates.ts'
 import { isInSeason, monthsIn } from './places.ts'
@@ -36,12 +36,12 @@ export default function WayForm({ trip, part }: { trip: Trip; part: Part }) {
     changePart(trip, part, {
       way: { from: from.id, by, leaves: fromField(data.get('leaves')), arrives: fromField(data.get('arrives')), ...(early && { early }), ...(note && { note }) },
     })
-    location.hash = '#trip'
+    location.hash = addressOf(trip)
   }
 
   return (
     <main className="settings way">
-      <a className="back" href="#trip">
+      <a className="back" href={addressOf(trip)}>
         {titleOfTrip(trip)}
       </a>
       <h1>
