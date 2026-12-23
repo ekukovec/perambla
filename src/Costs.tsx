@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Ask } from './Ask.tsx'
+import { useQuestion } from './useQuestion.ts'
 import { addressOf, changeTrip, nameOf, put, takeOut, titleOfTrip, useAccount } from './account.ts'
 import { debtsOf, money, readAmount, totalOf, unitOf } from './costs.ts'
 import { MAX_CENTS, MAX_THINGS, type Trip } from './trips.ts'
@@ -13,6 +15,7 @@ export function Costs({ trip }: { trip: Trip }) {
   const debts = debtsOf(costs).toSorted((a, b) => Number([b.from, b.to].includes(me)) - Number([a.from, a.to].includes(me)))
   const isFull = costs.length >= MAX_THINGS.costs
   const isAlone = (trip.group?.people.length ?? 1) < 2
+  const [asking, ask, close] = useQuestion<string>()
   return (
     <main className="settings costs">
       <a className="back" href={addressOf(trip)}>
@@ -24,20 +27,28 @@ export function Costs({ trip }: { trip: Trip }) {
         <ul className="debts">
           {debts.map(({ from, to, cents }) => {
             const text = `${name(from)} ${from === me ? 'owe' : 'owes'} ${to === me ? 'you' : name(to)} ${money(cents, currency)}`
+            const key = `settle-${from}-${to}`
             return (
               <li key={from + to}>
-                {text}
-                <button
-                  className="quiet"
-                  aria-label={`Settle up: ${text}`}
-                  disabled={isFull}
-                  onClick={() =>
-                    confirm(`Has this been paid back? ${text}.`) &&
-                    put(trip, 'costs', { id: crypto.randomUUID(), name: 'Paid back', cents, by: from, for: [to], settles: true })
-                  }
-                >
-                  Settle up
-                </button>
+                {asking === key ? (
+                  <Ask
+                    question={`Has this been paid back? ${text}.`}
+                    yes="Yes, settle up"
+                    no="Not yet"
+                    onYes={() => {
+                      put(trip, 'costs', { id: crypto.randomUUID(), name: 'Paid back', cents, by: from, for: [to], settles: true })
+                      ask(undefined)
+                    }}
+                    onNo={() => close(key)}
+                  />
+                ) : (
+                  <>
+                    {text}
+                    <button id={key} className="quiet" aria-label={`Settle up: ${text}`} disabled={isFull} onClick={() => ask(key)}>
+                      Settle up
+                    </button>
+                  </>
+                )}
               </li>
             )
           })}
@@ -114,11 +125,19 @@ export function CostPage({ trip, id }: { trip: Trip; id: string }) {
     put(trip, 'costs', { id: cost?.id ?? crypto.randomUUID(), name: what, cents, by, for: sharers })
     location.hash = '#costs'
   }
-  const remove = () => {
-    if (!confirm(`Delete ${cost!.name}, ${money(cost!.cents, trip.currency)}?`)) return
-    takeOut(trip, 'costs', id)
-    location.hash = '#costs'
-  }
+  const [asking, ask, close] = useQuestion<'delete'>()
+  const removing = cost && asking && (
+    <Ask
+      question={`Delete ${cost.name}, ${money(cost.cents, trip.currency)}?`}
+      yes="Delete"
+      no="Keep it"
+      onYes={() => {
+        takeOut(trip, 'costs', id)
+        location.hash = '#costs'
+      }}
+      onNo={() => close('delete')}
+    />
+  )
   const back = (
     <a className="back" href="#costs">
       Costs
@@ -133,9 +152,11 @@ export function CostPage({ trip, id }: { trip: Trip; id: string }) {
         <p className="prose">
           {name(cost.by)} to {cost.for[0] === me ? 'you' : name(cost.for[0])}.
         </p>
-        <button className="quiet" onClick={remove}>
-          Delete
-        </button>
+        {removing || (
+          <button id="delete" className="quiet" onClick={() => ask('delete')}>
+            Delete
+          </button>
+        )}
       </main>
     )
   return (
@@ -180,11 +201,12 @@ export function CostPage({ trip, id }: { trip: Trip; id: string }) {
           {error}
         </p>
         <button className="button ink">Save</button>
-        {cost && (
-          <button type="button" className="quiet" onClick={remove}>
-            Delete this cost
-          </button>
-        )}
+        {removing ||
+          (cost && (
+            <button id="delete" type="button" className="quiet" onClick={() => ask('delete')}>
+              Delete this cost
+            </button>
+          ))}
       </form>
     </main>
   )

@@ -10,20 +10,18 @@ h1 {
 
 /* City opening */
 
-.hero {
-  position: relative;
+.opening > .back {
+  padding-inline: var(--margin);
 }
 
+/* Low enough that the button shows on a small phone. The name is under the photo, where every photo leaves it readable */
 .hero img {
-  height: 64svh;
-  min-height: 380px;
+  height: 52svh;
+  min-height: 300px;
 }
 
 .hero h1 {
-  position: absolute;
-  left: calc(var(--margin) - 3px);
-  bottom: 14px;
-  color: #fff;
+  padding: 16px 0 0 calc(var(--margin) - 3px);
   /* Fills the width of the screen */
   font-size: 16.2vw;
   line-height: 1;
@@ -31,7 +29,7 @@ h1 {
 }
 
 .intro {
-  padding: 16px var(--margin) 28px;
+  padding: 12px var(--margin) 28px;
 }
 
 .date-fields {
@@ -1289,11 +1287,15 @@ h1 {
   aspect-ratio: 1;
 }
 
-.wanted span {
+.wanted small {
   display: block;
   color: var(--accent);
   font-size: 13px;
   font-weight: 400;
+}
+
+.wanted small.note {
+  color: var(--secondary);
 }
 
 .login form,
@@ -1570,13 +1572,123 @@ h1 {
   border-bottom: 1px solid var(--hairline);
 }
 
-.guides,
 .others {
   padding-top: 36px;
 }
 
 .discover .others {
-  padding-inline: 0;
+  padding: 48px 0 0;
+}
+
+.discover .others h2,
+.discover .guides h2 {
+  padding: 0 0 16px;
+  font-size: 24px;
+  letter-spacing: -0.48px;
+}
+
+/* Discover: the plans of people you follow, with the people beside them on a computer */
+.discover .others li > a {
+  grid-template-columns: 64px 1fr;
+}
+
+.discover .others .prose {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.discover .others li > .big :is(img, .drawing) {
+  width: calc(100% + 2 * var(--margin));
+  max-width: none;
+  margin-inline: calc(-1 * var(--margin));
+  aspect-ratio: 4 / 3;
+}
+
+.discover .others li > .big .prose {
+  display: block;
+}
+
+.discover .others > .note,
+.discover .others > div > .note {
+  color: var(--secondary);
+}
+
+.discover .others > button.quiet,
+.discover .others > div > button.quiet {
+  min-height: 44px;
+}
+
+.following {
+  margin-top: 32px;
+}
+
+.following h3 {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.following ul {
+  padding: 0;
+  list-style: none;
+}
+
+.following li {
+  padding: 0;
+  border: 0;
+}
+
+/* Their photo only if they chose one, and then first. Not laid out like the plans around it */
+.discover .following li > .person {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 56px;
+  overflow-wrap: break-word;
+}
+
+.following .person img {
+  order: -1;
+  width: 40px;
+}
+
+.following .person small {
+  font-size: 14px;
+}
+
+.following .small {
+  margin-top: 8px;
+  color: var(--secondary);
+}
+
+.discover .bars.plans li {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 8px 16px;
+}
+
+.discover .bars.plans i {
+  grid-row: span 3;
+  aspect-ratio: 1;
+  background: var(--placeholder);
+}
+
+.discover .bars.plans li:first-child {
+  display: block;
+}
+
+.discover .bars.plans li:first-child i {
+  display: block;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 12px;
+}
+
+/* The guides: Copenhagen large, Ljubljana's photo beside its name, then the coast as rows */
+.guides {
+  padding-top: 48px;
 }
 
 .guides ul {
@@ -1586,32 +1698,118 @@ h1 {
 
 .guides a {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  padding: 16px 0 12px;
-  border-bottom: 1px solid var(--hairline);
+  grid-template-columns: 1fr;
   text-decoration: none;
-}
-
-.guides img {
-  grid-column: 1 / -1;
-  aspect-ratio: 5 / 4;
-  margin-bottom: 8px;
-}
-
-.guides li + li img {
-  aspect-ratio: 2 / 1;
 }
 
 .guides h3 {
   color: var(--accent);
   font-size: 22px;
   font-weight: 500;
-  line-height: 32px;
+  line-height: 28px;
   letter-spacing: -0.44px;
 }
 
-.guides p {
+.guides .country,
+.guides .count {
+  color: var(--secondary);
+  font-size: 15px;
+}
+
+.guides .count {
+  font-size: 14px;
+}
+
+.guides .prose {
+  margin: 4px 0;
+}
+
+.guides .photos {
+  margin-top: 16px;
+}
+
+.guides .photos li + li {
+  margin-top: 32px;
+}
+
+.guides .photos img {
+  aspect-ratio: 5 / 4;
+  margin-bottom: 12px;
+}
+
+.guides .photos li:nth-child(2) a {
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas: 'photo .' 'photo name' 'photo country' 'photo count' 'why why';
+  grid-template-rows: 1fr auto auto auto auto;
+  column-gap: var(--gutter);
+}
+
+.guides .photos li:nth-child(2) img {
+  grid-area: photo;
+  aspect-ratio: 4 / 5;
+  margin: 0;
+}
+
+.guides .photos li:nth-child(2) h3 {
+  grid-area: name;
+}
+
+.guides .photos li:nth-child(2) .country {
+  grid-area: country;
+}
+
+.guides .photos li:nth-child(2) .count {
+  grid-area: count;
+}
+
+.guides .photos li:nth-child(2) .prose {
+  grid-area: why;
+  margin-top: 12px;
+}
+
+.guides .region {
+  margin: 40px 0 8px;
+  color: var(--ink);
+  font-size: 22px;
+  letter-spacing: -0.44px;
+}
+
+.guides .coast a {
+  grid-template-columns: 72px 1fr auto;
+  grid-template-areas: 'photo name count' 'photo why why';
+  grid-template-rows: auto 1fr;
+  gap: 0 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.guides .coast img {
+  grid-area: photo;
+  aspect-ratio: 1;
+}
+
+.guides .coast h3 {
+  grid-area: name;
+  font-size: 17px;
+  line-height: 24px;
+  letter-spacing: 0;
+}
+
+.guides .coast .country {
+  display: none;
+}
+
+.guides .coast .count {
+  grid-area: count;
+}
+
+.guides .coast .prose {
+  grid-area: why;
+  margin: 2px 0 0;
+}
+
+.city-field button > small {
+  flex-shrink: 0;
   color: var(--secondary);
   font-size: 14px;
 }
@@ -2086,14 +2284,23 @@ h1 {
   aspect-ratio: 1;
 }
 
+/* Like the other maps: white land in a grey sea */
 .visited svg {
   display: block;
   width: 100%;
   border: 1px solid var(--hairline);
+  background: var(--placeholder);
 }
 
 .visited path {
-  fill: #e6eaea;
+  fill: #fff;
+  stroke: var(--hairline);
+  vector-effect: non-scaling-stroke;
+}
+
+/* With nothing on it yet, a smaller map */
+.visited.empty svg {
+  aspect-ratio: 2 / 1;
 }
 
 .visited rect {
@@ -2296,6 +2503,21 @@ h1 {
   .opening .nearby,
   .opening .others {
     grid-column: 2;
+  }
+
+  .opening > .back {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    margin: 16px var(--margin) 0;
+    padding: 0;
+  }
+
+  /* Its line runs with the text above it and the rows below it */
+  .opening .peek {
+    max-width: 544px;
+    margin: 0 var(--margin);
+    padding-inline: 0;
   }
 
   .intro .button {
@@ -2532,27 +2754,149 @@ h1 {
     max-width: none;
   }
 
-  .discover .guides ul {
-    display: grid;
-    grid-template-columns: repeat(15, 1fr);
-    align-items: end;
-    gap: var(--margin);
+  /* Discover: 12 columns. The followed plans in 1–8 with the people in 10–12, then the guides bottom-aligned in rows */
+  .discover h1 {
+    font-size: 56px;
+    line-height: 60px;
+    letter-spacing: -1.7px;
   }
 
-  .discover .guides li {
+  .discover .city-field {
+    max-width: calc(50% - 12px);
+  }
+
+  .discover .others,
+  .discover .guides {
+    padding-top: 72px;
+  }
+
+  .discover .others h2,
+  .discover .guides h2 {
+    font-size: 32px;
+    letter-spacing: -0.96px;
+  }
+
+  .discover .followed {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 24px;
+    align-items: start;
+  }
+
+  .discover .followed > h2 {
+    grid-column: 1 / -1;
+  }
+
+  .discover .followed > div {
+    grid-column: 1 / span 8;
+  }
+
+  .following {
+    grid-column: 10 / -1;
+    margin-top: 0;
+  }
+
+  .discover .others li > a {
+    grid-template-columns: 96px 1fr;
+  }
+
+  .discover .others > ul,
+  .discover .others > button {
+    max-width: calc(66.67% - 8px);
+  }
+
+  .discover .others li > .big :is(img, .drawing) {
+    width: 100%;
+    margin-inline: 0;
+    aspect-ratio: 16 / 9;
+  }
+
+  .discover .others .big h3 {
+    font-size: 32px;
+    line-height: 38px;
+    letter-spacing: -0.96px;
+  }
+
+  .discover .bars.plans li {
+    grid-template-columns: 96px 1fr;
+  }
+
+  .discover .bars.plans li:first-child i {
+    aspect-ratio: 16 / 9;
+  }
+
+  .guides .photos,
+  .guides .coast {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 24px;
+    align-items: end;
+  }
+
+  .guides .photos li + li {
+    margin-top: 0;
+  }
+
+  .guides .photos li:first-child {
+    grid-column: span 7;
+  }
+
+  .guides .photos li:first-child img {
+    aspect-ratio: 4 / 3;
+  }
+
+  /* Ljubljana as the others on a computer: photo, then its words */
+  .guides .photos li:nth-child(2) {
     grid-column: span 5;
   }
 
-  .discover .guides li:first-child {
-    grid-column: span 9;
+  .guides .photos li:nth-child(2) a {
+    display: block;
   }
 
-  .discover .guides li:nth-child(2) {
-    grid-column: span 6;
+  .guides .photos li:nth-child(2) img {
+    margin-bottom: 12px;
   }
 
-  .discover .guides li + li img {
+  .guides .photos li:nth-child(2) .prose {
+    margin-top: 4px;
+  }
+
+  .guides .coast a {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .guides .coast li:nth-child(1) {
+    grid-column: span 5;
+  }
+
+  .guides .coast li:nth-child(2) {
+    grid-column: span 4;
+  }
+
+  .guides .coast li:nth-child(3) {
+    grid-column: span 3;
+  }
+
+  .guides .coast img {
+    aspect-ratio: 4 / 5;
+    margin-bottom: 12px;
+  }
+
+  .guides .coast li:first-child img {
     aspect-ratio: 5 / 4;
+  }
+
+  .guides .coast h3 {
+    font-size: 22px;
+    line-height: 28px;
+    letter-spacing: -0.44px;
+  }
+
+  .guides .coast .country {
+    display: block;
   }
 
   .new-trip {
@@ -2680,10 +3024,6 @@ h1 {
 
   .hero h1 {
     font-size: 7.8vw;
-  }
-
-  .peek {
-    max-width: 520px;
   }
 
   .opening .nearby {
@@ -2871,9 +3211,16 @@ h1 {
   font-weight: 500;
 }
 
-.debts button {
+.debts .quiet {
   flex-shrink: 0;
   color: var(--ink);
+}
+
+/* The question takes the row */
+.debts li:has(.confirm),
+.people li:has(.confirm) {
+  display: block;
+  padding-bottom: 16px;
 }
 
 .today .day > .own-note {
@@ -3364,8 +3711,8 @@ h1 {
     padding-top: 20px;
   }
 
-  /* The rail leads back to the trip */
-  .with-rail > main > .back[href='#trip'] {
+  /* The rail leads back to the trip, or to Profile */
+  .with-rail > main > .back:is([href^='#trip'], [href='#profile']) {
     display: none;
   }
 
@@ -3413,6 +3760,39 @@ h1 {
 
   .trip-rail [aria-current] {
     font-weight: 500;
+  }
+  /* Profile: the map in columns 1–7, held still from the top bar down, then you and the links in 9–12 */
+  .profile {
+    grid-template-columns: 7fr 1fr 4fr;
+    column-gap: 0;
+    padding-top: 0;
+  }
+
+  .profile > * {
+    grid-column: 3;
+  }
+
+  .profile header {
+    margin-top: 40px;
+  }
+
+  .profile .visited {
+    position: sticky;
+    top: var(--top);
+    align-self: start;
+  }
+
+  .profile .visited svg {
+    height: calc(100svh - var(--top) - var(--above) - 120px);
+    max-height: none;
+    border-block: 0;
+  }
+
+  .profile .visited.empty svg {
+    height: auto;
+    margin-top: 40px;
+    aspect-ratio: 3 / 2;
+    border-top: 1px solid var(--hairline);
   }
 }
 

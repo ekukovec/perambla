@@ -5,7 +5,7 @@ import type { City } from './places.ts'
 export const CityMap = ({ cities, note }: { cities: City[]; note?: string }) => {
   const names = new Intl.ListFormat('en-GB').format(cities.map(({ name }) => name))
   return (
-    <section className="visited">
+    <section className={cities.length ? 'visited' : 'visited empty'}>
       <svg viewBox={`0 0 ${europe.width} ${europe.height}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label={`Map of Europe${names && ` with ${names}`}`}>
         <path d={land} />
         {cities.map((city) => {

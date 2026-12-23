@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Ask } from './Ask.tsx'
+import { useQuestion } from './useQuestion.ts'
 import { addressOf, problem, put, saveTrip, syncNow, takeOut, titleOfTrip } from './account.ts'
 import { clock, formatRange, fromField, hasDates, toField, today } from './dates.ts'
 import { isSaved, load, prepare, upload } from './files.ts'
@@ -96,6 +98,7 @@ export function BookingPage({ trip, id }: { trip: Trip; id: string }) {
   const start = openOnes(trip).find(({ about }) => about === id)
   // Someone else may have deleted it
   const isGone = !booking && !start && id !== 'new'
+  const [asking, ask, close] = useQuestion<'delete'>()
   useEffect(() => {
     if (isGone) location.replace('#bookings')
   }, [isGone])
@@ -111,21 +114,27 @@ export function BookingPage({ trip, id }: { trip: Trip; id: string }) {
       <p className="note">{when(booking)}</p>
       {note && <p className="number">{note}</p>}
       {file && <Ticket key={file.id} file={file} name={name} />}
-      <p className="actions">
-        <button className="quiet" onClick={() => setEditing(true)}>
-          Change
-        </button>
-        <button
-          className="quiet"
-          onClick={() => {
-            if (!confirm(file ? `Delete ${name} and its file?` : `Delete ${name}?`)) return
+      {asking ? (
+        <Ask
+          question={file ? `Delete ${name} and its file?` : `Delete ${name}?`}
+          yes="Delete"
+          no="Keep it"
+          onYes={() => {
             takeOut(trip, 'bookings', id)
             location.hash = '#bookings'
           }}
-        >
-          Delete
-        </button>
-      </p>
+          onNo={() => close('delete')}
+        />
+      ) : (
+        <p className="actions">
+          <button className="quiet" onClick={() => setEditing(true)}>
+            Change
+          </button>
+          <button id="delete" className="quiet" onClick={() => ask('delete')}>
+            Delete
+          </button>
+        </p>
+      )}
     </main>
   )
 }

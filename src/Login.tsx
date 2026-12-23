@@ -4,40 +4,64 @@ import { CityPhoto } from './CityPhoto.tsx'
 import { cityOf } from './cities/index.ts'
 import { formatRange } from './dates.ts'
 import type { City } from './places.ts'
-import { datesOf, type Trip } from './trips.ts'
+import { TripTitle } from './Tabs.tsx'
+import { datesOf, type Traveller, type Trip } from './trips.ts'
 
-type Props = { city: City; invited?: Invited; back?: string; saving?: Trip }
+/** What they log in for, which is finished after the code: a trip to save, a city of a trip to put online, someone to follow */
+export type Purpose = { kind: 'save'; trip: Trip } | { kind: 'publish'; trip: Trip; city: string } | { kind: 'follow'; person?: Traveller }
 
-/** Registering and logging in are the same thing: whoever can read the email gets in. `saving` is a trip to save after. */
-export function Login({ city, invited, back, saving }: Props) {
+type Props = { city: City; invited?: Invited; back?: string; purpose?: Purpose }
+
+const listOf = (names: string[]) => new Intl.ListFormat('en-GB').format(names)
+
+/** Registering and logging in are the same thing: whoever can read the email gets in. */
+export function Login({ city, invited, back, purpose }: Props) {
   const { providers } = useAccount()
   const [email, setEmail] = useState('')
+  const trip = purpose && purpose.kind !== 'follow' ? purpose.trip : undefined
+  const person = purpose?.kind === 'follow' ? purpose.person : undefined
+  const town = purpose?.kind === 'publish' ? cityOf(purpose.city) : undefined
   // Where they came from, or else Home
-  // The trip this is about
-  const card = invited ?? saving
   const came = back ?? ''
   const [backPage] = came.split('/')
-  const backTo: [string, string] = ['#city', '#places', '#trip', '#plan'].includes(backPage)
-    ? [came, `Back to ${city.name}`]
-    : backPage === '#published'
-      ? [came, 'Back to the plan']
-      : backPage === '#traveller'
-        ? [came, 'Back']
-        : backPage === '#discover'
-          ? ['#discover', 'Back to Discover']
-          : ['#home', 'Home']
+  const backTo: [string, string] =
+    backPage === '#trip' && trip
+      ? [came, `Back to ${titleOfTrip(trip)}`]
+      : ['#city', '#places', '#trip', '#plan'].includes(backPage)
+        ? [came, `Back to ${city.name}`]
+        : backPage === '#published'
+          ? [came, 'Back to the plan']
+          : backPage === '#traveller'
+            ? [came, person ? `Back to ${person.name}` : 'Back']
+            : backPage === '#discover'
+              ? ['#discover', 'Back to Discover']
+              : ['#home', 'Home']
+  // What it's about, the same on both steps, so that "Continue" clearly finishes it
+  const card = invited ? (
+    <Card city={invited.parts[0].city} name={titleOfTrip(invited)} line={formatRange(datesOf(invited))} />
+  ) : purpose?.kind === 'save' ? (
+    <Card city={trip!.parts[0].city} name={titleOfTrip(trip!)} line={formatRange(datesOf(trip!))} />
+  ) : purpose?.kind === 'publish' ? (
+    <Card city={purpose.city} name={<TripTitle trip={trip!} />} line={formatRange(datesOf(trip!))} isSlate />
+  ) : (
+    person && <Card photo={person.photo} name={person.name} line={listOf(person.cities.map((city) => cityOf(city).name))} isSlate />
+  )
+  // The town of the trip, or the first one of their plans. Only without a context, the street
+  const pictured = town ?? (trip && cityOf(trip.parts[0].city)) ?? (person?.cities[0] ? cityOf(person.cities[0]) : undefined)
   const [isSent, setSent] = useState(false)
 
   if (isSent)
     return (
-      <Frame>
+      <Frame city={pictured}>
         <button className="back" onClick={() => setSent(false)}>
           Use another email
         </button>
+        {card}
         <h1>Check your email</h1>
         <p className="prose">We sent a six-digit code to {email}.</p>
         <CodeForm
           onCode={async (otp, form) => {
+            remember(purpose)
             const isKept = form.get('remember') === 'on'
             await send(`/api/auth/sign-in/email-otp${isKept ? '' : '?remember=no'}`, { email, otp })
             keepLoggedIn(isKept)
@@ -53,29 +77,25 @@ export function Login({ city, invited, back, saving }: Props) {
         </CodeForm>
       </Frame>
     )
+  const [heading, sentence] = invited
+    ? [invitation(invited), 'Log in or register to join. Then you can keep places and change the plan too.']
+    : purpose?.kind === 'save'
+      ? ['Save your trip', `Register or log in, and ${titleOfTrip(purpose.trip)} is saved on every device you use.`]
+      : purpose?.kind === 'publish'
+        ? [`Put ${town!.name} online`, 'Register or log in first. Your trip is saved too, then you can say what kind of trip it was.']
+        : purpose?.kind === 'follow'
+          ? [person ? `Follow ${person.name}` : 'Follow', `Register or log in, and ${person ? `${person.name}’s` : 'their'} new plans show up in Discover.`]
+          : ['Log in or register', 'Your places and plans are saved to your account, on every device you use.']
   return (
-    <Frame>
+    <Frame city={pictured}>
       {!invited && (
         <a className="back" href={backTo[0]}>
           {backTo[1]}
         </a>
       )}
-      {card && (
-        <div className="wanted" data-city={card.parts[0].city}>
-          <CityPhoto city={cityOf(card.parts[0].city)} isSmall />
-          <p>
-            {titleOfTrip(card)} <span>{formatRange(datesOf(card))}</span>
-          </p>
-        </div>
-      )}
-      <h1>{invited ? invitation(invited) : saving ? 'Save your trip' : 'Log in or register'}</h1>
-      <p className="prose">
-        {invited
-          ? 'Log in or register to join. Then you can keep places and change the plan too.'
-          : saving
-            ? `Register or log in, and ${titleOfTrip(saving)} is saved on every device you use.`
-            : 'Your places and plans are saved to your account, on every device you use.'}
-      </p>
+      {card}
+      <h1>{heading}</h1>
+      <p className="prose">{sentence}</p>
       <EmailForm
         label="Email"
         button="Send me a code"
@@ -88,7 +108,13 @@ export function Login({ city, invited, back, saving }: Props) {
       {providers.includes('google') && (
         <>
           <p className="or">or</p>
-          <button className="button plain" onClick={withGoogle}>
+          <button
+            className="button plain"
+            onClick={() => {
+              remember(purpose)
+              void withGoogle()
+            }}
+          >
             <GoogleLogo />
             Continue with Google
           </button>
@@ -102,6 +128,9 @@ export function Login({ city, invited, back, saving }: Props) {
   )
 }
 
+/** Putting a plan online saves the trip once they're in (App.tsx). A follow was noted when "Follow" was tapped (Traveller.tsx) */
+const remember = (purpose?: Purpose) => purpose?.kind === 'publish' && sessionStorage.setItem('publish', purpose.trip.id)
+
 const sendCode = (email: string) => send('/api/auth/email-otp/send-verification-otp', { email, type: 'sign-in' })
 
 async function withGoogle() {
@@ -110,10 +139,24 @@ async function withGoogle() {
   location.assign(url)
 }
 
-function Frame({ children }: { children: React.ReactNode }) {
+/** The card above the heading. Its photo is only to look at: the name is beside it */
+function Card({ city, photo, name, line, isSlate }: { city?: string; photo?: string | null; name: ReactNode; line: string; isSlate?: boolean }) {
+  return (
+    <div className="wanted" data-city={city}>
+      {city ? <CityPhoto city={cityOf(city)} isSmall /> : photo && <img src={photo} alt="" />}
+      <p>
+        {name}
+        <small className={isSlate ? 'note' : undefined}>{line}</small>
+      </p>
+    </div>
+  )
+}
+
+/** On a computer, the photo of what it's about beside the form */
+function Frame({ city, children }: { city?: City; children: ReactNode }) {
   return (
     <main className="login">
-      <img src="/site/street.webp" alt="" />
+      <img src={city?.photo ? `/photos/${city.photo.file}` : '/site/street.webp'} alt="" />
       <div className="form">{children}</div>
     </main>
   )

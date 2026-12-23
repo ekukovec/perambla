@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { addressOf, deleteTrip, openTrip, saveTrip, titleOfTrip, useAccount } from './account.ts'
+import { addressOf, clashOf, deleteTrip, openTrip, saveTrip, titleOfTrip, useAccount } from './account.ts'
 import { Ask } from './Ask.tsx'
 import { CityPhoto } from './CityPhoto.tsx'
 import { cityOf } from './cities/index.ts'
@@ -48,8 +48,11 @@ function useSaid(initial: () => string) {
 
 /** The time left, delete and "Save trip". `onDone` hears what happened, to say it. */
 function Actions({ trip, now, onDone }: { trip: Trip; now: number; onDone: (said: string, isDeleted?: boolean, id?: string) => void }) {
-  const { user } = useAccount()
+  const { user, trips } = useAccount()
   const save = () => {
+    // One trip a day
+    const other = user && clashOf(trips, trip)
+    if (other) return onDone(`You already have a trip on these dates: ${titleOfTrip(other)}. Change the dates of one first.`)
     if (user) {
       saveTrip(trip)
       return onDone(navigator.onLine ? 'Saved to your trips.' : OFFLINE, false, trip.id)
@@ -87,7 +90,9 @@ function Actions({ trip, now, onDone }: { trip: Trip; now: number; onDone: (said
 
 /** First on every screen of an unsaved trip. Pages that fill the window leave room for it (`--draft`). A `note` goes above it, on any trip. */
 export function DraftBar({ trip, note }: { trip: Trip; note?: string }) {
-  const { user } = useAccount()
+  const { user, trips } = useAccount()
+  // Such as after logging in to save it into an account that has a trip on those days: it stays unsaved, and says why
+  const other = user && trip.unsaved ? clashOf(trips, trip) : undefined
   const now = useNow()
   const [told, setSaid, status] = useSaid(() => takeSaved(trip.id))
   const said = isOld(told, trip) ? '' : told
@@ -117,6 +122,17 @@ export function DraftBar({ trip, note }: { trip: Trip; note?: string }) {
             </p>
           ) : (
             <>
+              {other && (
+                <p className="clash" role="status">
+                  You already have a trip on these dates: {titleOfTrip(other)}, {formatRange(datesOf(other))}.{' '}
+                  <a className="quiet" href={addressOf(other)}>
+                    Open {titleOfTrip(other)}
+                  </a>{' '}
+                  <a className="quiet" href={addressOf(trip, '#change')}>
+                    Change the dates
+                  </a>
+                </p>
+              )}
               <p className="warning">{WARNING}</p>
               <Actions
                 trip={trip}

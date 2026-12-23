@@ -1,18 +1,19 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
-import { activeTrips, addressOf, changePart, currentPart, currentTrip, isMine, openCity, openPart, openTrip, saveTrip, startSyncing, titleOfTrip, useAccount } from './account.ts'
+import { activeTrips, addressOf, changePart, clashOf, currentPart, currentTrip, isMine, openCity, openPart, openTrip, saveTrip, startSyncing, titleOfTrip, useAccount } from './account.ts'
 import { cities, cityOf, cityWith, placeOf } from './cities/index.ts'
 import { cityNow } from './dates.ts'
 import { DraftBar } from './Drafts.tsx'
-import { Discover, Home } from './Home.tsx'
+import { Discover } from './Discover.tsx'
+import { Home } from './Home.tsx'
 import { describeSeason, type Guide, type Photo, type Place } from './places.ts'
-import { Login } from './Login.tsx'
+import { Login, type Purpose } from './Login.tsx'
 import { AccountForm, NameForm, Profile, TravelForm } from './Profile.tsx'
 import { Join, Together } from './Together.tsx'
 import { datesOf, type Part, type Trip } from './trips.ts'
 import { CityPlans, Review } from './Plans.tsx'
 import { NewTrip } from './NewTrip.tsx'
 import { Following, TravellerPage } from './Traveller.tsx'
-import { TripRail, Tabs, type Tab } from './Tabs.tsx'
+import { ProfileRail, TripRail, Tabs, type Tab } from './Tabs.tsx'
 import { Trips } from './Trips.tsx'
 import { Waiting } from './Waiting.tsx'
 import { hop, nearbyGuides, partNow } from './way.ts'
@@ -112,17 +113,22 @@ export default function App() {
     const back = sessionStorage.getItem('view')
     sessionStorage.removeItem('view')
     if (page === '#login') location.replace('#home')
-    else if (page === '#save') {
-      // Logged in to save it: done, and back on the screen where they tapped "Save trip". The saved trip runs this
-      // again before the address changes, and that time it must not send them to #trip. A new account's travel
-      // question shows first (below), then that screen
+    else if (page === '#save' || (page === '#publish' && sessionStorage.getItem('publish') === trip.id)) {
+      // Logged in to save it, or to put it online, which saves it too: done, and back on the screen where they tapped
+      // "Save trip". The saved trip runs this again before the address changes, and that time it must not send them
+      // to #trip. A new account's travel question shows first (below), then that screen
+      sessionStorage.removeItem('publish')
       if (!trip.unsaved) return
-      saveTrip(trip)
-      sessionStorage.setItem('saved', trip.id)
-      location.replace(sessionStorage.getItem('after') || '#trip')
+      // One trip per date: the account's own trip on these days stays, and this one stays unsaved. The bar says why
+      if (!clashOf(trips, trip)) {
+        saveTrip(trip)
+        sessionStorage.setItem('saved', trip.id)
+      }
+      if (page !== '#save') return
+      location.replace(sessionStorage.getItem('after') || addressOf(trip))
       sessionStorage.removeItem('after')
     } else if (back) location.replace(back)
-  }, [user, wanted, page, trip, here, city.id])
+  }, [user, wanted, page, trip, trips, here, city.id])
 
   const guide = cities.find(({ id }) => id === (isCity ? asked : city.id))
 
@@ -133,7 +139,7 @@ export default function App() {
   useEffect(() => void (document.documentElement.dataset.city = onScreen), [onScreen])
 
   // A task takes the whole screen on a phone. On a computer, a trip's own pages keep its rows beside them
-  const inTab = (tab: Tab, screen: ReactNode, kind?: 'task' | 'rail', waiting = <Waiting />) => {
+  const inTab = (tab: Tab, screen: ReactNode, kind?: 'task' | 'rail' | 'profile', waiting = <Waiting />) => {
     const shown = <Suspense fallback={waiting}>{screen}</Suspense>
     return (
       <>
@@ -142,9 +148,9 @@ export default function App() {
         {(DRAFT_SCREENS.includes(page) || isGone) && (user || !NEEDS_LOGIN.includes(page)) && (
           <DraftBar key={page + trip.id} trip={trip} note={isGone ? `That trip isn’t in your trips. This is ${titleOfTrip(trip)}.` : undefined} />
         )}
-        {kind === 'rail' ? (
+        {kind === 'rail' || (kind === 'profile' && user) ? (
           <div className="with-rail">
-            <TripRail trip={trip} part={here.id} view={view} today={date} />
+            {kind === 'rail' ? <TripRail trip={trip} part={here.id} view={view} today={date} /> : <ProfileRail user={user!} view={page} />}
             {shown}
           </div>
         ) : (
@@ -166,7 +172,8 @@ export default function App() {
     const [fromPage, fromPart = ''] = from.split('/')
     const isGuide = ['#city', '#places'].includes(fromPage) && cityOf(fromPart).id === fromPart.toLowerCase()
     const tab = ['#login', '#profile', '#name', '#travel', '#account', '#following', '#review'].includes(page) ? 'Profile' : 'Trips'
-    return inTab(tab, <Login city={isGuide ? cityOf(fromPart.toLowerCase()) : city} saving={page === '#save' ? trip : undefined} back={from} />, 'task')
+    const purpose: Purpose | undefined = page === '#save' ? { kind: 'save', trip } : page === '#publish' ? { kind: 'publish', trip, city: here.city } : undefined
+    return inTab(tab, <Login city={isGuide ? cityOf(fromPart.toLowerCase()) : city} purpose={purpose} back={from} />, 'task')
   }
   // Asked once, right after registering
   if (user && !user.travel) return <TravelForm user={user} isFirst />
@@ -203,23 +210,23 @@ export default function App() {
   if (user && page === '#photo') return inTab('Trips', <PhotoPage key={trip.id} trip={trip} id={part} />)
   if (page === '#new') return inTab('Trips', <NewTrip key={part} user={user} start={isCity ? cityOf(asked) : undefined} />, 'task')
   if (page === '#change') return inTab('Trips', <NewTrip key={trip.id + part} user={user} trip={trip} isAdding={part === 'add'} />, 'task')
-  if (page === '#discover') return inTab('Discover', <Discover />)
+  if (page === '#discover') return inTab('Discover', <Discover user={user} />)
   if (page === '#city') return inTab('Discover', <GuidePage city={guide ?? cities[0]} />)
   if (user && ['#together', '#coming'].includes(page))
     return inTab('Trips', <Together key={trip.id} user={user} trip={trip} isNew={page === '#coming'} />, 'rail')
   if (user && page === '#trips') return inTab('Trips', <Trips trips={activeTrips(trips)} today={date} />)
   if (user && page === '#profile') return inTab('Profile', <Profile user={user} trips={trips} />)
-  if (user?.isReviewer && page === '#review') return inTab('Profile', <Review />)
-  if (user && page === '#following') return inTab('Profile', <Following />)
-  if (user && page === '#name') return inTab('Profile', <NameForm user={user} />)
-  if (user && page === '#travel') return inTab('Profile', <TravelForm user={user} />)
-  if (user && page === '#account') return inTab('Profile', <AccountForm user={user} providers={account.providers} />)
+  if (user?.isReviewer && page === '#review') return inTab('Profile', <Review />, 'profile')
+  if (user && page === '#following') return inTab('Discover', <Following />)
+  if (user && page === '#name') return inTab('Profile', <NameForm user={user} />, 'profile')
+  if (user && page === '#travel') return inTab('Profile', <TravelForm user={user} />, 'profile')
+  if (user && page === '#account') return inTab('Profile', <AccountForm user={user} providers={account.providers} />, 'profile')
   const next = saved.find((trip) => datesOf(trip).end >= date)
   // Where the getaways are from: a trip today, unsaved ones too
   const todayIn = activeTrips(trips).map(partNow).find(Boolean)?.city
   // "Plan another trip" on Today and "Plan a new trip" on Trips come here (#search)
   const isSearch = page === '#search'
-  const home = <Home next={next} drafts={activeTrips(trips).filter((trip) => trip.unsaved)} today={date} user={user} todayIn={todayIn} isSearch={isSearch} isFromToday={isSearch && (!!during || from === '#today')} />
+  const home = <Home start={isSearch && isCity ? cityOf(asked) : undefined} next={next} drafts={activeTrips(trips).filter((trip) => trip.unsaved)} today={date} user={user} todayIn={todayIn} isSearch={isSearch} isFromToday={isSearch && (!!during || from === '#today')} />
   return inTab('Home', home)
 }
 
@@ -249,6 +256,9 @@ function GuidePage({ city }: { city: Guide }) {
   }, [id])
   return (
     <main className="opening">
+      <a className="back" href="#discover">
+        Discover
+      </a>
       <header className="hero">
         <Picture photo={hero} eager />
         <h1 ref={heading} tabIndex={-1}>

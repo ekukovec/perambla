@@ -75,6 +75,31 @@ export function TripRail({ trip, part, view, today }: { trip: Trip; part: string
   )
 }
 
+/** On a computer, the Profile forms keep its rows beside them, like a trip's pages */
+export function ProfileRail({ user, view }: { user: User; view: string }) {
+  const rows = [
+    ['Profile', '#profile'],
+    ['Name and photo', '#name'],
+    ['How you like to travel', '#travel'],
+    ['Account and privacy', '#account'],
+    ...(user.isReviewer ? [['Plans to check', '#review']] : []),
+  ]
+  return (
+    <nav className="trip-rail" aria-label="Profile">
+      <p className="title">{user.name || 'You'}</p>
+      <ul>
+        {rows.map(([label, href]) => (
+          <li key={href}>
+            <a href={href} aria-current={href === view ? 'page' : undefined}>
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
 const onHash = (listener: () => void) => {
   addEventListener('hashchange', listener)
   return () => removeEventListener('hashchange', listener)

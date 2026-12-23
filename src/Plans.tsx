@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { problem, readPlans, review } from './account.ts'
 import { CityPhoto } from './CityPhoto.tsx'
 import { cityOf } from './cities/index.ts'
@@ -44,19 +44,38 @@ export function FollowedPlans() {
   return plans.length ? <PlanList title="From people you follow" plans={plans} isBig /> : <NewPlans />
 }
 
-/** When `isBig`, the first one gets a large photo. */
-export function PlanList({ title, plans, isBig, isByOne }: { title: string; plans: Published[]; isBig?: boolean; isByOne?: boolean }) {
-  if (!plans.length) return null
+type RowsProps = { plans: Published[]; isBig?: boolean; isByOne?: boolean }
+
+/** When `isBig`, the first one gets a large photo. Ten at a time. ponytail: the server sends 20 at most, so "More plans" stops there; page on the server when there are more */
+export function PlanRows({ plans, isBig, isByOne }: RowsProps) {
+  const [shown, setShown] = useState(10)
+  // The button can go with the last of them, so the focus moves on to the first new one
+  const list = useRef<HTMLUListElement>(null)
+  useEffect(() => void (shown > 10 && list.current?.children[shown - 10]?.querySelector('a')?.focus()), [shown])
   return (
-    <section className="others">
-      <h2>{title}</h2>
-      <ul>
-        {plans.map((plan, i) => (
+    <>
+      <ul ref={list}>
+        {plans.slice(0, shown).map((plan, i) => (
           <li key={plan.id}>
             <PlanLink plan={plan} isBig={isBig && !i} isByOne={isByOne} />
           </li>
         ))}
       </ul>
+      {plans.length > shown && (
+        <button className="quiet" onClick={() => setShown(shown + 10)}>
+          More plans
+        </button>
+      )}
+    </>
+  )
+}
+
+export function PlanList({ title, ...rows }: RowsProps & { title: string }) {
+  if (!rows.plans.length) return null
+  return (
+    <section className="others">
+      <h2>{title}</h2>
+      <PlanRows {...rows} />
     </section>
   )
 }

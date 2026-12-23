@@ -5,17 +5,16 @@ import { cities } from './cities/index.ts'
 import { formatRange, type Dates } from './dates.ts'
 import { regionOf } from './getaways.ts'
 import { Getaways } from './Getaways.tsx'
-import { CityField } from './NewTrip.tsx'
 import type { City } from './places.ts'
 import { FollowedPlans, NewPlans } from './Plans.tsx'
 import { Search } from './Search.tsx'
 import { TripList } from './Trips.tsx'
 import { datesOf, type Trip } from './trips.ts'
 
-type Props = { next?: Trip; drafts: Trip[]; today: string; user: User | null; todayIn?: string; /** #search: the search opens on Where */ isSearch?: boolean; isFromToday?: boolean }
+type Props = { /** #search/<town>, from Discover: the search with that town */ start?: City; next?: Trip; drafts: Trip[]; today: string; user: User | null; todayIn?: string; /** #search: the search opens on Where */ isSearch?: boolean; isFromToday?: boolean }
 
 /** The search, your next and unsaved trips, ideas for a trip a day away, then the guides and what others planned. */
-export function Home({ next, drafts, today, user, todayIn, isSearch, isFromToday }: Props) {
+export function Home({ start, next, drafts, today, user, todayIn, isSearch, isFromToday }: Props) {
   const plans = user ? <FollowedPlans /> : <NewPlans />
   // A getaway whose dates are taken: the search, with that town, open on When
   const [picked, setPicked] = useState<{ city: City; n: number }>()
@@ -27,7 +26,7 @@ export function Home({ next, drafts, today, user, todayIn, isSearch, isFromToday
           Back to today
         </a>
       )}
-      <Search key={picked?.n} start={picked?.city} opens={picked ? 'when' : isSearch ? 'where' : undefined} onDates={setWhen} />
+      <Search key={picked?.n ?? start?.id} start={picked?.city ?? start} opens={picked || start ? 'when' : isSearch ? 'where' : undefined} onDates={setWhen} />
       {(next || drafts.length > 0) && (
         <section className="your-trips" aria-labelledby="your-trips">
           <header>
@@ -95,32 +94,3 @@ function HomeGuides() {
     </section>
   )
 }
-
-export function Discover() {
-  return (
-    <main className="discover">
-      <h1>Discover</h1>
-      <CityField isForPeople onChoose={(city) => (location.hash = city.town ? `#new/${city.id}` : `#city/${city.id}`)} />
-      <Guides />
-      <NewPlans />
-    </main>
-  )
-}
-
-const Guides = () => (
-  <section className="guides">
-    <h2>Perambla guides</h2>
-    <ul>
-      {cities.map(({ id, name, country, photo }) => (
-        <li key={id} data-city={id}>
-          <a href={`#city/${id}`}>
-            {/* The link is named by the city, so the photo is only to look at */}
-            <img src={`/photos/${photo.file}`} alt="" />
-            <h3>{name}</h3>
-            <p>{country}</p>
-          </a>
-        </li>
-      ))}
-    </ul>
-  </section>
-)

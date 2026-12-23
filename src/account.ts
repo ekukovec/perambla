@@ -5,7 +5,7 @@ import { cityNow, countDays, daysInWords, hasDates, preview, someday, type Dates
 import { keepFiles } from './files.ts'
 import { load, save } from './storage.ts'
 import { isTravel, travel, usual, type Travel } from './travel.ts'
-import { MAX_SENT, datesOf, isExpired, madeFor, mergeTrips, plain, readTrip, withoutUnused, type Part, type Published, type Things, type Traveller, type Trip } from './trips.ts'
+import { MAX_SENT, datesOf, isExpired, madeFor, mergeTrips, overlapping, plain, readTrip, withoutUnused, type Part, type Published, type Things, type Traveller, type Trip } from './trips.ts'
 import { waiting } from './way.ts'
 
 // Who is logged in and their trips. It all works from this device's copy, and syncs whenever there's a connection.
@@ -192,6 +192,9 @@ export function deleteTrip(trip: Trip) {
   if (!now || now.unsaved) set({ trips: account.trips.filter((other) => other.id !== trip.id) })
   else changeTrip(trip, { deleted: true })
 }
+
+/** An unsaved trip can't be saved into an account that has a trip on those days: that one, while there is one */
+export const clashOf = (trips: Trip[], trip: Trip) => overlapping(activeTrips(trips).filter(({ unsaved }) => !unsaved), datesOf(trip), trip.id).at(0)
 
 /** 'Graz (not saved)' */
 export const nameOfTrip = (trip: Trip) => `${titleOfTrip(trip)}${trip.unsaved ? ' (not saved)' : ''}`
@@ -459,7 +462,8 @@ export const readPlans = (by: { city: string } | { new: string } | { by: string 
 export const titleOf = ({ city, days }: Published) => `${daysInWords(days.length)} in ${cityOf(city).name}`
 
 export async function publish(trip: Trip, part: Part, intro: string, days: string[][], withPhoto: boolean) {
-  // A plan online comes from a saved trip
+  // A plan online comes from a saved trip, and one on the days of another can't be saved (the bar says so)
+  if (trip.unsaved && clashOf(account.trips, trip)) throw 409
   if (trip.unsaved) saveTrip(trip)
   await syncNow()
   return send<Published>('/api/plans', { trip: trip.id, part: part.id, intro, days, withPhoto })

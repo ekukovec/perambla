@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { addressOf, describeGroup, invitation, isMine, joinTrip, leaveTrip, openTrip, problem, readInvite, saveMe, setInvite, titleOfTrip, type Invited, type User } from './account.ts'
+import { Ask } from './Ask.tsx'
+import { useQuestion } from './useQuestion.ts'
 import { CityPhoto } from './CityPhoto.tsx'
 import { cityOf } from './cities/index.ts'
 import { formatRange } from './dates.ts'
@@ -34,6 +36,7 @@ export function Together({ user, trip, isNew }: { user: User; trip: Trip; isNew?
   const isOwner = isMine(trip)
   const link = `${location.origin}/app#join/${invite}`
   const title = titleOfTrip(trip)
+  const [asking, ask, close] = useQuestion<string>()
   const copy = () =>
     navigator.clipboard.writeText(link).then(
       () => setNote('Copied'),
@@ -58,22 +61,29 @@ export function Together({ user, trip, isNew }: { user: User; trip: Trip; isNew?
         <ul className="people">
           {people.map(({ id, name }) => (
             <li key={id}>
-              <span>
-                {name || 'No name'}
-                {id === user.id && ' (you)'}
-              </span>
-              {isOwner && id !== user.id && (
-                <button
-                  className="quiet"
-                  aria-label={`Remove ${name}`}
-                  disabled={isBusy}
-                  onClick={() =>
-                    confirm(`Remove ${name || 'this person'} from the trip? The invite link will stop working too.`) &&
+              {asking === id ? (
+                <Ask
+                  question={`Remove ${name || 'this person'} from the trip? The invite link will stop working too.`}
+                  yes="Remove"
+                  no="Keep them"
+                  onYes={() => {
+                    ask(undefined)
                     void attempt(() => leaveTrip(trip, id))
-                  }
-                >
-                  Remove
-                </button>
+                  }}
+                  onNo={() => close(`remove-${id}`)}
+                />
+              ) : (
+                <>
+                  <span>
+                    {name || 'No name'}
+                    {id === user.id && ' (you)'}
+                  </span>
+                  {isOwner && id !== user.id && (
+                    <button id={`remove-${id}`} className="quiet" aria-label={`Remove ${name}`} disabled={isBusy} onClick={() => ask(id)}>
+                      Remove
+                    </button>
+                  )}
+                </>
               )}
             </li>
           ))}
@@ -129,17 +139,23 @@ export function Together({ user, trip, isNew }: { user: User; trip: Trip; isNew?
           {invite ? 'Choose places' : 'Not now'}
         </a>
       )}
-      {!isOwner && (
-        <button
-          className="button plain"
-          disabled={isBusy}
-          onClick={() =>
-            confirm('Leave this trip? You’ll need a new invite to come back.') && void attempt(() => leaveTrip(trip))
-          }
-        >
-          Leave this trip
-        </button>
-      )}
+      {!isOwner &&
+        (asking === 'leave' ? (
+          <Ask
+            question="Leave this trip? You’ll need a new invite to come back."
+            yes="Leave the trip"
+            no="Stay on it"
+            onYes={() => {
+              ask(undefined)
+              void attempt(() => leaveTrip(trip))
+            }}
+            onNo={() => close('leave')}
+          />
+        ) : (
+          <button id="leave" className="button plain" disabled={isBusy} onClick={() => ask('leave')}>
+            Leave this trip
+          </button>
+        ))}
       <p className="error" role="alert">
         {error}
       </p>

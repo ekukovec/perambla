@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { addressOf, problem, publish, readPlans, saveMe, titleOfTrip, unpublish, useAccount } from './account.ts'
+import { addressOf, clashOf, problem, publish, readPlans, saveMe, titleOfTrip, unpublish, useAccount } from './account.ts'
 import { cityOf, cityWith, placeOf } from './cities/index.ts'
 import { NameField } from './Profile.tsx'
 import { MAX_INTRO, same, type Part, type Published, type Trip } from './trips.ts'
@@ -19,7 +19,9 @@ const CHANGE = {
 
 /** Puts a plan online, or takes it off again. */
 export default function Publish({ trip, part }: { trip: Trip; part: Part }) {
-  const user = useAccount().user!
+  const { trips, ...account } = useAccount()
+  const user = account.user!
+  const other = trip.unsaved ? clashOf(trips, trip) : undefined
   // Only places from our own guide, because anything else would have to be checked first, and only in this city, so a day out stays off
   const all = usePlan(trip, part).days
   const days = all.map((ids) => ids.filter((id) => placeOf(id)?.layout && cityWith(id).id === part.city)).filter((ids) => ids.length > 0)
@@ -44,6 +46,8 @@ export default function Publish({ trip, part }: { trip: Trip; part: Part }) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     const name = data.get('name')
+    // It would be saved, and an account has one trip a day
+    if (other) return setError(`You already have a trip on these dates: ${titleOfTrip(other)}. Change the dates of one first.`)
     void attempt(async () => {
       if (name !== null) await saveMe({ name: String(name).trim() })
       return publish(trip, part, String(data.get('intro')).trim(), days, data.has('photo'))

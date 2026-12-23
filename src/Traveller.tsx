@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { follow, problem, readPlans, readTravellers, type User } from './account.ts'
 import { cityOf } from './cities/index.ts'
 import { CityMap } from './CityMap.tsx'
@@ -14,20 +14,30 @@ export function TravellerPage({ id, user, isFollowing }: { id: string; user: Use
   const [found, setFound] = useState<{ person?: Traveller; plans: Published[] }>()
   const [error, setError] = useState('')
   const [isBusy, setBusy] = useState(false)
+  // Logged in to follow them: done, and said
+  const [isDone, setDone] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const me = user?.id
   useEffect(() => {
-    Promise.all([readTravellers({ id }), readPlans({ by: id })]).then(
-      ([[person], plans]) => setFound({ person, plans }),
-      (status) => setError(problem(status, 'That didn’t load. Try again in a moment.')),
-    )
-  }, [id])
-  // Nobody follows someone by only opening a link, so after logging in it's one more tap
+    // Nobody follows someone by only opening a link: only a "Follow" tapped on this device counts
+    const isAsked = !!me && sessionStorage.getItem('follow') === id
+    if (isAsked) sessionStorage.removeItem('follow')
+    const followed = isAsked && me !== id ? follow(id, true).then(() => setDone(true), () => {}) : Promise.resolve()
+    followed
+      .then(() => Promise.all([readTravellers({ id }), readPlans({ by: id })]))
+      .then(
+        ([[person], plans]) => setFound({ person, plans }),
+        (status) => setError(problem(status, 'That didn’t load. Try again in a moment.')),
+      )
+  }, [id, me])
   useEffect(() => {
     if (isFollowing && user) location.replace(`#traveller/${id}`)
   }, [isFollowing, user, id])
+  useEffect(() => void (isDone && found && heading.current?.focus()), [isDone, found])
 
   const { person, plans = [] } = found ?? {}
   const isMe = id === user?.id
-  if (isFollowing && !user) return <Login city={cityOf(person?.cities[0] ?? '')} back={`#traveller/${id}`} />
+  if (isFollowing && !user) return <Login city={cityOf(person?.cities[0] ?? '')} back={`#traveller/${id}`} purpose={{ kind: 'follow', person }} />
   if (!found && !error) return <Waiting back={isMe ? ['#profile', 'Profile'] : ['#discover', 'Discover']} isNetwork />
   if (!person)
     return (
@@ -44,6 +54,7 @@ export function TravellerPage({ id, user, isFollowing }: { id: string; user: Use
   const { name, photo, cities, isFollowed } = person
   const change = async () => {
     setBusy(true)
+    setDone(false)
     setError('')
     await follow(id, !isFollowed).then(
       () => setFound({ person: { ...person, isFollowed: !isFollowed }, plans }),
@@ -58,20 +69,25 @@ export function TravellerPage({ id, user, isFollowing }: { id: string; user: Use
       </a>
       <header>
         {photo && <img src={photo} alt="" />}
-        <h1>{name}</h1>
+        <h1 ref={heading} tabIndex={-1}>
+          {name}
+        </h1>
         {!isMe &&
           (user ? (
             <button className={isFollowed ? 'button plain' : 'button ink'} disabled={isBusy} onClick={() => void change()}>
               {isFollowed ? 'Unfollow' : 'Follow'}
             </button>
           ) : (
-            <a className="button ink" href={`#follow/${id}`}>
+            <a className="button ink" href={`#follow/${id}`} onClick={() => sessionStorage.setItem('follow', id)}>
               Follow
             </a>
           ))}
       </header>
       <p className="error" role="alert">
         {error}
+      </p>
+      <p className="note" role="status">
+        {isDone && `You follow ${name}.`}
       </p>
       {isMe && <p className="prose">This is what others see. The map only shows cities you have a plan online for.</p>}
       <CityMap cities={cities.map(cityOf)} />
@@ -101,8 +117,8 @@ export function Following() {
   useEffect(() => void readTravellers({ followed: 'yes' }).then(setPeople, (status) => setError(problem(status, 'That didn’t load. Try again in a moment.'))), [])
   return (
     <main className="settings">
-      <a className="back" href="#profile">
-        Profile
+      <a className="back" href="#discover">
+        Discover
       </a>
       <h1>People you follow</h1>
       <p className="prose" role="status">
@@ -115,7 +131,7 @@ export function Following() {
           </li>
         ))}
       </ul>
-      <p className="small">Only you can see this list. Their new plans show up on your home page.</p>
+      <p className="small">Only you can see this list. Their new plans show up in Discover.</p>
     </main>
   )
 }

@@ -63,7 +63,7 @@ export function CityField({ onChoose, isForPeople, label, placeholder, hasGuides
   const travellers = isForPeople && people.for === wanted ? people.travellers : []
   const guides = isChosen ? [] : wanted ? cities.filter(({ name }) => simple(name).startsWith(wanted)) : hasGuides ? cities : []
   // While the next letter is looked up, the towns that still match stay
-  const towns = isChosen ? [] : found.towns.filter(({ town }) => !cities.some(({ name, country }) => name === town.name && country === town.country))
+  const towns = isChosen ? [] : found.towns.filter(({ town }) => !cities.some(({ name, country }) => name === town.name && country === town.country)).slice(0, isForPeople ? 3 : undefined)
   const isDone = !isChosen && found.for === wanted && wanted.length > 1 && (!isForPeople || people.for === wanted)
   // Down and Up go from the field through the list. ponytail: moves the focus itself, not a full combobox with aria-activedescendant
   const onArrow = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -119,6 +119,8 @@ export function CityField({ onChoose, isForPeople, label, placeholder, hasGuides
                 }}
               >
                 {[town.name, region, town.country].filter(Boolean).join(', ')}
+                {/* Among guides and travellers, a town is for planning a trip to */}
+                {isForPeople && <small>Plan a trip</small>}
               </button>
             </li>
           ))}

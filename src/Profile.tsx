@@ -40,9 +40,6 @@ export function Profile({ user, trips }: { user: User; trips: Trip[] }) {
           <a href={`#traveller/${user.id}`}>What others see of you</a>
         </li>
         <li>
-          <a href="#following">People you follow</a>
-        </li>
-        <li>
           <a href="#travel">
             How you like to travel
             <span>
@@ -51,7 +48,10 @@ export function Profile({ user, trips }: { user: User; trips: Trip[] }) {
           </a>
         </li>
         <li>
-          <a href="#account">Account and privacy</a>
+          <a href="#account">
+            Account and privacy
+            <span>{user.email}</span>
+          </a>
         </li>
         {user.isReviewer && (
           <li>
@@ -215,6 +215,9 @@ export function AccountForm({ user, providers }: { user: User; providers: string
   const [logins, setLogins] = useState<Login[]>([])
   const [newEmail, setNewEmail] = useState<string>()
   const [step, setStep] = useState<'email' | 'code' | 'delete'>()
+  // The safe answer has the focus, and gives it back to the button that asked
+  const [back, setBack] = useState<{ id: string }>()
+  useEffect(() => document.getElementById(back?.id ?? '')?.focus(), [back])
   const [error, setError] = useState('')
   const google = logins.find((login) => login.providerId === 'google')
   useEffect(() => {
@@ -309,28 +312,26 @@ export function AccountForm({ user, providers }: { user: User; providers: string
         <h2>Delete account</h2>
         <p className="prose">This deletes your account, photo and the trips you made, also for the people you plan them with. It can’t be undone.</p>
         {step === 'delete' ? (
-          <div className="confirm">
-            <p>Delete your account?</p>
-            <button
-              className="button ink"
-              onClick={() =>
-                send('/api/auth/delete-user', {}).then(
-                  () => {
-                    forget()
-                    location.hash = ''
-                  },
-                  () => setError(OFFLINE),
-                )
-              }
-            >
-              Delete everything
-            </button>
-            <button className="button plain" onClick={() => setStep(undefined)}>
-              Keep my account
-            </button>
-          </div>
+          <Ask
+            question="Delete your account?"
+            yes="Delete everything"
+            no="Keep my account"
+            onYes={() =>
+              send('/api/auth/delete-user', {}).then(
+                () => {
+                  forget()
+                  location.hash = ''
+                },
+                () => setError(OFFLINE),
+              )
+            }
+            onNo={() => {
+              setStep(undefined)
+              setBack({ id: 'delete-account' })
+            }}
+          />
         ) : (
-          <button className="button plain" onClick={() => setStep('delete')}>
+          <button id="delete-account" className="button plain" onClick={() => setStep('delete')}>
             Delete my account
           </button>
         )}
