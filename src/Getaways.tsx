@@ -217,6 +217,7 @@ export function Getaways({ today, todayIn, when, onChangeDates }: { today: strin
 
   const tomorrow = addDays(today, 1)
   const rows = pickGetaways(from.region, tomorrow)
+  const photos = rows.flatMap(({ photo }) => photo ?? [])
   // A new unsaved trip, one day long or two for a night, on the first day it runs that's free of other trips:
   // from the search's first day if there is one, otherwise from tomorrow. Taken days are refused
   const plan = (getaway: Getaway) => {
@@ -278,7 +279,11 @@ export function Getaways({ today, todayIn, when, onChangeDates }: { today: strin
                   plan(getaway)
                 }}
               >
-                {town.photo && <CityPhoto city={town} isSmall />}
+                {getaway.photo ? (
+                  <img src={`/photos/${getaway.photo.file}`} alt="" style={{ objectPosition: getaway.photo.focus }} />
+                ) : (
+                  town.photo && <CityPhoto city={town} isSmall />
+                )}
                 <div>
                   <h3>{nameOf(getaway)}</h3>
                   {describe(getaway)}
@@ -302,6 +307,17 @@ export function Getaways({ today, todayIn, when, onChangeDates }: { today: strin
         })}
       </ul>
       <p className="note">That’s all for now.</p>
+      {photos.length > 0 && (
+        <details className="credits">
+          <summary>Photo credits</summary>
+          <p>Photos are cropped and resized.</p>
+          {photos.map((photo) => (
+            <p key={photo.file}>
+              <a href={photo.source}>{photo.title}</a> by {photo.author}, <a href={photo.licenceUrl}>{photo.licence}</a>
+            </p>
+          ))}
+        </details>
+      )}
     </section>
   )
 }

@@ -1,6 +1,6 @@
 import { cityOf, isGuide, learn } from './cities/index.ts'
 import { addDays, countDays, weekdayIndex } from './dates.ts'
-import type { Guide, Town } from './places.ts'
+import type { Guide, Photo, Town } from './places.ts'
 import type { Part } from './trips.ts'
 import { kmBetween, nearbyGuides } from './way.ts'
 
@@ -19,6 +19,8 @@ export type Getaway = {
   id: string
   /** For a town without a guide */
   town?: Town
+  /** For a town without a guide. Only here: a trip there keeps its street map */
+  photo?: Photo
   region: Region
   /** One line of why */
   line: string
@@ -58,6 +60,16 @@ export const GETAWAYS: Getaway[] = [
   {
     id: 'g3191518',
     town: { name: 'Rovinj', country: 'Croatia', at: [45.0827, 13.6346], zone: 'Europe/Zagreb' },
+    photo: {
+      file: 'rovinj.webp',
+      alt: 'Rovinj’s old town above the harbour, with the tall church tower at the top',
+      focus: '50% 50%',
+      title: 'View of Rovinj (Rovigno) - Istria',
+      author: 'Terragio67',
+      licence: 'CC BY-SA 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
+      source: 'https://commons.wikimedia.org/wiki/File:View_of_Rovinj_(Rovigno)_-_Istria.jpg',
+    },
     region: 'coast',
     line: 'An old town on a round peninsula, with its church tower high over the harbour.',
     fact: 'Boat from Piran, 1 h 10 to 1 h 45, Thursdays and weekends in summer',
@@ -71,6 +83,16 @@ export const GETAWAYS: Getaway[] = [
   {
     id: 'g3192699',
     town: { name: 'Poreč', country: 'Croatia', at: [45.2257, 13.5951], zone: 'Europe/Zagreb' },
+    photo: {
+      file: 'porec.webp',
+      alt: 'A gold mosaic under the stone arch above the entrance to the Euphrasian Basilica',
+      focus: '48% 80%',
+      title: 'Mozaics above the entrance to Euphrasius Basilica in Porec',
+      author: 'Ekaterina Polischuk',
+      licence: 'CC BY-SA 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
+      source: 'https://commons.wikimedia.org/wiki/File:Mozaics_above_the_entrance_to_Euphrasius_Basilica_in_Porec.jpg',
+    },
     region: 'coast',
     line: 'The gold mosaics of the Euphrasian Basilica, a short walk from the boat.',
     fact: 'Boat from Piran, 55 min, weekends in summer',
@@ -94,6 +116,16 @@ export const GETAWAYS: Getaway[] = [
   {
     id: 'g3192224',
     town: { name: 'Pula', country: 'Croatia', at: [44.8683, 13.8481], zone: 'Europe/Zagreb' },
+    photo: {
+      file: 'pula.webp',
+      alt: 'The curved stone wall of Pula’s Roman arena, sky showing through its arches',
+      focus: '30% 50%',
+      title: 'Pula - Arena (1)',
+      author: 'Piekneslowa',
+      licence: 'CC BY-SA 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
+      source: 'https://commons.wikimedia.org/wiki/File:Pula_-_Arena_(1).jpg',
+    },
     region: 'coast',
     line: 'A Roman arena in the middle of town, with the harbour behind it.',
     fact: 'FlixBus from Koper, about 2 h 30',
@@ -127,6 +159,16 @@ export const GETAWAYS: Getaway[] = [
   {
     id: 'g3186886',
     town: { name: 'Zagreb', country: 'Croatia', at: [45.8144, 15.978], zone: 'Europe/Zagreb' },
+    photo: {
+      file: 'zagreb.webp',
+      alt: 'St Mark’s Church in Zagreb’s upper town, two coats of arms in its tiled roof',
+      focus: '60% 50%',
+      title: 'Zagreb Church of St. Mark (34411766366)',
+      author: 'Jorge Franganillo',
+      licence: 'CC BY 2.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by/2.0',
+      source: 'https://commons.wikimedia.org/wiki/File:Zagreb_Church_of_St._Mark_(34411766366).jpg',
+    },
     region: 'ljubljana',
     line: 'The lanes of the upper town, then the cafés of Tkalčićeva below them.',
     fact: 'Train from Ljubljana, 2 h 10 to 3 h',
