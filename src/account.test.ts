@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { countDown, nameOfTrip, phaseOf, toDo, tripRows, tripsFor, withChanges } from './account.ts'
+import { countDown, nameOfTrip, phaseOf, publishLabel, toDo, tripRows, tripsFor, withChanges } from './account.ts'
 import { someday } from './dates.ts'
 import { UNSAVED_FOR, isExpired, type Part, type Trip } from './trips.ts'
 
@@ -45,6 +45,14 @@ test('rows in the order of the phase', () => {
   assert.equal(labels('2027-07-20').length, 9, 'nothing is left out')
   const [places] = tripRows(trip, '2027-07-01')
   assert.deepEqual(places, { id: 'places', label: 'Places in Piran', href: '#places/t/piran', detail: '1 kept', part: 'a' })
+})
+
+test('a plan to put online, and one that is', () => {
+  const [piran] = trip.parts
+  assert.equal(publishLabel(trip, piran), 'Put your plan online for Piran')
+  assert.equal(publishLabel(trip, piran, true), 'Your plan for Piran is online')
+  assert.equal(publishLabel({ parts: [piran] }, piran), 'Put this plan online')
+  assert.equal(publishLabel({ parts: [piran] }, piran, true), 'Your plan is online')
 })
 
 test('a new trip is unsaved until it is saved, and every change restarts its day', () => {

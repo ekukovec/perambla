@@ -47,8 +47,13 @@ export function TravellerPage({ id, user, isFollowing }: { id: string; user: Use
         </a>
         <h1>{!found ? 'This page didn’t open' : isMe ? 'You don’t have a page yet' : 'This page isn’t here any more'}</h1>
         <p className="prose" role="status">
-          {error || (found && (isMe ? 'You get one when a plan of yours is online. Open a trip and choose “Put your plan online”. Until then, nobody can find you.' : 'It’s only there while someone has a plan online.'))}
+          {error || (found && (isMe ? 'You get one when a plan of yours is online. Open a trip and choose “Put this plan online”. Until then, nobody can find you.' : 'It’s only there while someone has a plan online.'))}
         </p>
+        {found && isMe && (
+          <a className="quiet" href="#trips">
+            Your trips
+          </a>
+        )}
       </main>
     )
   const { name, photo, cities, isFollowed } = person

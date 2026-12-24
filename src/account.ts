@@ -372,6 +372,16 @@ function debtOf(trip: Trip) {
   return `${nameOf(trip, from)} ${from === me ? 'owe' : 'owes'} ${to === me ? 'you' : nameOf(trip, to)} ${money(cents, trip.currency)}`
 }
 
+/** The cities whose plan the maker can put online: those with a guide and kept places */
+export const publishable = (trip: Trip) => (isMine(trip) ? trip.parts.filter(({ town, kept }) => !town && kept.length > 0) : [])
+
+/** "Put this plan online", or with several cities "Put your plan online for Piran". Once it is: "Your plan for Piran is online" */
+export function publishLabel({ parts }: Pick<Trip, 'parts'>, { city }: Pick<Part, 'city'>, isOnline = false) {
+  const name = cityOf(city).name
+  if (parts.length === 1) return isOnline ? 'Your plan is online' : 'Put this plan online'
+  return isOnline ? `Your plan for ${name} is online` : `Put your plan online for ${name}`
+}
+
 /** Everything that belongs to a trip, in the order of its phase. Opening a row with a part opens that city first. */
 export function tripRows(trip: Trip, today: string): Row[] {
   const { parts, notes, items, bookings, costs, photos } = trip
@@ -390,9 +400,7 @@ export function tripRows(trip: Trip, today: string): Row[] {
     { id: 'notes', label: 'Notes', href: '#notes', detail: number(notes) },
     { id: 'lists', label: 'Lists', href: '#notes/lists', detail: items?.length ? `${items.filter(({ done }) => done).length} of ${items.length} done` : undefined },
     { id: 'together', label: 'Plan together', href: '#together', detail: describeGroup(trip) ?? 'Only you' },
-    ...parts
-      .filter((part) => isMine(trip) && !part.town && part.kept.length > 0)
-      .map((part) => ({ id: 'publish', label: inCity('Put this plan online', 'Put your plan online for', part), href: '#publish', part: part.id })),
+    ...publishable(trip).map((part) => ({ id: 'publish', label: publishLabel(trip, part), href: '#publish', part: part.id })),
   ]
   const order = ORDER[phase]
   return rows.toSorted((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
@@ -458,6 +466,12 @@ export const readPlans = (by: { city: string } | { new: string } | { by: string 
     // A place can have left our guide since
     plans.map((plan) => ({ ...plan, days: plan.days.map((ids) => ids.filter(isPlace)).filter((ids) => ids.length > 0) })),
   )
+
+/** The maker's own plan of each of these cities of a trip, if there is one (see `publishable`) */
+export const readOwnPlans = (trip: string, parts: string[]) => Promise.all(parts.map((part) => readPlans({ trip, part }).then(([plan]): Published | undefined => plan)))
+
+/** The short address of a plan, as the film's end card shows it. It only leads somewhere while the plan is online */
+export const shortAddressOf = ({ id }: { id: string }) => `${location.host}/p/${id.slice(0, 8)}`
 
 export const titleOf = ({ city, days }: Published) => `${daysInWords(days.length)} in ${cityOf(city).name}`
 

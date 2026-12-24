@@ -133,6 +133,8 @@ h1 {
 
 .chosen .quiet {
   flex-shrink: 0;
+  min-width: 44px;
+  text-align: right;
 }
 
 /* Published plans */
@@ -3365,6 +3367,85 @@ h1 {
   margin-left: auto;
 }
 
+/* Once it's online: its short address, and the film that can end with it */
+.address {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.address p {
+  margin-top: 12px;
+}
+
+.address .note {
+  margin-top: 4px;
+}
+
+/* How the plan will look on the town's page. Under the field on a phone, beside the form on a computer */
+.preview .others {
+  padding: 24px 0 0;
+}
+
+.preview .others h2 {
+  padding: 0 0 12px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.preview .others li {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.preview .others li > a {
+  grid-template-columns: 64px 1fr;
+}
+
+.preview.empty .prose {
+  color: var(--secondary);
+}
+
+.preview.aside {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  .with-rail > main.publish {
+    grid-column: 4 / -1;
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    grid-template-rows: repeat(8, auto) 1fr;
+    column-gap: 24px;
+    max-width: none;
+  }
+
+  .publish > * {
+    grid-column: 1 / span 6;
+  }
+
+  .publish > .preview.aside {
+    display: block;
+    grid-column: 7 / -1;
+    grid-row: 1 / -1;
+  }
+
+  .preview.in-form {
+    display: none;
+  }
+
+  .preview .others {
+    padding-top: 12px;
+  }
+
+  .preview .others h2 {
+    font-size: 19px;
+    line-height: 24px;
+  }
+
+  .preview .others li > a {
+    grid-template-columns: 96px 1fr;
+  }
+}
+
 .discover .city-field {
   margin: 16px 0 24px;
 }
@@ -3375,12 +3456,17 @@ h1 {
   padding: 12px var(--margin) 28px;
 }
 
-.story-head > img {
+.story-head > :is(img, .drawing) {
   display: block;
   width: calc(100% + 2 * var(--margin));
   margin: 8px calc(var(--margin) * -1) 24px;
+  aspect-ratio: 3 / 2;
   object-fit: cover;
   background: var(--placeholder);
+}
+
+.story-head > .prose {
+  margin-top: 20px;
 }
 
 .story-head > .note {
@@ -3391,13 +3477,26 @@ h1 {
   margin-top: 20px;
 }
 
-.add-photos > * + .button {
-  margin-top: 16px;
+/* The film first, then more photos: one wide button on a phone, the link under it */
+.add-photos .actions {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  padding-top: 0;
 }
 
 .add-photos .button {
+  flex-basis: 100%;
+}
+
+.add-photos label {
   position: relative;
   cursor: pointer;
+}
+
+.add-photos label:has(:disabled) {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* All of it is the button, so that it can be reached with a keyboard too */
@@ -3409,13 +3508,32 @@ h1 {
   cursor: pointer;
 }
 
-.add-photos .button:focus-within {
+.add-photos label:focus-within {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
-.add-photos .small {
-  margin-top: 12px;
+.add-photos .note {
+  margin-top: 8px;
+}
+
+.add-photos .error:empty {
+  min-height: 0;
+}
+
+.publish-links {
+  margin-top: 20px;
+  padding: 0;
+  border-top: 1px solid var(--hairline);
+  list-style: none;
+}
+
+.publish-links li {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.story > .privacy {
+  padding: 0 var(--margin) 48px;
 }
 
 .story .map {
@@ -3494,34 +3612,96 @@ h1 {
   margin-top: 20px;
 }
 
+/* Wider: the head in columns 1–6 with the map beside it at its height, then the photos across all 12 */
 @media (min-width: 700px) {
   .story {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto 1fr;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 24px;
     align-items: start;
+    padding-inline: var(--margin);
   }
 
   .story > * {
-    grid-column: 1;
-  }
-
-  .story .map {
-    grid-area: 1 / 2 / -1 / 2;
-    top: var(--top);
-    height: calc(100svh - var(--top) - var(--above));
-    border-top: 0;
-    border-right: 0;
-    border-left: 1px solid var(--hairline);
+    grid-column: 1 / -1;
   }
 
   .story-head {
-    padding-top: 24px;
+    grid-column: 1 / span 6;
+    padding: 24px 0 28px;
+  }
+
+  .story-head > :is(img, .drawing) {
+    width: 100%;
+    margin-inline: 0;
+  }
+
+  /* Beside the head, not along the page as on other pages */
+  .story .map {
+    position: relative;
+    grid-area: 1 / 7 / 2 / -1;
+    align-self: stretch;
+    height: auto;
+    min-height: 360px;
+    margin: 24px 0 28px;
+    border: 1px solid var(--hairline);
+  }
+
+  /* The head decides the height, not the drawing */
+  .story .map > svg {
+    position: absolute;
+    inset: 0;
   }
 
   .add-photos .button {
-    width: fit-content;
+    flex-basis: auto;
     padding: 0 40px;
+  }
+
+  .story-photos h2 {
+    padding-inline: 0;
+  }
+
+  /* Large across 7 with a small one beside it, two at 6 and 6, large or wide across all 12, small at 4 */
+  .story-photos ul {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 32px 24px;
+    padding-inline: 0;
+  }
+
+  .story-photos li {
+    grid-column: span 4;
+  }
+
+  .story-photos li:nth-child(6n + 1),
+  .story-photos li:nth-child(6n + 5) {
+    grid-column: 1 / span 7;
+  }
+
+  /* A tall one would be taller than the window */
+  .story-photos li:is(:nth-child(6n + 1), :nth-child(6n + 5)):not(:has(.wide)) {
+    grid-column: 1 / span 5;
+  }
+
+  .story-photos li:nth-child(6n + 2),
+  .story-photos li:nth-child(6n) {
+    grid-column: 9 / span 4;
+  }
+
+  .story-photos li:nth-child(6n + 3) {
+    grid-column: 1 / span 6;
+  }
+
+  .story-photos li:nth-child(6n + 4) {
+    grid-column: 7 / span 6;
+  }
+
+  .story-photos li:nth-child(6n + 5):has(.wide) {
+    grid-column: 1 / -1;
+  }
+
+  .story > .privacy {
+    padding-inline: 0;
   }
 }
 
@@ -3559,23 +3739,70 @@ h1 {
   margin: 0 0 16px;
 }
 
-/* The trip film. The canvas is full HD, shown as large as fits */
+/* The trip film. The canvas is full HD, shown as large as fits in the window */
 .film canvas {
   display: block;
-  width: auto;
-  max-width: 100%;
-  height: min(70svh, 860px);
+  width: min(100%, calc(min(100svh - var(--top) - var(--above) - 64px, 860px) * 9 / 16));
+  height: auto;
   aspect-ratio: 9 / 16;
   margin-top: 16px;
+  border: 1px solid var(--hairline);
   background: var(--placeholder);
 }
 
-.story-head > .button {
-  margin-top: 20px;
+.film .field {
+  margin-top: 24px;
 }
 
-.film .actions .quiet {
-  white-space: nowrap;
+/* Saving is what the film is for, so that one has the city's colour */
+.film .actions {
+  gap: 12px;
+}
+
+.film .actions .button {
+  flex: 1;
+  background: var(--accent);
+}
+
+.film .actions .button:hover {
+  background: var(--accent-dark);
+}
+
+.film .actions .plain,
+.film .actions .plain:hover {
+  border-color: var(--ink);
+  background: #fff;
+}
+
+/* On a computer the film stands still on the left, and the rest is beside it */
+@media (min-width: 1100px) {
+  .film {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    /* The last row takes what the film leaves, so the rows beside it stay close */
+    grid-template-rows: repeat(7, auto) 1fr;
+    column-gap: 24px;
+    max-width: none;
+    padding-top: 32px;
+  }
+
+  .film > * {
+    grid-column: 7 / -1;
+  }
+
+  .film canvas {
+    position: sticky;
+    top: calc(var(--top) + 32px);
+    grid-column: 1 / span 5;
+    grid-row: 1 / -1;
+    margin-top: 0;
+  }
+
+  .film .actions .button {
+    flex: 0 1 auto;
+    width: auto;
+    padding: 0 32px;
+  }
 }
 
 /* Coast: short hops, a day out, seasons */
@@ -3600,7 +3827,8 @@ h1 {
 
 /* A link inside a sentence: it stays in the line, and the padding still gives it 44 px to tap without making the line taller */
 .checked .quiet,
-.film .small .quiet {
+.film .small .quiet,
+.address .quiet {
   display: inline;
   min-height: 0;
   padding-block: 14px;

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { isMine, openPart, readPlans, titleOfTrip } from './account.ts'
+import { openPart, publishable, readOwnPlans, shortAddressOf, titleOfTrip } from './account.ts'
 import { cityOf, cityWith, isGuide, isPlace, placeOf } from './cities/index.ts'
 import { LENGTH, lengthOf, scenesOf, type Scene } from './film.ts'
 import { addDays, clock, dayName, formatDate, formatRange, hasDates, lengthInWords, monthOf } from './dates.ts'
@@ -37,14 +37,11 @@ type Film = {
   ends: { city: string; address: string; accent: string }[]
 }
 
-/** The cities the maker can put online, as on the trip's page */
-const publishable = (trip: Trip) => (isMine(trip) ? trip.parts.filter(({ town, kept }) => !town && kept.length > 0) : [])
 /**
  * The maker's plans that are online, even with a change waiting, in trip order. Null if they couldn't be read.
  * ponytail: trips with more than 3 cities online show the first 3
  */
 const onlineOf = (found: (Published | undefined)[] | null | undefined) => (found ?? []).filter((plan): plan is Published => !!plan?.isOnline).slice(0, 3)
-const addressOf = (plan: Published) => `${location.host}/p/${plan.id.slice(0, 8)}`
 
 /** The film of the trip: plays here, and can be saved as a video. */
 export default function FilmPage({ trip }: { trip: Trip }) {
@@ -97,15 +94,16 @@ export default function FilmPage({ trip }: { trip: Trip }) {
   useEffect(() => {
     let isOpen = true
     const shown = [...new Set(scenes.flatMap(({ photo }) => (photo ? [photo] : [])))]
+    let missing = 0
     const load = async (photo: Photo) => {
       const image = new Image()
       image.src = urlOf(photo)
       // One that doesn't load stays grey
-      await image.decode().catch(() => {})
+      await image.decode().catch(() => void missing++)
       return [photo.id, image] as const
     }
     const dates = datesOf(trip)
-    const plans = Promise.all(publishable(trip).map((part) => readPlans({ trip: trip.id, part: part.id }).then(([plan]) => plan))).catch(() => null)
+    const plans = readOwnPlans(trip.id, publishable(trip).map(({ id }) => id)).catch(() => null)
     void Promise.all([document.fonts.load(`600 64px ${SANS}`), document.fonts.load(`400 40px ${SANS}`), plans, ...shown.map(load)]).then(([, , found, ...images]) => {
       // Without photos there is no canvas
       if (!isOpen || !canvas.current) return
@@ -118,11 +116,13 @@ export default function FilmPage({ trip }: { trip: Trip }) {
         accents: parts.map(({ city }) => accentOf(city)),
         isStill: matchMedia('(prefers-reduced-motion: reduce)').matches,
         isMarked: true,
-        ends: onlineOf(found).map((plan) => ({ city: cityOf(plan.city).name, address: addressOf(plan), accent: accentOf(plan.city) })),
+        ends: onlineOf(found).map((plan) => ({ city: cityOf(plan.city).name, address: shortAddressOf(plan), accent: accentOf(plan.city) })),
       }
       draw(canvas.current!.getContext('2d')!, film.current, 0)
       setFound(found)
       setReady(true)
+      // Those this device keeps still load without a connection
+      if (missing && !navigator.onLine) setStatus('The photos need a connection to load.')
     })
     return () => void (isOpen = false)
   }, [scenes, parts, trip])
@@ -214,8 +214,8 @@ export default function FilmPage({ trip }: { trip: Trip }) {
           !withAddress || !online.length
             ? ''
             : online.length === 1
-              ? ` It ends with the address of your plan: ${addressOf(online[0])}.`
-              : ` It ends with the addresses of your plans: ${online.map((plan) => `${cityOf(plan.city).name}, ${addressOf(plan)}`).join('; ')}.`
+              ? ` It ends with the address of your plan: ${shortAddressOf(online[0])}.`
+              : ` It ends with the addresses of your plans: ${online.map((plan) => `${cityOf(plan.city).name}, ${shortAddressOf(plan)}`).join('; ')}.`
         }`}
       />
       {/* Not in the page's look; it only plays the music */}
@@ -264,7 +264,9 @@ export default function FilmPage({ trip }: { trip: Trip }) {
       )}
       <p className="actions">
         <button
-          className="button ink"
+          type="button"
+          className="button plain"
+          aria-pressed={state === 'playing'}
           disabled={!isReady || state === 'saving'}
           onClick={() => {
             if (state === 'playing') {
@@ -277,11 +279,7 @@ export default function FilmPage({ trip }: { trip: Trip }) {
         >
           {state === 'playing' ? 'Pause' : 'Play'}
         </button>
-        <button
-          className="quiet"
-          disabled={!isReady || state === 'saving'}
-          onClick={() => void save()}
-        >
+        <button type="button" className="button" disabled={!isReady || state === 'saving'} onClick={() => void save()}>
           Save the film
         </button>
       </p>

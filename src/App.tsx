@@ -166,7 +166,7 @@ export default function App() {
   if (['#published', '#use'].includes(page) && (/^[0-9a-f-]{36}$/.test(part) || part === 'gone') && (!user || user.travel))
     return inTab('Discover', <PublishedPlan key={part} id={part} user={user} isUsing={page === '#use'} />)
   if (['#traveller', '#follow'].includes(page) && /^[\w-]{1,60}$/.test(part) && (!user || user.travel))
-    return inTab('Discover', <TravellerPage key={part} id={part} user={user} isFollowing={page === '#follow'} />)
+    return inTab(part === user?.id ? 'Profile' : 'Discover', <TravellerPage key={part} id={part} user={user} isFollowing={page === '#follow'} />)
   if (!user && NEEDS_LOGIN.includes(page)) {
     // Back to the town, guide or Discover they came from. A guide's page doesn't change which city is open
     const [fromPage, fromPart = ''] = from.split('/')
