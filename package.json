@@ -9,7 +9,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --test src/*.test.ts"
+    "test": "node --test src/*.test.ts worker/*.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/newsreader": "^5.3.1",

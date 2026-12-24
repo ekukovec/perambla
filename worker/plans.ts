@@ -51,7 +51,7 @@ export async function shortPlan(db: D1Database, path: string) {
 export const plansOf = async (db: D1Database, user: string) =>
   (await db.prepare(`SELECT ${OWN} FROM published WHERE owner = ?`).bind(user).all<Row>()).results.map(readRow)
 
-/** Puts a plan up to be checked, or updates it. A live one stays online: new places show at once, a new text once it's checked. */
+/** Puts a plan up to be checked, or updates it. A live one stays online: new places show at once, a new text or photo once it's checked. A photo taken away is gone at once. */
 export async function publish(db: D1Database, user: { id: string; name: string; image?: string | null }, value: unknown): Promise<Published | number> {
   const { trip, part, intro, days, withPhoto } = (value ?? {}) as Record<string, unknown>
   const name = user.name.trim().split(/\s+/)[0]
@@ -72,10 +72,10 @@ export async function publish(db: D1Database, user: { id: string; name: string; 
     .prepare(
       `INSERT INTO published (id, owner, trip, city, name, intro, days, updated, part, photo, key) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
        ON CONFLICT (owner, trip, part) DO UPDATE SET
-         next = CASE WHEN status = 'live' AND NOT (name = excluded.name AND intro = excluded.intro AND photo IS excluded.photo)
+         next = CASE WHEN status = 'live' AND NOT (name = excluded.name AND intro = excluded.intro AND (excluded.photo IS NULL OR photo IS excluded.photo))
            THEN json_object('name', excluded.name, 'intro', excluded.intro, 'photo', excluded.photo, 'key', excluded.key, 'status', 'waiting') END,
          name = iif(status = 'live', name, excluded.name), intro = iif(status = 'live', intro, excluded.intro),
-         photo = iif(status = 'live', photo, excluded.photo), key = iif(status = 'live', key, excluded.key),
+         photo = iif(status = 'live' AND excluded.photo IS NOT NULL, photo, excluded.photo), key = iif(status = 'live', key, excluded.key),
          status = iif(status = 'live', 'live', 'waiting'),
          city = excluded.city, days = excluded.days, updated = excluded.updated
        RETURNING ${OWN}`,
