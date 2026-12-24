@@ -15,13 +15,13 @@ export const piran: Guide = {
   // From OpenStreetMap. Bus minutes from Arriva's timetables, in the RRC Koper study of June 2025
   stop: { name: 'the bus station', at: [45.52466, 13.56708], bus: { izola: 30, koper: 40 } },
   photo: {
-    file: 'piran.webp',
-    alt: 'St George’s bell tower in scaffolding, above the pastel houses of Tartini Square',
-    title: 'Tartini Square, Piran, Slovenia, 20240504 1434 8504',
-    author: 'Jakub Hałun',
-    licence: 'CC BY 4.0',
-    licenceUrl: 'https://creativecommons.org/licenses/by/4.0',
-    source: 'https://commons.wikimedia.org/wiki/File:Tartini_Square,_Piran,_Slovenia,_20240504_1434_8504.jpg',
+    file: 'piran-town.webp',
+    alt: 'St George’s Church and its bell tower above the roofs of Piran, with the sea all round',
+    title: 'Piran old town St George',
+    author: 'Isiwal',
+    licence: 'CC BY-SA 4.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Piran_old_town_St_George.jpg',
   },
   hero: {
     file: 'piran-hero.webp',
