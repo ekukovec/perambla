@@ -36,14 +36,6 @@ export function NewPlans() {
   return <PlanList title="New plans by travellers" plans={plans} />
 }
 
-/** From the people someone follows, or from everyone until there are any */
-export function FollowedPlans() {
-  const [plans, setPlans] = useState<Published[]>()
-  useEffect(() => void readPlans({ followed: 'yes' }).then(setPlans, () => setPlans([])), [])
-  if (!plans) return null
-  return plans.length ? <PlanList title="From people you follow" plans={plans} isBig /> : <NewPlans />
-}
-
 type RowsProps = { plans: Published[]; isBig?: boolean; isByOne?: boolean }
 
 /** When `isBig`, the first one gets a large photo. Ten at a time. ponytail: the server sends 20 at most, so "More plans" stops there; page on the server when there are more */

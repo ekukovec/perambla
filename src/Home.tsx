@@ -6,16 +6,15 @@ import { formatRange, type Dates } from './dates.ts'
 import { regionOf } from './getaways.ts'
 import { Getaways } from './Getaways.tsx'
 import type { City } from './places.ts'
-import { FollowedPlans, NewPlans } from './Plans.tsx'
+import { NewPlans } from './Plans.tsx'
 import { Search } from './Search.tsx'
 import { TripList } from './Trips.tsx'
 import { datesOf, type Trip } from './trips.ts'
 
 type Props = { /** #search/<town>, from Discover: the search with that town */ start?: City; next?: Trip; drafts: Trip[]; today: string; user: User | null; todayIn?: string; /** #search: the search opens on Where */ isSearch?: boolean; isFromToday?: boolean }
 
-/** The search, your next and unsaved trips, ideas for a trip a day away, then the guides and what others planned. */
+/** The search, your next and unsaved trips, ideas for a trip a day away, then the guides and, for visitors, what others planned. */
 export function Home({ start, next, drafts, today, user, todayIn, isSearch, isFromToday }: Props) {
-  const plans = user ? <FollowedPlans /> : <NewPlans />
   // A getaway whose dates are taken: the search, with that town, open on When
   const [picked, setPicked] = useState<{ city: City; n: number }>()
   const [when, setWhen] = useState<Dates>()
@@ -51,7 +50,8 @@ export function Home({ start, next, drafts, today, user, todayIn, isSearch, isFr
         }}
       />
       <HomeGuides />
-      {plans}
+      {/* Logged in, Discover has them, after those of the people you follow */}
+      {!user && <NewPlans />}
     </main>
   )
 }
