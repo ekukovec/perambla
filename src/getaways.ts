@@ -43,7 +43,7 @@ const SUMMER: [string, string] = ['2026-06-25', '2026-08-31']
 const LIBERTY = 'https://www.libertylines.it/aliscafi-trieste-slovenia-croazia/'
 
 // ponytail: a fixed table, checked by hand. Times come later from GTFS, once the feed licences are cleared
-// Left out until Erik checks them: Bled, Škocjan Caves and the Venice boat
+// Left out until their times are confirmed: Škocjan Caves (tours) and the Venice boat (2027 dates)
 export const GETAWAYS: Getaway[] = [
   {
     id: 'g3165185',
@@ -135,6 +135,27 @@ export const GETAWAYS: Getaway[] = [
     checked: '2026-12',
   },
   {
+    id: 'g3203925',
+    town: { name: 'Bled', country: 'Slovenia', at: [46.3686, 14.1165], zone: 'Europe/Ljubljana' },
+    photo: {
+      file: 'bled.webp',
+      alt: 'The church on Bled’s island, with the castle on its cliff across the lake',
+      focus: '55% 60%',
+      title: 'SloveeniaBled',
+      author: 'Abrget47j',
+      licence: 'CC BY-SA 3.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/3.0',
+      source: 'https://commons.wikimedia.org/wiki/File:SloveeniaBled.jpg',
+    },
+    region: 'ljubljana',
+    line: 'Walk around the lake, with the island church on one side and the castle above.',
+    fact: 'Bus from Ljubljana, about 1 h, at least every hour most of the day',
+    kind: 'day',
+    by: 'bus',
+    source: 'https://www.ap-ljubljana.si/en/timetable?departure=3622&destination=734',
+    checked: '2026-12',
+  },
+  {
     id: 'g3192673',
     town: { name: 'Postojna', country: 'Slovenia', at: [45.7743, 14.2153], zone: 'Europe/Ljubljana' },
     region: 'ljubljana',
@@ -143,17 +164,6 @@ export const GETAWAYS: Getaway[] = [
     kind: 'day',
     by: 'bus',
     source: 'https://www.postojnska-jama.eu/en/information/how-to-reach-us/',
-    checked: '2026-12',
-  },
-  {
-    id: 'g3165185',
-    town: trieste,
-    region: 'ljubljana',
-    line: 'Coffee standing at the bar, then the long walk out along the Molo Audace.',
-    fact: 'Train from Ljubljana, about 3 h, change at Villa Opicina',
-    kind: 'night',
-    by: 'train',
-    source: 'https://www.seat61.com/trains-and-routes/venice-and-trieste-to-ljubljana-by-train.htm',
     checked: '2026-12',
   },
   {
@@ -175,6 +185,17 @@ export const GETAWAYS: Getaway[] = [
     kind: 'night',
     by: 'train',
     source: 'https://www.seat61.com/international-trains/trains-from-Ljubljana.htm',
+    checked: '2026-12',
+  },
+  {
+    id: 'g3165185',
+    town: trieste,
+    region: 'ljubljana',
+    line: 'Coffee standing at the bar, then the long walk out along the Molo Audace.',
+    fact: 'Train from Ljubljana, about 3 h, change at Villa Opicina',
+    kind: 'night',
+    by: 'train',
+    source: 'https://www.seat61.com/trains-and-routes/venice-and-trieste-to-ljubljana-by-train.htm',
     checked: '2026-12',
   },
   {

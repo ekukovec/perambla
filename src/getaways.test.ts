@@ -38,7 +38,7 @@ test('day outs on Today: the guides nearby, then day trips that run while you’
   assert.deepEqual(rows(part('izola', '2026-07-05', '2026-07-10'), '2026-07-07', GETAWAYS.slice(1)), ['Koper', 'Piran', 'Rovinj'])
   // On a Sunday, the last day, the bus to Trieste doesn't run
   assert.deepEqual(rows(part('izola', '2027-01-01', '2027-01-03'), '2027-01-03'), ['Koper', 'Piran'])
-  assert.deepEqual(rows(part('ljubljana', '2027-03-01', '2027-03-03'), '2027-03-02'), ['Postojna'])
+  assert.deepEqual(rows(part('ljubljana', '2027-03-01', '2027-03-03'), '2027-03-02'), ['Bled', 'Postojna'])
   assert.deepEqual(rows(part('copenhagen', '2027-03-01', '2027-03-03'), '2027-03-02'), [], 'no ideas there')
   const car: Getaway = { ...GETAWAYS[0], by: 'car' }
   assert.deepEqual(rows(part('izola', '2027-01-04', '2027-01-06'), '2027-01-04', [car]), ['Koper', 'Piran'])
